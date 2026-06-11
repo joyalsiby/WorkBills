@@ -1,0 +1,32 @@
+
+D:\Github\Github Drafts\Experiment\billing-app\electron\main.ts
+  151:29  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  151:44  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  155:43  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  157:45  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  170:83  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Github\Github Drafts\Experiment\billing-app\src\App.tsx
+  26:45  error  React Hook "useAppContext" cannot be called inside a callback. React Hooks must be called in a React function component or a custom React Hook function  react-hooks/rules-of-hooks
+
+D:\Github\Github Drafts\Experiment\billing-app\src\components\BillEditor.tsx
+  113:13  error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+  117:13  error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+
+D:\Github\Github Drafts\Experiment\billing-app\src\components\SettingsPanel.tsx
+  135:17  error  Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free  @typescript-eslint/ban-ts-comment
+
+D:\Github\Github Drafts\Experiment\billing-app\src\components\Sidebar.tsx
+  41:9  error  'newWidth' is never reassigned. Use 'const' instead  prefer-const
+
+D:\Github\Github Drafts\Experiment\billing-app\src\store\AppContext.tsx
+   39:7   error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free             @typescript-eslint/ban-ts-comment
+   48:9   error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free             @typescript-eslint/ban-ts-comment
+   61:5   error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free             @typescript-eslint/ban-ts-comment
+   68:5   error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free             @typescript-eslint/ban-ts-comment
+   84:5   error    Use "@ts-expect-error" instead of "@ts-ignore", as "@ts-ignore" will do nothing if the following line is error-free             @typescript-eslint/ban-ts-comment
+  155:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+Γ£û 16 problems (15 errors, 1 warning)
+  1 error and 0 warnings potentially fixable with the `--fix` option.
+
