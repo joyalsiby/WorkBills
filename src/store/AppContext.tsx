@@ -26,6 +26,7 @@ export type NavigationTarget = 'dashboard' | 'settings' | 'history' | 'new-bill'
 const defaultSettings: Settings = {
   currencySymbol: '$',
   storagePath: '',
+  logoPath: '',
   exportOptions: {
     showTaskLinks: true,
     showCostBreakdown: true,
@@ -79,7 +80,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const titleString = `Work Bill - ${dateFormatter.format(nextSunday)}`;
 
-    // Generate Invoice Number: INV-YYYY-XXX
+    // Generate Invoice Number: INV-YYYY-XXXX
     const currentYear = nextSunday.getFullYear();
     const billsThisYear = history.filter(b => {
       const bDate = new Date(b.date);
@@ -97,7 +98,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
     });
-    const nextSeq = String(maxSeq + 1).padStart(3, '0');
+    const nextSeq = String(maxSeq + 1).padStart(4, '0');
     const invoiceNumber = `INV-${currentYear}-${nextSeq}`;
 
     let copyIndex = 1;

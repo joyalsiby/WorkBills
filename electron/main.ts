@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -25,6 +26,9 @@ process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL ? path.join(process.env.APP_ROOT, 
 
 let win: BrowserWindow | null
 let isForceClose = false
+
+// Disable GPU disk cache to avoid permission errors on Windows
+app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
 
 function createWindow() {
   win = new BrowserWindow({
@@ -121,6 +125,19 @@ ipcMain.handle('select-folder', async () => {
   if (!win) return null;
   const result = await dialog.showOpenDialog(win, {
     properties: ['openDirectory']
+  });
+  if (result.canceled) return null;
+  return result.filePaths[0];
+});
+
+ipcMain.handle('select-logo', async () => {
+  if (!win) return null;
+  const result = await dialog.showOpenDialog(win, {
+    title: 'Select Logo Image',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'svg', 'webp', 'ico', 'bmp'] }
+    ]
   });
   if (result.canceled) return null;
   return result.filePaths[0];
@@ -254,11 +271,34 @@ function getThemeStyles(themeStyle: 'minimalist' | 'modern' | 'corporate') {
   }
 }
 
+function getLogoDataUri(logoPath: string): string | null {
+  if (!logoPath) return null;
+  try {
+    if (!fs.existsSync(logoPath)) return null;
+    const ext = path.extname(logoPath).toLowerCase().replace('.', '');
+    const mimeMap: Record<string, string> = {
+      png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+      svg: 'image/svg+xml', webp: 'image/webp', ico: 'image/x-icon', bmp: 'image/bmp',
+    };
+    const mime = mimeMap[ext] || 'image/png';
+    const data = fs.readFileSync(logoPath);
+    return `data:${mime};base64,${data.toString('base64')}`;
+  } catch {
+    return null;
+  }
+}
+
 function generateHtml(bill: any, settings: any) {
   const currency = settings.currencySymbol || '$';
   const showBreakdown = settings.exportOptions?.showCostBreakdown !== false;
   const showLinks = settings.exportOptions?.showTaskLinks !== false;
   let totalCost = 0;
+
+  // Build logo header HTML
+  const logoDataUri = getLogoDataUri(settings.logoPath || '');
+  const logoHtml = logoDataUri
+    ? `<div class="logo-header"><img src="${logoDataUri}" alt="Logo" /></div>`
+    : '';
 
   const tasksHtml = (bill.tasks || []).map((task: any) => {
     let taskTotal = 0;
@@ -320,9 +360,12 @@ function generateHtml(bill: any, settings: any) {
         <title>${bill.title}</title>
         <style>
           ${getThemeStyles(settings.exportOptions?.themeStyle || 'modern')}
+          .logo-header { margin-bottom: 24px; }
+          .logo-header img { max-height: 64px; max-width: 200px; object-fit: contain; }
         </style>
       </head>
       <body>
+        ${logoHtml}
         <h1>${bill.title}</h1>
         ${tasksHtml}
         <div class="grand-total">Total Amount: ${currency}${totalCost.toFixed(2)}</div>

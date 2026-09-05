@@ -36,6 +36,7 @@ export interface Bill {
 export interface Settings {
   currencySymbol: string;
   storagePath: string;
+  logoPath?: string;
   exportOptions: {
     showTaskLinks: boolean;
     showCostBreakdown: boolean;

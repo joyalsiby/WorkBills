@@ -34,6 +34,17 @@ export const BillEditor: React.FC = () => {
     });
   };
 
+  const addNewTask = () => {
+    if (!currentBill) return;
+    const newTask: Task = { id: crypto.randomUUID(), name: '', description: '', clickupLink: '', assets: [], costs: [] };
+    setCurrentBill({ ...currentBill, tasks: [...currentBill.tasks, newTask] });
+    setEditingTaskId(newTask.id);
+    setOriginalTaskData(null); // It's a brand new task
+  };
+
+  useHotkey('ctrl+s', saveCurrentBill);
+  useHotkey('ctrl+n', addNewTask);
+
   if (!currentBill) return null;
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -60,12 +71,7 @@ export const BillEditor: React.FC = () => {
   const updateTask = (updated: Task) =>
     setCurrentBill({ ...currentBill, tasks: currentBill.tasks.map(t => t.id === updated.id ? updated : t) });
 
-  const addNewTask = () => {
-    const newTask: Task = { id: crypto.randomUUID(), name: '', description: '', clickupLink: '', assets: [], costs: [] };
-    setCurrentBill({ ...currentBill, tasks: [...currentBill.tasks, newTask] });
-    setEditingTaskId(newTask.id);
-    setOriginalTaskData(null); // It's a brand new task
-  };
+  // addNewTask moved above early return
 
   const handleEditTask = (task: Task) => {
     setOriginalTaskData(JSON.parse(JSON.stringify(task)));
@@ -112,9 +118,6 @@ export const BillEditor: React.FC = () => {
     setOriginalTaskData(null);
     setPendingValidationError(null);
   };
-
-  useHotkey('ctrl+s', saveCurrentBill);
-  useHotkey('ctrl+n', addNewTask);
 
   const deleteTask = (id: string) => setCurrentBill({ ...currentBill, tasks: currentBill.tasks.filter(t => t.id !== id) });
   const duplicateTask = (task: Task) => setCurrentBill({ ...currentBill, tasks: [...currentBill.tasks, { ...task, id: crypto.randomUUID(), name: `${task.name} (Copy)` }] });

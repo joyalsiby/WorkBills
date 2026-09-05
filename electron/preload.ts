@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ipcRenderer, contextBridge } from 'electron'
 
 const _listeners = new Map<string, Map<any, any>>();

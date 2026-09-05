@@ -1,1 +1,35 @@
-"use strict";const o=require("electron"),c=new Map;o.contextBridge.exposeInMainWorld("ipcRenderer",{on(e,t){const n=(p,...i)=>t(...i);let r=c.get(e);r||(r=new Map,c.set(e,r)),r.set(t,n),o.ipcRenderer.on(e,n)},off(e,t){const n=c.get(e);if(n){const r=n.get(t);r&&(o.ipcRenderer.off(e,r),n.delete(t))}},send(...e){const[t,...n]=e;return o.ipcRenderer.send(t,...n)},invoke(...e){const[t,...n]=e;return o.ipcRenderer.invoke(t,...n)}});
+"use strict";
+const electron = require("electron");
+const _listeners = /* @__PURE__ */ new Map();
+electron.contextBridge.exposeInMainWorld("ipcRenderer", {
+  on(channel, listener) {
+    const wrapped = (_event, ...args) => listener(...args);
+    let channelMap = _listeners.get(channel);
+    if (!channelMap) {
+      channelMap = /* @__PURE__ */ new Map();
+      _listeners.set(channel, channelMap);
+    }
+    channelMap.set(listener, wrapped);
+    electron.ipcRenderer.on(channel, wrapped);
+  },
+  off(channel, listener) {
+    const channelMap = _listeners.get(channel);
+    if (channelMap) {
+      const wrapped = channelMap.get(listener);
+      if (wrapped) {
+        electron.ipcRenderer.off(channel, wrapped);
+        channelMap.delete(listener);
+      }
+    }
+  },
+  send(...args) {
+    const [channel, ...omit] = args;
+    return electron.ipcRenderer.send(channel, ...omit);
+  },
+  invoke(...args) {
+    const [channel, ...omit] = args;
+    return electron.ipcRenderer.invoke(channel, ...omit);
+  }
+  // You can expose other APTs you need here.
+  // ...
+});

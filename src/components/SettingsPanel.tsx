@@ -1,5 +1,5 @@
 import React from 'react';
-import { FolderOpen, FileText, CircleDollarSign } from 'lucide-react';
+import { FolderOpen, FileText, CircleDollarSign, ImageIcon, X } from 'lucide-react';
 import { useAppContext } from '../store/AppContext';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
@@ -13,6 +13,12 @@ export const SettingsPanel: React.FC = () => {
     const parts = pathStr.split(/[/\\]/).filter(Boolean);
     if (parts.length <= 2) return pathStr;
     return `...\\${parts.slice(-2).join('\\')}`;
+  };
+
+  const getFileName = (pathStr: string) => {
+    if (!pathStr) return '';
+    const parts = pathStr.split(/[/\\]/).filter(Boolean);
+    return parts[parts.length - 1] || '';
   };
 
   return (
@@ -55,6 +61,50 @@ export const SettingsPanel: React.FC = () => {
       <div className="flex flex-col gap-2.5">
         <p className="text-[10px] font-bold text-textFaint uppercase tracking-widest px-0.5">Export Preferences</p>
         <div className="rounded-card border border-border overflow-hidden">
+          {/* Row: Logo */}
+          <div className="flex items-center justify-between px-4 py-3.5 border-b border-border hover:bg-overlay/40 transition-colors gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-surfaceHigh text-textMuted shrink-0">
+                {settings.logoPath ? (
+                  <img
+                    src={`file://${settings.logoPath.replace(/\\/g, '/')}`}
+                    alt="Logo"
+                    className="w-8 h-8 rounded-lg object-contain"
+                  />
+                ) : (
+                  <ImageIcon className="w-4 h-4" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-textMain">Logo</p>
+                <p className="text-xs text-textMuted truncate max-w-[180px]">
+                  {settings.logoPath ? getFileName(settings.logoPath) : 'Shown on exported PDFs'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {settings.logoPath && (
+                <button
+                  onClick={() => updateSettings({ logoPath: '' })}
+                  className="flex items-center justify-center w-7 h-7 rounded-md text-textMuted hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                  title="Remove logo"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={async () => {
+                  const logoPath = await window.ipcRenderer.invoke('select-logo');
+                  if (logoPath) updateSettings({ logoPath });
+                }}
+              >
+                Browse
+              </Button>
+            </div>
+          </div>
+
           {/* Row: Cost Breakdown */}
           <div className="flex items-center justify-between px-4 py-3.5 border-b border-border hover:bg-overlay/40 transition-colors gap-4">
             <div className="flex items-center gap-3 min-w-0">

@@ -1,101 +1,173 @@
-import { app as h, ipcMain as f, dialog as y, BrowserWindow as S, shell as T } from "electron";
-import { fileURLToPath as E } from "node:url";
-import l from "node:path";
-import r from "node:fs";
-const $ = l.dirname(E(import.meta.url));
-process.env.APP_ROOT = l.join($, "..");
-const u = process.env.VITE_DEV_SERVER_URL, M = l.join(process.env.APP_ROOT, "dist-electron"), j = l.join(process.env.APP_ROOT, "dist");
-process.env.VITE_PUBLIC = u ? l.join(process.env.APP_ROOT, "public") : j;
-let o, w = !1;
-function _() {
-  o = new S({
+import { app, ipcMain, dialog, BrowserWindow, shell } from "electron";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import fs from "node:fs";
+const __dirname$1 = path.dirname(fileURLToPath(import.meta.url));
+process.env.APP_ROOT = path.join(__dirname$1, "..");
+const VITE_DEV_SERVER_URL = process.env["VITE_DEV_SERVER_URL"];
+const MAIN_DIST = path.join(process.env.APP_ROOT, "dist-electron");
+const RENDERER_DIST = path.join(process.env.APP_ROOT, "dist");
+process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL ? path.join(process.env.APP_ROOT, "public") : RENDERER_DIST;
+let win;
+let isForceClose = false;
+app.commandLine.appendSwitch("disable-gpu-shader-disk-cache");
+function createWindow() {
+  win = new BrowserWindow({
     width: 1024,
     height: 768,
     minWidth: 800,
     minHeight: 600,
     title: "Weekly Work Billing",
-    icon: l.join(process.env.VITE_PUBLIC, "logo.png"),
-    autoHideMenuBar: !0,
+    icon: path.join(process.env.VITE_PUBLIC, "logo.png"),
+    autoHideMenuBar: true,
     webPreferences: {
-      preload: l.join($, "preload.mjs")
+      preload: path.join(__dirname$1, "preload.mjs")
     }
-  }), o.setMenuBarVisibility(!1), o.setMenu(null), o.webContents.on("before-input-event", (e, t) => {
-    t.control && t.key.toLowerCase() === "r" && (e.preventDefault(), o == null || o.reload());
-  }), o.webContents.on("did-finish-load", () => {
-    o == null || o.webContents.send("main-process-message", (/* @__PURE__ */ new Date()).toLocaleString()), setTimeout(async () => {
-      const e = await (o == null ? void 0 : o.webContents.executeJavaScript("document.body.innerHTML"));
-      console.log("[Renderer DOM]:", e ? e.substring(0, 300) : "null");
+  });
+  win.setMenuBarVisibility(false);
+  win.setMenu(null);
+  win.webContents.on("before-input-event", (event, input) => {
+    if (input.control && input.key.toLowerCase() === "r") {
+      event.preventDefault();
+      win == null ? void 0 : win.reload();
+    }
+  });
+  win.webContents.on("did-finish-load", () => {
+    win == null ? void 0 : win.webContents.send("main-process-message", (/* @__PURE__ */ new Date()).toLocaleString());
+    setTimeout(async () => {
+      const html = await (win == null ? void 0 : win.webContents.executeJavaScript("document.body.innerHTML"));
+      console.log("[Renderer DOM]:", html ? html.substring(0, 300) : "null");
     }, 2e3);
-  }), o.on("close", (e) => {
-    console.log("[Main] Window close event triggered. isForceClose:", w), w || (e.preventDefault(), console.log("[Main] Sending window-close-request to renderer"), o == null || o.webContents.send("window-close-request"));
-  }), o.webContents.setWindowOpenHandler(({ url: e }) => ((e.startsWith("http:") || e.startsWith("https:")) && T.openExternal(e), { action: "deny" })), o.webContents.on("will-navigate", (e, t) => {
-    u && t.startsWith(u) || (t.startsWith("http:") || t.startsWith("https:")) && (e.preventDefault(), T.openExternal(t));
-  }), u ? o.loadURL(u) : (o.loadFile(l.join(j, "index.html")), o.webContents.on("console-message", (e, t, n) => {
-    console.log(`[Renderer] ${n}`);
-  }));
+  });
+  win.on("close", (e) => {
+    console.log("[Main] Window close event triggered. isForceClose:", isForceClose);
+    if (!isForceClose) {
+      e.preventDefault();
+      console.log("[Main] Sending window-close-request to renderer");
+      win == null ? void 0 : win.webContents.send("window-close-request");
+    }
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("http:") || url.startsWith("https:")) {
+      shell.openExternal(url);
+    }
+    return { action: "deny" };
+  });
+  win.webContents.on("will-navigate", (event, url) => {
+    if (VITE_DEV_SERVER_URL && url.startsWith(VITE_DEV_SERVER_URL)) return;
+    if (url.startsWith("http:") || url.startsWith("https:")) {
+      event.preventDefault();
+      shell.openExternal(url);
+    }
+  });
+  if (VITE_DEV_SERVER_URL) {
+    win.loadURL(VITE_DEV_SERVER_URL);
+  } else {
+    win.loadFile(path.join(RENDERER_DIST, "index.html"));
+    win.webContents.on("console-message", (_event, _level, message) => {
+      console.log(`[Renderer] ${message}`);
+    });
+  }
 }
-h.on("window-all-closed", () => {
-  process.platform !== "darwin" && (h.quit(), o = null);
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+    win = null;
+  }
 });
-f.on("force-close-window", () => {
-  w = !0, h.quit();
+ipcMain.on("force-close-window", () => {
+  isForceClose = true;
+  app.quit();
 });
-f.handle("select-folder", async () => {
-  if (!o) return null;
-  const e = await y.showOpenDialog(o, {
+ipcMain.handle("select-folder", async () => {
+  if (!win) return null;
+  const result = await dialog.showOpenDialog(win, {
     properties: ["openDirectory"]
   });
-  return e.canceled ? null : e.filePaths[0];
+  if (result.canceled) return null;
+  return result.filePaths[0];
 });
-f.handle("get-settings", async () => {
-  const e = l.join(h.getPath("userData"), "settings.json");
-  return r.existsSync(e) ? JSON.parse(r.readFileSync(e, "utf8")) : null;
+ipcMain.handle("select-logo", async () => {
+  if (!win) return null;
+  const result = await dialog.showOpenDialog(win, {
+    title: "Select Logo Image",
+    properties: ["openFile"],
+    filters: [
+      { name: "Images", extensions: ["png", "jpg", "jpeg", "svg", "webp", "ico", "bmp"] }
+    ]
+  });
+  if (result.canceled) return null;
+  return result.filePaths[0];
 });
-f.handle("save-settings", async (e, t) => {
-  const n = l.join(h.getPath("userData"), "settings.json");
-  r.writeFileSync(n, JSON.stringify(t, null, 2));
+ipcMain.handle("get-settings", async () => {
+  const settingsPath = path.join(app.getPath("userData"), "settings.json");
+  if (fs.existsSync(settingsPath)) {
+    return JSON.parse(fs.readFileSync(settingsPath, "utf8"));
+  }
+  return null;
 });
-f.handle("get-history", async (e, t) => {
-  if (!t || !r.existsSync(t)) return [];
-  const n = r.readdirSync(t).filter((i) => i.endsWith(".json")), a = /* @__PURE__ */ new Map();
-  return n.forEach((i) => {
+ipcMain.handle("save-settings", async (_, settings) => {
+  const settingsPath = path.join(app.getPath("userData"), "settings.json");
+  fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+});
+ipcMain.handle("get-history", async (_, storagePath) => {
+  if (!storagePath || !fs.existsSync(storagePath)) return [];
+  const files = fs.readdirSync(storagePath).filter((f) => f.endsWith(".json"));
+  const billsMap = /* @__PURE__ */ new Map();
+  files.forEach((file) => {
     try {
-      const s = JSON.parse(r.readFileSync(l.join(t, i), "utf8"));
-      s && s.id && a.set(s.id, s);
-    } catch {
+      const content = JSON.parse(fs.readFileSync(path.join(storagePath, file), "utf8"));
+      if (content && content.id) {
+        billsMap.set(content.id, content);
+      }
+    } catch (e) {
     }
-  }), Array.from(a.values()).sort((i, s) => new Date(s.date).getTime() - new Date(i.date).getTime());
+  });
+  const history = Array.from(billsMap.values());
+  return history.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 });
-f.handle("save-bill", async (e, t, n) => {
-  if (!t) return;
-  r.existsSync(t) || r.mkdirSync(t, { recursive: !0 });
-  const a = r.readdirSync(t).filter((x) => x.endsWith(".json"));
-  for (const x of a) {
-    const g = l.join(t, x);
+ipcMain.handle("save-bill", async (_, storagePath, bill) => {
+  if (!storagePath) return;
+  if (!fs.existsSync(storagePath)) {
+    fs.mkdirSync(storagePath, { recursive: true });
+  }
+  const files = fs.readdirSync(storagePath).filter((f) => f.endsWith(".json"));
+  for (const file of files) {
+    const filePath2 = path.join(storagePath, file);
     try {
-      JSON.parse(r.readFileSync(g, "utf8")).id === n.id && r.unlinkSync(g);
-    } catch {
+      const content = JSON.parse(fs.readFileSync(filePath2, "utf8"));
+      if (content.id === bill.id) {
+        fs.unlinkSync(filePath2);
+      }
+    } catch (e) {
     }
   }
-  const d = new Date(n.date).toISOString().split("T")[0], i = n.title.replace(/[^a-z0-9]/gi, "_").toLowerCase(), s = `bill-${d}-${i}.json`, m = l.join(t, s);
-  r.writeFileSync(m, JSON.stringify(n, null, 2));
+  const dateStr = new Date(bill.date).toISOString().split("T")[0];
+  const safeTitle = bill.title.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+  const fileName = `bill-${dateStr}-${safeTitle}.json`;
+  const filePath = path.join(storagePath, fileName);
+  fs.writeFileSync(filePath, JSON.stringify(bill, null, 2));
 });
-f.handle("delete-bill", async (e, t, n) => {
-  if (!t || !r.existsSync(t)) return !1;
-  const a = r.readdirSync(t).filter((i) => i.endsWith(".json"));
-  let d = !1;
-  for (const i of a) {
-    const s = l.join(t, i);
+ipcMain.handle("delete-bill", async (_, storagePath, billId) => {
+  if (!storagePath || !fs.existsSync(storagePath)) return false;
+  const files = fs.readdirSync(storagePath).filter((f) => f.endsWith(".json"));
+  let deleted = false;
+  for (const file of files) {
+    const filePath = path.join(storagePath, file);
     try {
-      JSON.parse(r.readFileSync(s, "utf8")).id === n && (r.unlinkSync(s), d = !0);
-    } catch (m) {
-      console.error(m);
+      const content = JSON.parse(fs.readFileSync(filePath, "utf8"));
+      if (content.id === billId) {
+        fs.unlinkSync(filePath);
+        deleted = true;
+      }
+    } catch (e) {
+      console.error(e);
     }
   }
-  return d;
+  return deleted;
 });
-function z(e) {
-  const t = `
+function getThemeStyles(themeStyle) {
+  const commonStyles = `
     * { box-sizing: border-box; }
     body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .costs { width: 100%; border-collapse: collapse; margin: 16px 0; }
@@ -103,9 +175,9 @@ function z(e) {
     .costs td { padding: 10px 0; border-bottom: 1px solid #f4f4f5; font-size: 13px; }
     .task-total { text-align: right; font-weight: bold; margin-top: 12px; }
   `;
-  switch (e) {
+  switch (themeStyle) {
     case "minimalist":
-      return t + `
+      return commonStyles + `
         body { font-family: -apple-system, sans-serif; padding: 40px; color: #111; max-width: 800px; margin: 0 auto; }
         h1 { font-size: 24px; font-weight: 500; margin-bottom: 32px; border-bottom: 1px solid #eee; padding-bottom: 16px; }
         .task-card { margin-bottom: 40px; }
@@ -115,7 +187,7 @@ function z(e) {
         .grand-total { text-align: right; font-size: 20px; font-weight: 600; margin-top: 48px; border-top: 1px solid #000; padding-top: 16px; }
       `;
     case "corporate":
-      return t + `
+      return commonStyles + `
         body { font-family: "Times New Roman", serif; padding: 50px; color: #000; max-width: 800px; margin: 0 auto; }
         h1 { text-align: center; border: 2px solid #000; padding: 15px; margin-bottom: 40px; text-transform: uppercase; }
         .task-card { margin-bottom: 48px; border: 1px solid #000; padding: 24px; }
@@ -126,7 +198,7 @@ function z(e) {
       `;
     case "modern":
     default:
-      return t + `
+      return commonStyles + `
         body { font-family: 'Inter', system-ui, sans-serif; padding: 40px; color: #27272a; max-width: 850px; margin: 0 auto; background: #ffffff; }
         h1 { font-size: 32px; font-weight: 800; border-bottom: 2px solid #f4f4f5; padding-bottom: 24px; margin-bottom: 40px; letter-spacing: -0.02em; }
         .task-card { background: #ffffff; padding: 32px; border-radius: 16px; margin-top: 24px; border: 1px solid #f1f5f9; page-break-inside: avoid; }
@@ -142,24 +214,53 @@ function z(e) {
       `;
   }
 }
-function D(e, t) {
-  var m, x, g;
-  const n = t.currencySymbol || "$", a = ((m = t.exportOptions) == null ? void 0 : m.showCostBreakdown) !== !1, d = ((x = t.exportOptions) == null ? void 0 : x.showTaskLinks) !== !1;
-  let i = 0;
-  const s = (e.tasks || []).map((c) => {
-    let b = 0;
-    const k = c.costs || [], C = k.map((p) => {
-      const v = (p.quantity || 0) * (p.unitCost || 0);
-      return b += v, `
+function getLogoDataUri(logoPath) {
+  if (!logoPath) return null;
+  try {
+    if (!fs.existsSync(logoPath)) return null;
+    const ext = path.extname(logoPath).toLowerCase().replace(".", "");
+    const mimeMap = {
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      svg: "image/svg+xml",
+      webp: "image/webp",
+      ico: "image/x-icon",
+      bmp: "image/bmp"
+    };
+    const mime = mimeMap[ext] || "image/png";
+    const data = fs.readFileSync(logoPath);
+    return `data:${mime};base64,${data.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+function generateHtml(bill, settings) {
+  var _a, _b, _c;
+  const currency = settings.currencySymbol || "$";
+  const showBreakdown = ((_a = settings.exportOptions) == null ? void 0 : _a.showCostBreakdown) !== false;
+  const showLinks = ((_b = settings.exportOptions) == null ? void 0 : _b.showTaskLinks) !== false;
+  let totalCost = 0;
+  const logoDataUri = getLogoDataUri(settings.logoPath || "");
+  const logoHtml = logoDataUri ? `<div class="logo-header"><img src="${logoDataUri}" alt="Logo" /></div>` : "";
+  const tasksHtml = (bill.tasks || []).map((task) => {
+    let taskTotal = 0;
+    const costs = task.costs || [];
+    const costsHtml = costs.map((cost) => {
+      const lineTotal = (cost.quantity || 0) * (cost.unitCost || 0);
+      taskTotal += lineTotal;
+      return `
         <tr>
-          <td>${p.label || "Item"}</td>
-          <td>${n}${p.unitCost} × ${p.quantity}</td>
-          <td style="text-align: right; font-weight: 600;">${n}${v.toFixed(2)}</td>
+          <td>${cost.label || "Item"}</td>
+          <td>${currency}${cost.unitCost} × ${cost.quantity}</td>
+          <td style="text-align: right; font-weight: 600;">${currency}${lineTotal.toFixed(2)}</td>
         </tr>
       `;
     }).join("");
-    i += b;
-    const O = (c.assets || []).length > 0 ? '<div class="assets"><strong>Assets</strong>' + c.assets.map((p) => `<a href="${p.url}">${p.name || p.url}</a>`).join("<br/>") + "</div>" : "", R = d && c.clickupLink ? `<div class="clickup"><a href="${c.clickupLink}">View ClickUp Task</a></div>` : "", P = a && k.length > 0 ? `<table class="costs">
+    totalCost += taskTotal;
+    const assetsHtml = (task.assets || []).length > 0 ? `<div class="assets"><strong>Assets</strong>` + task.assets.map((a) => `<a href="${a.url}">${a.name || a.url}</a>`).join("<br/>") + `</div>` : "";
+    const clickupHtml = showLinks && task.clickupLink ? `<div class="clickup"><a href="${task.clickupLink}">View ClickUp Task</a></div>` : "";
+    const costBreakdownHtml = showBreakdown && costs.length > 0 ? `<table class="costs">
            <thead>
              <tr>
                <th style="width: 50%;">Description</th>
@@ -167,16 +268,16 @@ function D(e, t) {
                <th style="text-align: right; width: 20%;">Total</th>
              </tr>
            </thead>
-           <tbody>${C}</tbody>
+           <tbody>${costsHtml}</tbody>
          </table>` : "";
     return `
       <div class="task-card">
-        <h3>${c.name || "Untitled Task"}</h3>
-        <div class="description">${c.description || ""}</div>
-        ${R}
-        ${O}
-        ${P}
-        <div class="task-total">Task Total: ${n}${b.toFixed(2)}</div>
+        <h3>${task.name || "Untitled Task"}</h3>
+        <div class="description">${task.description || ""}</div>
+        ${clickupHtml}
+        ${assetsHtml}
+        ${costBreakdownHtml}
+        <div class="task-total">Task Total: ${currency}${taskTotal.toFixed(2)}</div>
       </div>
     `;
   }).join("");
@@ -186,59 +287,66 @@ function D(e, t) {
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${e.title}</title>
+        <title>${bill.title}</title>
         <style>
-          ${z(((g = t.exportOptions) == null ? void 0 : g.themeStyle) || "modern")}
+          ${getThemeStyles(((_c = settings.exportOptions) == null ? void 0 : _c.themeStyle) || "modern")}
+          .logo-header { margin-bottom: 24px; }
+          .logo-header img { max-height: 64px; max-width: 200px; object-fit: contain; }
         </style>
       </head>
       <body>
-        <h1>${e.title}</h1>
-        ${s}
-        <div class="grand-total">Total Amount: ${n}${i.toFixed(2)}</div>
+        ${logoHtml}
+        <h1>${bill.title}</h1>
+        ${tasksHtml}
+        <div class="grand-total">Total Amount: ${currency}${totalCost.toFixed(2)}</div>
       </body>
     </html>
   `;
 }
-f.handle("export-html", async (e, t, n) => {
-  if (!o) return;
-  const a = await y.showSaveDialog(o, {
+ipcMain.handle("export-html", async (_, bill, settings) => {
+  if (!win) return;
+  const result = await dialog.showSaveDialog(win, {
     title: "Export HTML",
-    defaultPath: `bill-${t.date.split("T")[0]}.html`,
+    defaultPath: `bill-${bill.date.split("T")[0]}.html`,
     filters: [{ name: "HTML", extensions: ["html"] }]
   });
-  if (a.canceled || !a.filePath) return;
-  const d = D(t, n);
-  r.writeFileSync(a.filePath, d);
+  if (result.canceled || !result.filePath) return;
+  const html = generateHtml(bill, settings);
+  fs.writeFileSync(result.filePath, html);
 });
-f.handle("export-pdf", async (e, t, n) => {
-  if (!o) return;
-  const a = await y.showSaveDialog(o, {
+ipcMain.handle("export-pdf", async (_event, bill, settings) => {
+  if (!win) return;
+  const result = await dialog.showSaveDialog(win, {
     title: "Export PDF",
-    defaultPath: `bill-${t.date.split("T")[0]}.pdf`,
+    defaultPath: `bill-${bill.date.split("T")[0]}.pdf`,
     filters: [{ name: "PDF", extensions: ["pdf"] }]
   });
-  if (a.canceled || !a.filePath) return;
-  const d = D(t, n), i = new S({ show: !1, webPreferences: { nodeIntegration: !0 } });
-  i.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(d)}`), i.webContents.on("did-finish-load", async () => {
+  if (result.canceled || !result.filePath) return;
+  const html = generateHtml(bill, settings);
+  const printWin = new BrowserWindow({ show: false, webPreferences: { nodeIntegration: true } });
+  printWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  printWin.webContents.on("did-finish-load", async () => {
     try {
-      const s = await i.webContents.printToPDF({
-        printBackground: !0,
+      const pdf = await printWin.webContents.printToPDF({
+        printBackground: true,
         pageSize: "A4"
       });
-      r.writeFileSync(a.filePath, s);
-    } catch (s) {
-      console.error(s);
+      fs.writeFileSync(result.filePath, pdf);
+    } catch (e) {
+      console.error(e);
     } finally {
-      i.close();
+      printWin.close();
     }
   });
 });
-h.on("activate", () => {
-  S.getAllWindows().length === 0 && _();
+app.on("activate", () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow();
+  }
 });
-h.whenReady().then(_);
+app.whenReady().then(createWindow);
 export {
-  M as MAIN_DIST,
-  j as RENDERER_DIST,
-  u as VITE_DEV_SERVER_URL
+  MAIN_DIST,
+  RENDERER_DIST,
+  VITE_DEV_SERVER_URL
 };
