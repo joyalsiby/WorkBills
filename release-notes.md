@@ -1,4 +1,4 @@
-# Version 1.3.0 Release
+# Version 1.1.3 Release
 
 ## ✨ New Features
 - **Custom Logo Support**: You can now attach a custom logo (PNG, JPG, SVG, WebP) in the Settings panel. This logo will automatically be embedded at the top of your exported PDF bills!
