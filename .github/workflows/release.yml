@@ -25,15 +25,6 @@ jobs:
       - name: Install Dependencies
         run: npm install
 
-      - name: Create Release with Notes
-        uses: softprops/action-gh-release@v2
-        with:
-          body_path: release-notes.md
-          draft: false
-          make_latest: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Build and Publish Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
