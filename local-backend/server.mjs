@@ -1,0 +1,283 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
+
+const execFileAsync = promisify(execFile);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function getAppDataDir() {
+  const base =
+    process.env.APPDATA ||
+    (process.platform === "darwin"
+      ? path.join(os.homedir(), "Library", "Application Support")
+      : path.join(os.homedir(), ".config"));
+  // Same directory Electron used so existing settings.json carries over seamlessly
+  const dir = path.join(base, "weekly-work-billing");
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  return dir;
+}
+
+function getDefaultBillsDir() {
+  const dir = path.join(getAppDataDir(), "bills");
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  return dir;
+}
+
+function resolveStorageDir(storagePath) {
+  const trimmed = String(storagePath || "").trim();
+  return trimmed ? trimmed : getDefaultBillsDir();
+}
+
+function findHeadlessBrowser() {
+  if (process.platform === "win32") {
+    const candidates = [
+      process.env.LOCALAPPDATA
+        ? path.join(
+            process.env.LOCALAPPDATA,
+            "Google",
+            "Chrome",
+            "Application",
+            "chrome.exe"
+          )
+        : "",
+      "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+      "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+      "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+    ].filter(Boolean);
+    return candidates.find((p) => fs.existsSync(p)) || null;
+  }
+  const candidates = [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ];
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
+
+async function runWindowsDialog({ mode, initialDir = "", defaultFileName = "", title = "" }) {
+  if (process.platform !== "win32") return null;
+  const psScript = path.join(__dirname, "pick-dialog.ps1");
+  const args = [
+    "-NoProfile",
+    "-STA",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    psScript,
+    "-Mode",
+    mode,
+  ];
+  if (initialDir) args.push("-InitialDir", initialDir);
+  if (defaultFileName) args.push("-DefaultFileName", defaultFileName);
+  if (title) args.push("-Title", title);
+
+  try {
+    const { stdout } = await execFileAsync("powershell.exe", args, {
+      timeout: 180000,
+      windowsHide: true,
+      encoding: "utf8",
+    });
+    const picked = String(stdout || "").trim();
+    return picked || null;
+  } catch (err) {
+    console.error("[WorkBills Dialog Error]:", err?.stderr || err?.message || err);
+    return null;
+  }
+}
+
+export async function executeCommand(cmd, args = {}) {
+  switch (cmd) {
+    case "get_default_storage_path":
+      return getDefaultBillsDir();
+
+    case "get_settings": {
+      const settingsPath = path.join(getAppDataDir(), "settings.json");
+      if (!fs.existsSync(settingsPath)) return null;
+      return JSON.parse(fs.readFileSync(settingsPath, "utf8"));
+    }
+
+    case "save_settings": {
+      const settingsPath = path.join(getAppDataDir(), "settings.json");
+      fs.writeFileSync(
+        settingsPath,
+        JSON.stringify(args.settings || {}, null, 2),
+        "utf8"
+      );
+      return true;
+    }
+
+    case "get_history": {
+      const dir = resolveStorageDir(args.storagePath);
+      if (!fs.existsSync(dir)) return [];
+      const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
+      const billsMap = new Map();
+      for (const file of files) {
+        try {
+          const content = JSON.parse(
+            fs.readFileSync(path.join(dir, file), "utf8")
+          );
+          if (content && content.id) {
+            billsMap.set(content.id, content);
+          }
+        } catch {
+          // ignore malformed json
+        }
+      }
+      return Array.from(billsMap.values()).sort(
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+      );
+    }
+
+    case "save_bill": {
+      const dir = resolveStorageDir(args.storagePath);
+      const bill = args.bill;
+      if (!bill || !bill.id) throw new Error("Bill missing id");
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+
+      const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
+      for (const file of files) {
+        const filePath = path.join(dir, file);
+        try {
+          const content = JSON.parse(fs.readFileSync(filePath, "utf8"));
+          if (content.id === bill.id) {
+            fs.unlinkSync(filePath);
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      const dateStr = new Date(bill.date).toISOString().split("T")[0];
+      const safeTitle = String(bill.title || "untitled")
+        .replace(/[^a-z0-9]/gi, "_")
+        .toLowerCase();
+      const fileName = `bill-${dateStr}-${safeTitle}.json`;
+      const filePath = path.join(dir, fileName);
+      fs.writeFileSync(filePath, JSON.stringify(bill, null, 2), "utf8");
+      return filePath;
+    }
+
+    case "delete_bill": {
+      const dir = resolveStorageDir(args.storagePath);
+      const billId = args.billId;
+      if (!fs.existsSync(dir)) return false;
+      const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
+      let deleted = false;
+      for (const file of files) {
+        const filePath = path.join(dir, file);
+        try {
+          const content = JSON.parse(fs.readFileSync(filePath, "utf8"));
+          if (content.id === billId) {
+            fs.unlinkSync(filePath);
+            deleted = true;
+          }
+        } catch {
+          // ignore
+        }
+      }
+      return deleted;
+    }
+
+    case "read_logo_data_uri": {
+      const logoPath = String(args.logoPath || "").trim();
+      if (!logoPath || !fs.existsSync(logoPath)) return null;
+      const ext = path.extname(logoPath).toLowerCase().replace(".", "");
+      const mimeMap = {
+        png: "image/png",
+        jpg: "image/jpeg",
+        jpeg: "image/jpeg",
+        svg: "image/svg+xml",
+        webp: "image/webp",
+        ico: "image/x-icon",
+        bmp: "image/bmp",
+      };
+      const mime = mimeMap[ext] || "image/png";
+      const data = fs.readFileSync(logoPath);
+      return `data:${mime};base64,${data.toString("base64")}`;
+    }
+
+    case "select_folder":
+      return runWindowsDialog({
+        mode: "folder",
+        initialDir: args.initialDir || "",
+        title: "Select WorkBills Storage Folder",
+      });
+
+    case "select_logo":
+      return runWindowsDialog({
+        mode: "logo",
+        initialDir: args.initialDir || "",
+        title: "Select Logo Image",
+      });
+
+    case "export_html": {
+      const savePath = await runWindowsDialog({
+        mode: "save-html",
+        defaultFileName: args.defaultFileName || "bill.html",
+        title: "Export Bill as HTML",
+      });
+      if (!savePath) return { canceled: true };
+      fs.writeFileSync(savePath, String(args.html || ""), "utf8");
+      return { canceled: false, path: savePath };
+    }
+
+    case "export_pdf": {
+      const savePath = await runWindowsDialog({
+        mode: "save-pdf",
+        defaultFileName: args.defaultFileName || "bill.pdf",
+        title: "Export Bill as PDF",
+      });
+      if (!savePath) return { canceled: true, ok: false };
+
+      const browser = findHeadlessBrowser();
+      if (!browser) {
+        return { canceled: false, ok: false, path: savePath, fallback: true };
+      }
+
+      const tmpHtml = path.join(
+        os.tmpdir(),
+        `workbills-export-${Date.now()}.html`
+      );
+      fs.writeFileSync(tmpHtml, String(args.html || ""), "utf8");
+      const htmlUrl = `file:///${tmpHtml.replace(/\\/g, "/")}`;
+
+      try {
+        await execFileAsync(
+          browser,
+          [
+            "--headless=new",
+            "--disable-gpu",
+            "--no-pdf-header-footer",
+            `--print-to-pdf=${savePath}`,
+            htmlUrl,
+          ],
+          { timeout: 30000, windowsHide: true }
+        );
+        const ok = fs.existsSync(savePath);
+        return { canceled: false, ok, path: savePath };
+      } catch {
+        return { canceled: false, ok: false, path: savePath, fallback: true };
+      } finally {
+        try {
+          if (fs.existsSync(tmpHtml)) fs.unlinkSync(tmpHtml);
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    default:
+      throw new Error(`Unknown command: ${cmd}`);
+  }
+}

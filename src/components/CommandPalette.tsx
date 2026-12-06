@@ -1,15 +1,36 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Search, FileText, CheckSquare } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useAppContext } from '../store/AppContext';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  CheckSquare,
+  CornerDownLeft,
+  FileText,
+  History,
+  LayoutDashboard,
+  Moon,
+  PanelLeft,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Rows3,
+  Save,
+  Search,
+  Settings,
+  Sun,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import { useAppContext } from "../store/AppContext";
+import { computeBillTotal } from "../types";
 
-interface SearchResult {
-  type: 'bill' | 'task';
-  billId: string;
-  billTitle: string;
-  taskId?: string;
-  taskName?: string;
-  date: string;
+interface CommandItem {
+  id: string;
+  group: "Bills & Tasks" | "Navigate" | "Workspace";
+  label: string;
+  sublabel?: string;
+  shortcut?: string;
+  icon: React.ReactNode;
+  keywords: string;
+  onRun: () => void | Promise<void>;
 }
 
 interface CommandPaletteProps {
@@ -17,150 +38,390 @@ interface CommandPaletteProps {
   onClose: () => void;
 }
 
-export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose }) => {
-  const { history, setCurrentBill, setActiveView } = useAppContext();
-  const [query, setQuery] = useState('');
-  const [selectedIdx, setSelectedIdx] = useState(0);
+export const CommandPalette: React.FC<CommandPaletteProps> = ({
+  open,
+  onClose,
+}) => {
+  const {
+    history,
+    currentBill,
+    activeView,
+    settings,
+    theme,
+    density,
+    uiScale,
+    requestNavigation,
+    saveCurrentBill,
+    toggleSidebar,
+    toggleDensity,
+    toggleTheme,
+    zoomIn,
+    zoomOut,
+    resetZoom,
+    refreshHistory,
+    showToast,
+  } = useAppContext();
+
+  const [query, setQuery] = useState("");
+  const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Reset when opened
   useEffect(() => {
-    if (open) {
-      setQuery('');
-      setSelectedIdx(0);
-      setTimeout(() => inputRef.current?.focus(), 40);
-    }
+    if (!open) return;
+    setQuery("");
+    setActiveIdx(0);
+    const t = setTimeout(() => inputRef.current?.focus(), 15);
+    return () => clearTimeout(t);
   }, [open]);
 
-  const results: SearchResult[] = query.trim()
-    ? history.flatMap(bill => {
-        const q = query.toLowerCase();
-        const billMatches = bill.title.toLowerCase().includes(q);
-        const taskResults: SearchResult[] = bill.tasks
-          .filter(t => t.name.toLowerCase().includes(q) || (t.description ?? '').toLowerCase().includes(q))
-          .map(t => ({ type: 'task', billId: bill.id, billTitle: bill.title, taskId: t.id, taskName: t.name, date: bill.date }));
+  const sym = settings.currencySymbol || "$";
 
-        const billResult: SearchResult[] = billMatches
-          ? [{ type: 'bill', billId: bill.id, billTitle: bill.title, date: bill.date }]
-          : [];
+  const commands = useMemo<CommandItem[]>(() => {
+    const q = query.trim().toLowerCase();
+    const items: CommandItem[] = [];
 
-        return [...billResult, ...taskResults];
-      })
-    : history.slice(0, 8).map(b => ({ type: 'bill', billId: b.id, billTitle: b.title, date: b.date }));
+    // 1. Matching Bills & Tasks
+    const billCandidates = q ? history : history.slice(0, 5);
+    for (const bill of billCandidates) {
+      const total = computeBillTotal(bill);
+      const dateStr = new Date(bill.date).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
 
-  const navigate = useCallback((result: SearchResult) => {
-    const bill = history.find(b => b.id === result.billId);
-    if (!bill) return;
-    setCurrentBill(bill);
-    setActiveView('editor');
-    onClose();
-  }, [history, setCurrentBill, setActiveView, onClose]);
+      const billMatches =
+        !q ||
+        bill.title.toLowerCase().includes(q) ||
+        (bill.invoiceNumber || "").toLowerCase().includes(q);
 
-  // Scroll selected item into view
+      if (billMatches) {
+        items.push({
+          id: `bill-${bill.id}`,
+          group: "Bills & Tasks",
+          label: bill.title,
+          sublabel: `${dateStr} · ${sym}${total.toFixed(2)}`,
+          icon: <FileText className="w-4 h-4 text-emerald-500" />,
+          keywords: `${bill.title} ${bill.invoiceNumber || ""} bill invoice`,
+          onRun: () => requestNavigation({ type: "bill", bill }),
+        });
+      }
+
+      if (q) {
+        for (const task of bill.tasks) {
+          const matchesTask =
+            task.name.toLowerCase().includes(q) ||
+            (task.description || "").toLowerCase().includes(q);
+          if (matchesTask) {
+            items.push({
+              id: `task-${bill.id}-${task.id}`,
+              group: "Bills & Tasks",
+              label: task.name || "Untitled Task",
+              sublabel: bill.title,
+              icon: <CheckSquare className="w-4 h-4 text-sky-400" />,
+              keywords: `${task.name} ${bill.title} task`,
+              onRun: () => requestNavigation({ type: "bill", bill }),
+            });
+          }
+        }
+      }
+    }
+
+    // 2. Navigation
+    const navItems: CommandItem[] = [
+      {
+        id: "nav-dashboard",
+        group: "Navigate",
+        label: "Go to Dashboard",
+        icon: <LayoutDashboard className="w-4 h-4" />,
+        keywords: "home overview revenue stats chart",
+        onRun: () => requestNavigation("dashboard"),
+      },
+      {
+        id: "nav-history",
+        group: "Navigate",
+        label: "Go to Billing History",
+        sublabel: `${history.length} bills`,
+        icon: <History className="w-4 h-4" />,
+        keywords: "archive past bills list",
+        onRun: () => requestNavigation("history"),
+      },
+      {
+        id: "nav-settings",
+        group: "Navigate",
+        label: "Go to Settings",
+        icon: <Settings className="w-4 h-4" />,
+        keywords: "preferences logo storage folder currency export",
+        onRun: () => requestNavigation("settings"),
+      },
+    ];
+
+    // 3. Workspace Actions
+    const workspaceItems: CommandItem[] = [
+      {
+        id: "act-new-bill",
+        group: "Workspace",
+        label: "Create New Weekly Bill",
+        icon: <Plus className="w-4 h-4 text-emerald-500" />,
+        keywords: "new bill invoice create add",
+        onRun: () => requestNavigation("new-bill"),
+      },
+      ...(activeView === "editor" && currentBill
+        ? [
+            {
+              id: "act-save-bill",
+              group: "Workspace" as const,
+              label: `Save "${currentBill.title}"`,
+              shortcut: "Ctrl+S",
+              icon: <Save className="w-4 h-4 text-emerald-500" />,
+              keywords: "save bill write disk",
+              onRun: () => saveCurrentBill(),
+            },
+          ]
+        : []),
+      {
+        id: "act-sidebar",
+        group: "Workspace",
+        label: "Toggle Sidebar",
+        shortcut: "Ctrl+B",
+        icon: <PanelLeft className="w-4 h-4" />,
+        keywords: "collapse expand navigation sidebar",
+        onRun: toggleSidebar,
+      },
+      {
+        id: "act-density",
+        group: "Workspace",
+        label:
+          density === "compact"
+            ? "Switch to Comfortable Density"
+            : "Switch to Compact Density",
+        shortcut: "Ctrl+Shift+D",
+        icon: <Rows3 className="w-4 h-4" />,
+        keywords: "density spacing compact comfortable",
+        onRun: toggleDensity,
+      },
+      {
+        id: "act-theme",
+        group: "Workspace",
+        label:
+          theme === "dark"
+            ? "Switch to Alabaster Light Theme"
+            : "Switch to Orven Obsidian Dark Theme",
+        icon:
+          theme === "dark" ? (
+            <Sun className="w-4 h-4" />
+          ) : (
+            <Moon className="w-4 h-4" />
+          ),
+        keywords: "dark light appearance mode theme",
+        onRun: toggleTheme,
+      },
+      {
+        id: "act-zoom-in",
+        group: "Workspace",
+        label: `Zoom In (Currently ${uiScale}%)`,
+        shortcut: "Ctrl++",
+        icon: <ZoomIn className="w-4 h-4" />,
+        keywords: "zoom in scale larger bigger font size",
+        onRun: zoomIn,
+      },
+      {
+        id: "act-zoom-out",
+        group: "Workspace",
+        label: `Zoom Out (Currently ${uiScale}%)`,
+        shortcut: "Ctrl+-",
+        icon: <ZoomOut className="w-4 h-4" />,
+        keywords: "zoom out scale smaller font size",
+        onRun: zoomOut,
+      },
+      {
+        id: "act-zoom-reset",
+        group: "Workspace",
+        label: "Reset UI Zoom to 100%",
+        shortcut: "Ctrl+0",
+        icon: <RotateCcw className="w-4 h-4" />,
+        keywords: "zoom reset default 100 scale font size",
+        onRun: resetZoom,
+      },
+      {
+        id: "act-refresh",
+        group: "Workspace",
+        label: "Reload Bills from Storage Folder",
+        icon: <RefreshCw className="w-4 h-4" />,
+        keywords: "reload sync refresh disk",
+        onRun: async () => {
+          await refreshHistory();
+          showToast("Reloaded bills from storage.");
+        },
+      },
+    ];
+
+    const filterList = (list: CommandItem[]) =>
+      !q
+        ? list
+        : list.filter(
+            (item) =>
+              item.label.toLowerCase().includes(q) ||
+              item.keywords.toLowerCase().includes(q) ||
+              item.group.toLowerCase().includes(q)
+          );
+
+    return [
+      ...items,
+      ...filterList(navItems),
+      ...filterList(workspaceItems),
+    ];
+  }, [
+    query,
+    history,
+    currentBill,
+    activeView,
+    sym,
+    density,
+    theme,
+    uiScale,
+    requestNavigation,
+    saveCurrentBill,
+    toggleSidebar,
+    toggleDensity,
+    toggleTheme,
+    zoomIn,
+    zoomOut,
+    resetZoom,
+    refreshHistory,
+    showToast,
+  ]);
+
   useEffect(() => {
-    if (!listRef.current) return;
-    const item = listRef.current.querySelector(`[data-idx="${selectedIdx}"]`) as HTMLElement;
-    item?.scrollIntoView({ block: 'nearest' });
-  }, [selectedIdx]);
+    setActiveIdx(0);
+  }, [query]);
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setSelectedIdx(i => Math.min(i + 1, results.length - 1)); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setSelectedIdx(i => Math.max(i - 1, 0)); }
-    else if (e.key === 'Enter') { if (results[selectedIdx]) navigate(results[selectedIdx]); }
-    else if (e.key === 'Escape') { onClose(); }
-  };
+  useEffect(() => {
+    if (!open || !listRef.current) return;
+    const activeEl = listRef.current.querySelector(
+      `[data-cmd-idx="${activeIdx}"]`
+    ) as HTMLElement | null;
+    activeEl?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIdx]);
 
-  const fmt = (date: string) =>
-    new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(date));
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActiveIdx((i) => (commands.length ? (i + 1) % commands.length : 0));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActiveIdx((i) =>
+          commands.length ? (i - 1 + commands.length) % commands.length : 0
+        );
+      } else if (e.key === "Enter" && commands[activeIdx]) {
+        e.preventDefault();
+        const chosen = commands[activeIdx];
+        onClose();
+        chosen.onRun();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, commands, activeIdx, onClose]);
 
-  return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.12 }}
-          className="fixed inset-0 z-[200] flex items-start justify-center pt-[12vh] px-4 bg-black/50 backdrop-blur-sm"
-          onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: -12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: -12 }}
-            transition={{ duration: 0.15 }}
-            className="w-full max-w-lg bg-surfaceHigh border border-borderStrong rounded-card shadow-pop overflow-hidden"
-            onMouseDown={e => e.stopPropagation()}
-          >
-            {/* Search input bar */}
-            <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
-              <Search className="w-4 h-4 text-textFaint shrink-0" />
-              <input
-                ref={inputRef}
-                type="text"
-                value={query}
-                onChange={e => { setQuery(e.target.value); setSelectedIdx(0); }}
-                onKeyDown={handleKeyDown}
-                placeholder="Search bills and tasks…"
-                className="flex-1 bg-transparent text-sm text-textMain placeholder:text-textFaint outline-none"
-              />
-              {query && (
-                <button onClick={() => setQuery('')} className="text-xs text-textFaint hover:text-textMuted transition-colors">
-                  Clear
-                </button>
-              )}
-              <kbd className="text-[10px] text-textFaint border border-border rounded px-1.5 py-0.5 font-mono shrink-0">ESC</kbd>
+  if (!open || typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9995] flex items-start justify-center pt-[13vh] px-4 bg-black/50 backdrop-blur-sm"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command Palette"
+        className="w-full max-w-xl rounded-2xl overflow-hidden bg-white/95 dark:bg-[#13161d]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.55)]"
+      >
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200/80 dark:border-white/[0.07]">
+          <Search className="w-4 h-4 text-slate-400 dark:text-zinc-500 shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search bills, tasks, or run a command..."
+            className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none"
+          />
+          <kbd className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400">
+            ESC
+          </kbd>
+        </div>
+
+        <div ref={listRef} className="max-h-[55vh] overflow-y-auto p-1.5">
+          {commands.length === 0 ? (
+            <div className="py-10 text-center text-xs text-slate-400 dark:text-zinc-500">
+              No matching bills, tasks, or commands for &ldquo;{query}&rdquo;.
             </div>
-
-            {/* Results */}
-            <div ref={listRef} className="max-h-[360px] overflow-y-auto custom-scrollbar py-1">
-              {results.length === 0 ? (
-                <div className="py-10 text-center text-sm text-textFaint">No results for "{query}"</div>
-              ) : (
-                results.map((r, idx) => (
+          ) : (
+            commands.map((item, idx) => {
+              const showGroup =
+                idx === 0 || commands[idx - 1].group !== item.group;
+              const active = idx === activeIdx;
+              return (
+                <React.Fragment key={item.id}>
+                  {showGroup && (
+                    <div className="px-2.5 pt-2 pb-1 text-[10px] font-semibold tracking-wider uppercase text-slate-400 dark:text-zinc-500">
+                      {item.group}
+                    </div>
+                  )}
                   <button
-                    key={`${r.billId}-${r.taskId ?? 'bill'}`}
-                    data-idx={idx}
-                    onClick={() => navigate(r)}
-                    onMouseEnter={() => setSelectedIdx(idx)}
-                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${
-                      idx === selectedIdx ? 'bg-overlay' : 'hover:bg-overlay'
+                    type="button"
+                    data-cmd-idx={idx}
+                    onMouseEnter={() => setActiveIdx(idx)}
+                    onClick={() => {
+                      onClose();
+                      item.onRun();
+                    }}
+                    className={`w-full px-2.5 py-2 rounded-xl text-xs text-left flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                      active
+                        ? "bg-slate-100 dark:bg-white/[0.08] text-slate-900 dark:text-white"
+                        : "text-slate-700 dark:text-zinc-300 hover:bg-slate-100/70 dark:hover:bg-white/[0.05]"
                     }`}
                   >
-                    <span className="shrink-0 text-textFaint">
-                      {r.type === 'bill'
-                        ? <FileText className="w-3.5 h-3.5" />
-                        : <CheckSquare className="w-3.5 h-3.5" />
-                      }
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-textMain truncate">
-                        {r.type === 'task' ? r.taskName : r.billTitle}
-                      </div>
-                      {r.type === 'task' && (
-                        <div className="text-xs text-textFaint truncate">{r.billTitle}</div>
+                    <span className="flex items-center gap-2.5 min-w-0 truncate">
+                      <span className="text-slate-400 dark:text-zinc-400 shrink-0">
+                        {item.icon}
+                      </span>
+                      <span className="font-medium truncate">{item.label}</span>
+                      {item.sublabel && (
+                        <span className="text-[11px] tabular-nums text-slate-400 dark:text-zinc-500 shrink-0">
+                          · {item.sublabel}
+                        </span>
                       )}
-                    </div>
-                    <span className="text-xs text-textFaint shrink-0">{fmt(r.date)}</span>
+                    </span>
+                    {item.shortcut ? (
+                      <kbd className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400 shrink-0">
+                        {item.shortcut}
+                      </kbd>
+                    ) : active ? (
+                      <CornerDownLeft className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 shrink-0" />
+                    ) : null}
                   </button>
-                ))
-              )}
-            </div>
+                </React.Fragment>
+              );
+            })
+          )}
+        </div>
 
-            {/* Footer hint */}
-            <div className="flex items-center gap-4 px-4 py-2 border-t border-border">
-              <span className="text-[10px] text-textFaint flex items-center gap-1">
-                <kbd className="border border-border rounded px-1 py-0.5 font-mono">↑↓</kbd> navigate
-              </span>
-              <span className="text-[10px] text-textFaint flex items-center gap-1">
-                <kbd className="border border-border rounded px-1 py-0.5 font-mono">↵</kbd> open
-              </span>
-              <span className="text-[10px] text-textFaint ml-auto">Ctrl+K to toggle</span>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        <div className="px-4 py-2 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between text-[11px] text-slate-400 dark:text-zinc-500">
+          <span>↑↓ Navigate · ↵ Run · Esc Close</span>
+          <span className="font-mono">Ctrl+K</span>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 };

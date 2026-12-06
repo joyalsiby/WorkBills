@@ -1,178 +1,493 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
-import { toast } from 'sonner';
-import { Bill, Settings } from '../types';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  ActiveView,
+  Bill,
+  DensityMode,
+  Settings,
+  ThemeMode,
+} from "../types";
+import {
+  backendService,
+  loadUiPrefs,
+  saveUiPrefs,
+} from "../services/backend";
+
+export const UI_ZOOM_MIN = 75;
+export const UI_ZOOM_MAX = 150;
+export const UI_ZOOM_STEP = 5;
+export const UI_ZOOM_DEFAULT = 100;
+
+export function clampUiScale(value: number): number {
+  const rounded = Math.round(value);
+  return Math.min(UI_ZOOM_MAX, Math.max(UI_ZOOM_MIN, rounded));
+}
+
+export type NavigationTarget =
+  | "dashboard"
+  | "settings"
+  | "history"
+  | "new-bill"
+  | { type: "bill"; bill: Bill }
+  | "app-close";
 
 interface AppContextType {
   currentBill: Bill | null;
   settings: Settings;
+  defaultStoragePath: string;
   history: Bill[];
-  activeView: 'dashboard' | 'editor' | 'settings' | 'history';
+  activeView: ActiveView;
   hasUnsavedChanges: boolean;
   pendingNavigation: NavigationTarget | null;
+  theme: ThemeMode;
+  density: DensityMode;
+  uiScale: number;
+  sidebarCollapsed: boolean;
+  toastMessage: string | null;
+  deletedUndoBill: Bill | null;
+  showToast: (msg: string) => void;
+  dismissToast: () => void;
+  setThemeMode: (mode: ThemeMode) => void;
+  toggleTheme: () => void;
+  setDensityMode: (mode: DensityMode) => void;
+  toggleDensity: () => void;
+  setUiScaleValue: (scale: number, silent?: boolean) => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  resetZoom: () => void;
+  cycleUiScale: () => void;
+  toggleSidebar: () => void;
   requestNavigation: (target: NavigationTarget) => void;
   confirmNavigation: () => void;
   cancelNavigation: () => void;
-  setActiveView: (view: 'dashboard' | 'editor' | 'settings' | 'history') => void;
+  setActiveView: (view: ActiveView) => void;
   setCurrentBill: (bill: Bill | null) => void;
-  updateSettings: (settings: Partial<Settings>) => void;
-  saveCurrentBill: () => void;
+  updateSettings: (settings: Partial<Settings>, silent?: boolean) => Promise<void>;
+  refreshHistory: (overridePath?: string) => Promise<void>;
+  saveCurrentBill: () => Promise<void>;
   createNewBill: () => void;
-  deleteBill: (id: string) => void;
+  duplicateBill: (bill: Bill) => void;
+  deleteBill: (id: string) => Promise<void>;
+  undoDeleteBill: () => Promise<void>;
 }
 
-export type NavigationTarget = 'dashboard' | 'settings' | 'history' | 'new-bill' | { type: 'bill'; bill: Bill } | 'app-close';
-
 const defaultSettings: Settings = {
-  currencySymbol: '$',
-  storagePath: '',
-  logoPath: '',
+  currencySymbol: "$",
+  storagePath: "",
+  logoPath: "",
+  theme: "dark",
+  density: "comfortable",
   exportOptions: {
     showTaskLinks: true,
     showCostBreakdown: true,
-    themeStyle: 'modern',
+    themeStyle: "modern",
   },
   taskTemplates: [],
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const initialPrefs = loadUiPrefs();
   const [currentBill, _setCurrentBill] = useState<Bill | null>(null);
-  const [activeView, setActiveView] = useState<'dashboard' | 'editor' | 'settings' | 'history'>('dashboard');
-  const [settings, setSettings] = useState<Settings>(defaultSettings);
+  const [activeView, setActiveView] = useState<ActiveView>("dashboard");
+  const [settings, setSettings] = useState<Settings>({
+    ...defaultSettings,
+    theme: initialPrefs.theme,
+    density: initialPrefs.density,
+  });
+  const [defaultStoragePath, setDefaultStoragePath] = useState<string>("");
   const [history, setHistory] = useState<Bill[]>([]);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [pendingNavigation, setPendingNavigation] = useState<NavigationTarget | null>(null);
+  const [pendingNavigation, setPendingNavigation] =
+    useState<NavigationTarget | null>(null);
 
-  // Snapshot of the bill as it was last saved/loaded — used for dirty-check
-  const savedSnapshot = useRef<string>('');
+  const [theme, setThemeState] = useState<ThemeMode>(initialPrefs.theme);
+  const [density, setDensityState] = useState<DensityMode>(
+    initialPrefs.density
+  );
+  const [uiScale, setUiScale] = useState<number>(
+    clampUiScale(initialPrefs.uiScale || 105)
+  );
+  const uiScaleRef = useRef<number>(uiScale);
+  useEffect(() => {
+    uiScaleRef.current = uiScale;
+  }, [uiScale]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
+    initialPrefs.sidebarCollapsed
+  );
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [deletedUndoBill, setDeletedUndoBill] = useState<Bill | null>(null);
+
+  const savedSnapshot = useRef<string>("");
+  const toastTimerRef = useRef<number | null>(null);
+  const settingsRef = useRef<Settings>(settings);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
+  const showToast = useCallback((msg: string) => {
+    setDeletedUndoBill(null);
+    setToastMessage(msg);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 3800);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToastMessage(null);
+    setDeletedUndoBill(null);
+  }, []);
+
+  // Apply root font scaling
+  useEffect(() => {
+    const basePx = Math.round(((16 * uiScale) / 100) * 10) / 10;
+    document.documentElement.style.fontSize = `${basePx}px`;
+  }, [uiScale]);
+
+  // Apply density class on <html> so portaled dialogs, selects & date pickers inherit CSS vars
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("app-density-compact", density === "compact");
+    root.classList.toggle("app-density-comfortable", density !== "compact");
+  }, [density]);
+
+  // Apply dark/light/system class on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    const apply = () => {
+      const isDark =
+        theme === "dark" ||
+        (theme === "system" &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches);
+      root.classList.toggle("dark", isDark);
+    };
+    apply();
+    if (theme === "system") {
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      mq.addEventListener("change", apply);
+      return () => mq.removeEventListener("change", apply);
+    }
+  }, [theme]);
 
   const setCurrentBill = useCallback((bill: Bill | null) => {
     _setCurrentBill(bill);
-    // When loading a bill (not editing), mark it as clean
-    savedSnapshot.current = bill ? JSON.stringify(bill) : '';
+    savedSnapshot.current = bill ? JSON.stringify(bill) : "";
     setHasUnsavedChanges(false);
   }, []);
 
-  // Override: when the bill is mutated by BillEditor, track dirtiness
   const setCurrentBillDirty = useCallback((bill: Bill | null) => {
     _setCurrentBill(bill);
-    const snap = bill ? JSON.stringify(bill) : '';
+    const snap = bill ? JSON.stringify(bill) : "";
     setHasUnsavedChanges(snap !== savedSnapshot.current);
   }, []);
 
-  const createNewBill = useCallback(() => {
+  const refreshHistory = useCallback(
+    async (overridePath?: string) => {
+      const targetPath =
+        overridePath !== undefined ? overridePath : settings.storagePath;
+      const savedHistory = await backendService.getHistory(targetPath);
+      setHistory(savedHistory || []);
+    },
+    [settings.storagePath]
+  );
+
+  // Load settings & history on mount
+  useEffect(() => {
+    const loadAppData = async () => {
+      const [defPath, savedSettings] = await Promise.all([
+        backendService.getDefaultStoragePath(),
+        backendService.getSettings(),
+      ]);
+      setDefaultStoragePath(defPath);
+
+      const prefs = loadUiPrefs();
+      let loadedSettings: Settings = {
+        ...defaultSettings,
+        theme: prefs.theme,
+        density: prefs.density,
+      };
+
+      if (savedSettings) {
+        loadedSettings = {
+          ...loadedSettings,
+          ...savedSettings,
+          exportOptions: {
+            ...defaultSettings.exportOptions,
+            ...(savedSettings.exportOptions || {}),
+          },
+          taskTemplates: savedSettings.taskTemplates || [],
+        };
+        setSettings(loadedSettings);
+        if (savedSettings.theme) {
+          setThemeState(savedSettings.theme);
+          saveUiPrefs({ theme: savedSettings.theme });
+        }
+        if (savedSettings.density) {
+          setDensityState(savedSettings.density);
+          saveUiPrefs({ density: savedSettings.density });
+        }
+        if (
+          typeof savedSettings.uiScale === "number" &&
+          Number.isFinite(savedSettings.uiScale)
+        ) {
+          const clamped = clampUiScale(savedSettings.uiScale);
+          setUiScale(clamped);
+          uiScaleRef.current = clamped;
+          saveUiPrefs({ uiScale: clamped });
+        }
+      }
+
+      const savedHistory = await backendService.getHistory(
+        loadedSettings.storagePath
+      );
+      setHistory(savedHistory || []);
+    };
+    loadAppData();
+  }, []);
+
+  const updateSettings = useCallback(
+    async (newSettings: Partial<Settings>, silent = false) => {
+      const prev = settingsRef.current;
+      const updated: Settings = {
+        ...prev,
+        ...newSettings,
+        exportOptions: {
+          ...prev.exportOptions,
+          ...(newSettings.exportOptions || {}),
+        },
+      };
+      settingsRef.current = updated;
+      setSettings(updated);
+      await backendService.saveSettings(updated);
+      if (newSettings.storagePath !== undefined) {
+        const refreshed = await backendService.getHistory(updated.storagePath);
+        setHistory(refreshed || []);
+      }
+      if (!silent) {
+        showToast("Settings saved.");
+      }
+    },
+    [showToast]
+  );
+
+  const setThemeMode = useCallback(
+    (nextTheme: ThemeMode) => {
+      setThemeState(nextTheme);
+      saveUiPrefs({ theme: nextTheme });
+      updateSettings({ theme: nextTheme }, true);
+    },
+    [updateSettings]
+  );
+
+  const toggleTheme = useCallback(() => {
+    const next: ThemeMode = theme === "dark" ? "light" : "dark";
+    setThemeMode(next);
+    showToast(
+      next === "dark" ? "Switched to Orven Obsidian (Dark)" : "Switched to Alabaster (Light)"
+    );
+  }, [theme, setThemeMode, showToast]);
+
+  const setDensityMode = useCallback(
+    (nextDensity: DensityMode) => {
+      setDensityState(nextDensity);
+      saveUiPrefs({ density: nextDensity });
+      updateSettings({ density: nextDensity }, true);
+    },
+    [updateSettings]
+  );
+
+  const toggleDensity = useCallback(() => {
+    const next: DensityMode =
+      density === "comfortable" ? "compact" : "comfortable";
+    setDensityMode(next);
+    showToast(
+      next === "compact"
+        ? "Switched to Compact high-density layout"
+        : "Switched to Comfortable spacious layout"
+    );
+  }, [density, setDensityMode, showToast]);
+
+  const setUiScaleValue = useCallback(
+    (nextScale: number, silent = false) => {
+      const clamped = clampUiScale(nextScale);
+      uiScaleRef.current = clamped;
+      setUiScale(clamped);
+      saveUiPrefs({ uiScale: clamped });
+      updateSettings({ uiScale: clamped }, true);
+      if (!silent) {
+        showToast(`UI Zoom: ${clamped}%`);
+      }
+    },
+    [updateSettings, showToast]
+  );
+
+  const zoomIn = useCallback(() => {
+    const current = uiScaleRef.current;
+    if (current >= UI_ZOOM_MAX) {
+      showToast(`Maximum UI Zoom (${UI_ZOOM_MAX}%)`);
+      return;
+    }
+    setUiScaleValue(current + UI_ZOOM_STEP);
+  }, [setUiScaleValue, showToast]);
+
+  const zoomOut = useCallback(() => {
+    const current = uiScaleRef.current;
+    if (current <= UI_ZOOM_MIN) {
+      showToast(`Minimum UI Zoom (${UI_ZOOM_MIN}%)`);
+      return;
+    }
+    setUiScaleValue(current - UI_ZOOM_STEP);
+  }, [setUiScaleValue, showToast]);
+
+  const resetZoom = useCallback(() => {
+    setUiScaleValue(UI_ZOOM_DEFAULT, true);
+    showToast(`UI Zoom reset to ${UI_ZOOM_DEFAULT}%`);
+  }, [setUiScaleValue, showToast]);
+
+  const cycleUiScale = useCallback(() => {
+    const scales = [90, 100, 105, 110, 115, 125];
+    const idx = scales.indexOf(uiScaleRef.current);
+    const nextScale = scales[(idx + 1) % scales.length];
+    setUiScaleValue(nextScale);
+  }, [setUiScaleValue]);
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      saveUiPrefs({ sidebarCollapsed: next });
+      return next;
+    });
+  }, []);
+
+  const buildNextInvoiceNumber = useCallback(
+    (year: number) => {
+      const billsThisYear = history.filter(
+        (b) => new Date(b.date).getFullYear() === year
+      );
+      let maxSeq = 0;
+      billsThisYear.forEach((b) => {
+        if (b.invoiceNumber) {
+          const parts = b.invoiceNumber.split("-");
+          if (parts.length === 3) {
+            const seq = parseInt(parts[2], 10);
+            if (!Number.isNaN(seq) && seq > maxSeq) maxSeq = seq;
+          }
+        }
+      });
+      return `INV-${year}-${String(maxSeq + 1).padStart(4, "0")}`;
+    },
+    [history]
+  );
+
+  const createNewBillImmediate = useCallback(() => {
     const today = new Date();
     const dayOfWeek = today.getDay();
     const daysUntilSunday = dayOfWeek === 0 ? 0 : 7 - dayOfWeek;
     const nextSunday = new Date(today);
     nextSunday.setDate(today.getDate() + daysUntilSunday);
 
-    const dateFormatter = new Intl.DateTimeFormat('en-US', {
-      month: 'long', day: 'numeric', year: 'numeric',
+    const dateFormatter = new Intl.DateTimeFormat("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
     });
 
     const yyyy = nextSunday.getFullYear();
-    const mm = String(nextSunday.getMonth() + 1).padStart(2, '0');
-    const dd = String(nextSunday.getDate()).padStart(2, '0');
+    const mm = String(nextSunday.getMonth() + 1).padStart(2, "0");
+    const dd = String(nextSunday.getDate()).padStart(2, "0");
     const localDateEquivalent = `${yyyy}-${mm}-${dd}T12:00:00.000Z`;
-
     const titleString = `Work Bill - ${dateFormatter.format(nextSunday)}`;
-
-    // Generate Invoice Number: INV-YYYY-XXXX
-    const currentYear = nextSunday.getFullYear();
-    const billsThisYear = history.filter(b => {
-      const bDate = new Date(b.date);
-      return bDate.getFullYear() === currentYear;
-    });
-    
-    // Find the highest sequence number for this year
-    let maxSeq = 0;
-    billsThisYear.forEach(b => {
-      if (b.invoiceNumber) {
-        const parts = b.invoiceNumber.split('-');
-        if (parts.length === 3) {
-          const seq = parseInt(parts[2]);
-          if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
-        }
-      }
-    });
-    const nextSeq = String(maxSeq + 1).padStart(4, '0');
-    const invoiceNumber = `INV-${currentYear}-${nextSeq}`;
+    const invoiceNumber = buildNextInvoiceNumber(yyyy);
 
     let copyIndex = 1;
     let finalTitle = titleString;
-    while (history.some(b => b.title === finalTitle)) {
+    while (history.some((b) => b.title === finalTitle)) {
       finalTitle = `${titleString} (${copyIndex})`;
       copyIndex++;
     }
 
-    const newBill: Bill = { 
-      id: crypto.randomUUID(), 
+    const newBill: Bill = {
+      id: crypto.randomUUID(),
       invoiceNumber,
-      date: localDateEquivalent, 
-      title: finalTitle, 
-      tasks: [] 
+      date: localDateEquivalent,
+      title: finalTitle,
+      tasks: [],
     };
-    
-    // Check if we are being called directly instead of via requestNavigation
-    if (hasUnsavedChanges && activeView === 'editor') {
-      setPendingNavigation('new-bill');
-      return;
-    }
-    
+
     _setCurrentBill(newBill);
     savedSnapshot.current = JSON.stringify(newBill);
     setHasUnsavedChanges(false);
-    setActiveView('editor');
-  }, [history, hasUnsavedChanges, activeView]);
+    setActiveView("editor");
+  }, [history, buildNextInvoiceNumber]);
 
-  const executeNavigation = useCallback((target: NavigationTarget) => {
-    setPendingNavigation(null);
-    setHasUnsavedChanges(false);
+  const executeNavigation = useCallback(
+    (target: NavigationTarget) => {
+      setPendingNavigation(null);
+      setHasUnsavedChanges(false);
 
-    if (target === 'app-close') {
-      window.ipcRenderer.send('force-close-window');
-      return;
-    }
-    
-    if (target === 'new-bill') {
-      createNewBill();
-      return;
-    }
-    
-    if (typeof target === 'object' && target.type === 'bill') {
-      setCurrentBill(target.bill);
-      setActiveView('editor');
-      return;
-    }
-    
-    setActiveView(target as 'dashboard' | 'settings' | 'history');
-  }, [setCurrentBill, createNewBill]);
+      if (target === "app-close") {
+        backendService.forceCloseWindow();
+        return;
+      }
+      if (target === "new-bill") {
+        createNewBillImmediate();
+        return;
+      }
+      if (typeof target === "object") {
+        setCurrentBill(target.bill);
+        setActiveView("editor");
+        return;
+      }
+      setActiveView(target);
+    },
+    [setCurrentBill, createNewBillImmediate]
+  );
 
-  const requestNavigation = useCallback((target: NavigationTarget) => {
-    console.log('[AppContext] requestNavigation:', { target, hasUnsavedChanges, activeView });
-    // If we have unsaved changes, we should intercept. 
-    // Usually only in editor, but for 'app-close' we should always intercept if dirty.
-    if (hasUnsavedChanges && (activeView === 'editor' || target === 'app-close')) {
-      console.log('[AppContext] Intercepting navigation due to unsaved changes');
-      setPendingNavigation(target);
-    } else {
-      executeNavigation(target);
-    }
-  }, [hasUnsavedChanges, activeView, executeNavigation]);
+  const requestNavigation = useCallback(
+    (target: NavigationTarget) => {
+      if (
+        hasUnsavedChanges &&
+        (activeView === "editor" || target === "app-close")
+      ) {
+        setPendingNavigation(target);
+      } else {
+        executeNavigation(target);
+      }
+    },
+    [hasUnsavedChanges, activeView, executeNavigation]
+  );
+
+  const createNewBill = useCallback(() => {
+    requestNavigation("new-bill");
+  }, [requestNavigation]);
 
   const confirmNavigation = useCallback(() => {
     if (pendingNavigation) {
       if (savedSnapshot.current) {
-         try {
-           _setCurrentBill(JSON.parse(savedSnapshot.current));
-         } catch (e) {
-           _setCurrentBill(null);
-         }
+        try {
+          _setCurrentBill(JSON.parse(savedSnapshot.current));
+        } catch {
+          _setCurrentBill(null);
+        }
       } else {
-         _setCurrentBill(null);
+        _setCurrentBill(null);
       }
       executeNavigation(pendingNavigation);
     }
@@ -182,100 +497,130 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPendingNavigation(null);
   }, []);
 
-  // Load settings and history from IPC on mount
-  useEffect(() => {
-    const loadAppData = async () => {
-      const savedSettings = await window.ipcRenderer.invoke('get-settings');
-      let loadedSettings = defaultSettings;
-      if (savedSettings) {
-        loadedSettings = { 
-          ...defaultSettings, 
-          ...savedSettings,
-          exportOptions: {
-            ...defaultSettings.exportOptions,
-            ...(savedSettings.exportOptions || {})
-          }
-        };
-        setSettings(loadedSettings);
-      }
-
-      if (loadedSettings.storagePath) {
-        const savedHistory = await window.ipcRenderer.invoke('get-history', loadedSettings.storagePath);
-        if (savedHistory && savedHistory.length > 0) {
-          setHistory(savedHistory);
-        }
-      }
-    };
-    loadAppData();
-  }, []);
-
-  const updateSettings = async (newSettings: Partial<Settings>) => {
-    const updated = { ...settings, ...newSettings };
-    setSettings(updated);
-    await window.ipcRenderer.invoke('save-settings', updated);
-    toast.success('Settings updated');
-  };
-
   const saveCurrentBill = useCallback(async () => {
     if (!currentBill) return;
+    await backendService.saveBill(settings.storagePath, currentBill);
 
-    await window.ipcRenderer.invoke('save-bill', settings.storagePath, currentBill);
-
-    // Update history
     setHistory((prev) => {
       const existing = prev.findIndex((b) => b.id === currentBill.id);
       if (existing >= 0) {
-        const newHistory = [...prev];
-        newHistory[existing] = currentBill;
-        return newHistory;
+        const next = [...prev];
+        next[existing] = currentBill;
+        return next;
       }
       return [currentBill, ...prev];
     });
 
-    // Mark as clean after save
     savedSnapshot.current = JSON.stringify(currentBill);
     setHasUnsavedChanges(false);
+    showToast(`Saved "${currentBill.title}"`);
+  }, [currentBill, settings.storagePath, showToast]);
 
-    toast.success(`Saved "${currentBill.title}"`);
-  }, [currentBill, settings.storagePath]);
+  const duplicateBill = useCallback(
+    (source: Bill) => {
+      const nowYear = new Date().getFullYear();
+      const cloned: Bill = {
+        ...JSON.parse(JSON.stringify(source)),
+        id: crypto.randomUUID(),
+        invoiceNumber: buildNextInvoiceNumber(nowYear),
+        title: `${source.title} (Copy)`,
+      };
+      _setCurrentBill(cloned);
+      savedSnapshot.current = "";
+      setHasUnsavedChanges(true);
+      setActiveView("editor");
+      showToast(`Duplicated "${source.title}" — remember to Save.`);
+    },
+    [buildNextInvoiceNumber, showToast]
+  );
 
-  const deleteBill = async (id: string) => {
-    const success = await window.ipcRenderer.invoke('delete-bill', settings.storagePath, id);
-    if (success) {
-      setHistory((prev) => prev.filter((b) => b.id !== id));
-      if (currentBill?.id === id) {
-        setCurrentBill(null);
-        setActiveView('dashboard');
+  const deleteBill = useCallback(
+    async (id: string) => {
+      const target = history.find((b) => b.id === id) || null;
+      const isCurrentUnsaved = !target && currentBill?.id === id;
+      const success = target
+        ? await backendService.deleteBill(settings.storagePath, id)
+        : false;
+      if (success || target || isCurrentUnsaved) {
+        setHistory((prev) => prev.filter((b) => b.id !== id));
+        if (currentBill?.id === id) {
+          setCurrentBill(null);
+          setActiveView("dashboard");
+        }
+        if (target) {
+          setToastMessage(null);
+          setDeletedUndoBill(target);
+          if (toastTimerRef.current !== null) {
+            window.clearTimeout(toastTimerRef.current);
+          }
+          toastTimerRef.current = window.setTimeout(() => {
+            setDeletedUndoBill((prev) => (prev?.id === id ? null : prev));
+          }, 6000);
+        } else {
+          showToast(isCurrentUnsaved ? "Draft bill discarded." : "Bill deleted.");
+        }
+      } else {
+        showToast("Failed to delete bill.");
       }
-      toast.success('Bill deleted');
-    } else {
-      toast.error('Failed to delete bill');
-    }
-  };
+    },
+    [history, settings.storagePath, currentBill?.id, setCurrentBill, showToast]
+  );
 
-
+  const undoDeleteBill = useCallback(async () => {
+    if (!deletedUndoBill) return;
+    const billToRestore = deletedUndoBill;
+    setDeletedUndoBill(null);
+    await backendService.saveBill(settings.storagePath, billToRestore);
+    setHistory((prev) =>
+      [billToRestore, ...prev.filter((b) => b.id !== billToRestore.id)].sort(
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+      )
+    );
+    showToast(`Restored "${billToRestore.title}"`);
+  }, [deletedUndoBill, settings.storagePath, showToast]);
 
   return (
     <AppContext.Provider
       value={{
         currentBill,
         settings,
+        defaultStoragePath,
         history,
         activeView,
         hasUnsavedChanges,
         pendingNavigation,
+        theme,
+        density,
+        uiScale,
+        sidebarCollapsed,
+        toastMessage,
+        deletedUndoBill,
+        showToast,
+        dismissToast,
+        setThemeMode,
+        toggleTheme,
+        setDensityMode,
+        toggleDensity,
+        setUiScaleValue,
+        zoomIn,
+        zoomOut,
+        resetZoom,
+        cycleUiScale,
+        toggleSidebar,
         requestNavigation,
         confirmNavigation,
         cancelNavigation,
         setActiveView,
         setCurrentBill,
         updateSettings,
+        refreshHistory,
         saveCurrentBill,
         createNewBill,
+        duplicateBill,
         deleteBill,
+        undoDeleteBill,
       }}
     >
-      {/* Pass the dirty-setter down via a separate context key so BillEditor can use it */}
       <SetDirtyContext.Provider value={setCurrentBillDirty}>
         {children}
       </SetDirtyContext.Provider>
@@ -283,20 +628,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 };
 
-// Separate context for the "dirty-aware" setter so BillEditor can distinguish
-// between "loading a bill" (clean) and "editing a bill" (dirty).
-export const SetDirtyContext = createContext<((bill: Bill | null) => void) | undefined>(undefined);
+export const SetDirtyContext = createContext<
+  ((bill: Bill | null) => void) | undefined
+>(undefined);
 
 export const useSetCurrentBillDirty = () => {
   const ctx = useContext(SetDirtyContext);
-  if (!ctx) throw new Error('useSetCurrentBillDirty must be used within AppProvider');
+  if (!ctx)
+    throw new Error("useSetCurrentBillDirty must be used within AppProvider");
   return ctx;
 };
 
 export const useAppContext = () => {
   const context = useContext(AppContext);
   if (context === undefined) {
-    throw new Error('useAppContext must be used within an AppProvider');
+    throw new Error("useAppContext must be used within an AppProvider");
   }
   return context;
 };

@@ -3,14 +3,14 @@ name: Release
 on:
   push:
     tags:
-      - 'v*' # Trigger on tags like v1.0.0
+      - 'v*'
 
 jobs:
   release:
     runs-on: windows-latest
 
     permissions:
-      contents: write # Needed to create a release and upload assets
+      contents: write
 
     steps:
       - name: Checkout Code
@@ -22,10 +22,46 @@ jobs:
           node-version: 20
           cache: 'npm'
 
-      - name: Install Dependencies
-        run: npm install
+      - name: Install Rust Stable
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Build and Publish Release
+      - name: Rust Cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install Frontend Dependencies
+        run: npm ci
+
+      - name: Lint Frontend
+        run: npm run lint
+
+      - name: Load Release Notes
+        id: release_notes
+        shell: pwsh
+        run: |
+          $notes = (Get-Content -Path "release-notes.md" -Raw).TrimEnd()
+          $payload = "body<<RELEASE_NOTES_EOF`n$notes`nRELEASE_NOTES_EOF`n"
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::AppendAllText($env:GITHUB_OUTPUT, $payload, $utf8NoBom)
+
+      - name: Build and Publish Tauri Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: 'WorkBills — Weekly Work Billing ${{ github.ref_name }}'
+          releaseBody: ${{ steps.release_notes.outputs.body }}
+          releaseDraft: false
+          prerelease: false
+
+      - name: Upload Standalone Portable Executable
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run release
+        run: |
+          $ver = "${{ github.ref_name }}" -replace '^v', ''
+          $portable = "Weekly Work Billing_${ver}_x64-portable.exe"
+          Copy-Item "src-tauri\target\release\weekly-work-billing.exe" $portable -Force
+          gh release upload "${{ github.ref_name }}" $portable --clobber

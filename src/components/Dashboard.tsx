@@ -1,149 +1,470 @@
-import React from 'react';
-import { DollarSign, TrendingUp, FileText, Plus } from 'lucide-react';
-import { useAppContext } from '../store/AppContext';
-import { Button } from './ui/Button';
-import { AreaChart, Area, XAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import React, { useMemo } from "react";
+import {
+  ArrowRight,
+  FileText,
+  PieChart,
+  Plus,
+  TrendingUp,
+} from "lucide-react";
+import { useAppContext } from "../store/AppContext";
+import { computeBillTotal, computeTaskTotal } from "../types";
+import {
+  ActionButton,
+  EmptyStateBox,
+  KpiCardHeader,
+  OrvenBarChartBucket,
+  OrvenDonutRing,
+  OrvenDonutSegment,
+  OrvenTrajectoryChart,
+  SectionHeader,
+  SegmentedMeter,
+  StatusPill,
+  SurfaceCard,
+  TrendBadge,
+} from "./ui/OrvenUI";
 
-interface StatCardProps {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  subtext: string;
+export type DashboardTimeRange = "7d" | "30d" | "90d" | "all";
+
+interface DashboardProps {
+  timeRange: DashboardTimeRange;
+  onChangeTimeRange?: (range: DashboardTimeRange) => void;
 }
 
-const StatCard: React.FC<StatCardProps> = ({ icon, label, value, subtext }) => (
-  <div className="bg-surfaceHigh border border-border rounded-card p-5 flex flex-col gap-4">
-    <div className="flex items-center gap-3">
-      <div className="p-2 bg-overlay rounded-lg text-textMuted shrink-0 border border-border">
-        {icon}
-      </div>
-      <span className="text-[10px] font-bold text-textFaint uppercase tracking-widest">{label}</span>
-    </div>
-    <div>
-      <div className="text-2xl font-bold text-textMain tracking-tight">{value}</div>
-      <div className="text-xs text-textMuted mt-0.5">{subtext}</div>
-    </div>
-  </div>
-);
+const RANGE_LABELS: Record<DashboardTimeRange, string> = {
+  "7d": "Last 7 Days",
+  "30d": "Last 30 Days",
+  "90d": "Last 90 Days",
+  all: "All Time",
+};
 
-export const Dashboard: React.FC = () => {
-  const { history, settings, createNewBill } = useAppContext();
-  const [timeRange, setTimeRange] = React.useState<'7d' | '30d' | 'all'>('30d');
+const ORVEN_RING_COLORS = [
+  "#10b981",
+  "#38bdf8",
+  "#f59e0b",
+  "#a855f7",
+  "#f43f5e",
+  "#14b8a6",
+  "#6366f1",
+];
 
-  const filteredHistory = history.filter(bill => {
-    if (timeRange === 'all') return true;
-    const billDate = new Date(bill.date);
-    const now = new Date();
-    const diffDays = (now.getTime() - billDate.getTime()) / (1000 * 3600 * 24);
-    return diffDays <= (timeRange === '7d' ? 7 : 30);
-  });
+export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
+  const { history, settings, requestNavigation } = useAppContext();
+  const sym = settings.currencySymbol || "$";
 
-  const recentBills = [...filteredHistory].slice(0, 10).reverse();
+  const formatMoney = (val: number, compact = false) => {
+    if (compact) {
+      if (Math.abs(val) >= 1_000_000) return `${sym}${(val / 1_000_000).toFixed(1)}M`;
+      if (Math.abs(val) >= 10_000) return `${sym}${(val / 1_000).toFixed(1)}k`;
+    }
+    return `${sym}${val.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+  };
 
-  const chartData = recentBills.map(bill => {
-    const total = bill.tasks.reduce((s, t) => s + t.costs.reduce((cs, c) => cs + c.quantity * c.unitCost, 0), 0);
+  const formatAxisMoney = (val: number) => {
+    if (val >= 1_000_000) return `${sym}${(val / 1_000_000).toFixed(1)}M`;
+    if (val >= 1_000) return `${sym}${(val / 1_000).toFixed(1)}k`;
+    return `${sym}${Math.round(val)}`;
+  };
+
+  const filteredHistory = useMemo(() => {
+    const now = Date.now();
+    const limitDays =
+      timeRange === "7d"
+        ? 7
+        : timeRange === "30d"
+        ? 30
+        : timeRange === "90d"
+        ? 90
+        : null;
+    return history.filter((bill) => {
+      if (limitDays === null) return true;
+      const diffDays =
+        (now - new Date(bill.date).getTime()) / (1000 * 3600 * 24);
+      return diffDays <= limitDays;
+    });
+  }, [history, timeRange]);
+
+  const metrics = useMemo(() => {
+    const allTimeEarnings = history.reduce(
+      (acc, bill) => acc + computeBillTotal(bill),
+      0
+    );
+    const totalEarnings = filteredHistory.reduce(
+      (acc, bill) => acc + computeBillTotal(bill),
+      0
+    );
+    const totalTasks = filteredHistory.reduce(
+      (acc, bill) => acc + (bill.tasks?.length || 0),
+      0
+    );
+    const avgPerBill =
+      filteredHistory.length > 0 ? totalEarnings / filteredHistory.length : 0;
+    const avgTasksPerBill =
+      filteredHistory.length > 0 ? totalTasks / filteredHistory.length : 0;
+
+    const fourWeeksAgo = new Date();
+    fourWeeksAgo.setDate(fourWeeksAgo.getDate() - 28);
+    const monthlyBills = history.filter((b) => new Date(b.date) >= fourWeeksAgo);
+    const monthlyEarnings = monthlyBills.reduce(
+      (acc, bill) => acc + computeBillTotal(bill),
+      0
+    );
+    const monthlySharePct =
+      allTimeEarnings > 0
+        ? Math.min(100, Math.round((monthlyEarnings / allTimeEarnings) * 100))
+        : 0;
+
     return {
-      name: new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date(bill.date)),
-      total,
+      totalEarnings,
+      totalTasks,
+      avgPerBill,
+      avgTasksPerBill,
+      monthlyEarnings,
+      monthlyBillCount: monthlyBills.length,
+      monthlySharePct,
     };
-  });
+  }, [filteredHistory, history]);
 
-  const totalEarnings = filteredHistory.reduce((acc, bill) =>
-    acc + bill.tasks.reduce((b, t) => b + t.costs.reduce((c, co) => c + co.quantity * co.unitCost, 0), 0), 0);
-  const avgPerBill = filteredHistory.length > 0 ? (totalEarnings / filteredHistory.length).toFixed(2) : '0.00';
-  const mostRecent = chartData.length > 0 ? chartData[chartData.length - 1].total : 0;
+  const { buckets, maxVal, latestTotal } = useMemo(() => {
+    const chronological = [...filteredHistory].reverse();
+    const totals = chronological.map((b) => computeBillTotal(b));
+    const max = totals.length > 0 ? Math.max(...totals) : 0;
+    const peakIdx = max > 0 ? totals.indexOf(max) : -1;
 
-  const fourWeeksAgo = new Date();
-  fourWeeksAgo.setDate(fourWeeksAgo.getDate() - 28);
-  const monthlyEarnings = history
-    .filter(b => new Date(b.date) >= fourWeeksAgo)
-    .reduce((acc, bill) => acc + bill.tasks.reduce((b, t) => b + t.costs.reduce((c, co) => c + co.quantity * co.unitCost, 0), 0), 0);
+    const chartBuckets: OrvenBarChartBucket[] = chronological.map((bill, idx) => {
+      const dt = new Date(bill.date);
+      const shortDate = new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+      }).format(dt);
+      return {
+        key: bill.id,
+        label: shortDate,
+        fullLabel: bill.title,
+        primaryValue: totals[idx],
+        taskCount: bill.tasks?.length || 0,
+        isHighlight: idx === peakIdx,
+        onClick: () => requestNavigation({ type: "bill", bill }),
+      };
+    });
 
-  const sym = settings.currencySymbol;
+    return {
+      buckets: chartBuckets,
+      maxVal: max > 0 ? Math.ceil(max * 1.12) : 100,
+      latestTotal: totals.length > 0 ? totals[totals.length - 1] : 0,
+    };
+  }, [filteredHistory, requestNavigation]);
+
+  // Top billed tasks / deliverables breakdown for OrvenDonutRing (case-insensitive grouping)
+  const donutSegments = useMemo<OrvenDonutSegment[]>(() => {
+    const map = new Map<
+      string,
+      { label: string; amount: number; count: number }
+    >();
+    for (const bill of filteredHistory) {
+      for (const task of bill.tasks || []) {
+        const amt = computeTaskTotal(task);
+        if (amt <= 0) continue;
+        const rawLabel = (task.name || "Untitled Task").trim();
+        const key = rawLabel.toLowerCase();
+        const prev = map.get(key);
+        if (!prev) {
+          map.set(key, { label: rawLabel, amount: amt, count: 1 });
+        } else {
+          // Prefer a capitalized label if the previous one was all lowercase
+          const bestLabel =
+            prev.label === prev.label.toLowerCase() &&
+            rawLabel !== rawLabel.toLowerCase()
+              ? rawLabel
+              : prev.label;
+          map.set(key, {
+            label: bestLabel,
+            amount: prev.amount + amt,
+            count: prev.count + 1,
+          });
+        }
+      }
+    }
+    const sorted = Array.from(map.values()).sort(
+      (a, b) => b.amount - a.amount
+    );
+    const total = sorted.reduce((s, v) => s + v.amount, 0);
+    if (total <= 0) return [];
+
+    const top = sorted.slice(0, 6);
+    const rest = sorted.slice(6);
+    const segments: OrvenDonutSegment[] = top.map((val, idx) => ({
+      name: val.label,
+      amount: val.amount,
+      count: val.count,
+      pct: Math.round((val.amount / total) * 100),
+      color: ORVEN_RING_COLORS[idx % ORVEN_RING_COLORS.length],
+    }));
+
+    if (rest.length > 0) {
+      const otherAmt = rest.reduce((s, v) => s + v.amount, 0);
+      const otherCount = rest.reduce((s, v) => s + v.count, 0);
+      segments.push({
+        name: "Other Deliverables",
+        amount: otherAmt,
+        count: otherCount,
+        pct: Math.max(1, Math.round((otherAmt / total) * 100)),
+        color: "#64748b",
+      });
+    }
+
+    return segments;
+  }, [filteredHistory]);
 
   return (
-    <div className="flex flex-col gap-8 w-full pb-10">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border">
-        <div>
-          <h1 className="text-2xl font-bold text-textMain tracking-tight">Dashboard</h1>
-          <p className="text-sm text-textMuted mt-0.5">Your billing performance at a glance</p>
-        </div>
-        <Button variant="primary" size="md" icon={<Plus className="w-4 h-4" />} onClick={createNewBill}>
-          New Bill
-        </Button>
-      </div>
+    <div className="fl-stack">
+      {/* 4-Card Orven KPI Bento Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 fl-grid-gap">
+        <SurfaceCard
+          glow={metrics.monthlyEarnings > 0 ? "emerald" : "none"}
+          className="flex flex-col justify-between gap-2"
+        >
+          <KpiCardHeader
+            title="Monthly Revenue"
+            tooltip="Total billed across the past 28 days (4 weeks)"
+          />
+          <div
+            className="fl-metric font-bold tabular-nums text-slate-900 dark:text-white truncate"
+            title={formatMoney(metrics.monthlyEarnings)}
+          >
+            {formatMoney(metrics.monthlyEarnings, true)}
+          </div>
+          <SegmentedMeter
+            percent={metrics.monthlySharePct}
+            segments={20}
+            tone="emerald"
+            label={`${metrics.monthlyBillCount} ${
+              metrics.monthlyBillCount === 1 ? "bill" : "bills"
+            }`}
+          />
+        </SurfaceCard>
 
-      {/* Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <StatCard icon={<DollarSign className="w-4 h-4" />} label="Monthly Revenue" value={`${sym}${monthlyEarnings.toFixed(2)}`} subtext="Past 4 weeks" />
-        <StatCard icon={<DollarSign className="w-4 h-4" />} label="Filtered Revenue" value={`${sym}${totalEarnings.toFixed(2)}`} subtext={`Based on ${timeRange} range`} />
-        <StatCard icon={<TrendingUp className="w-4 h-4" />} label="Avg. Per Bill" value={`${sym}${avgPerBill}`} subtext="Revenue efficiency" />
-        <StatCard icon={<FileText className="w-4 h-4" />} label="Volume" value={`${filteredHistory.length} Bills`} subtext="Project throughput" />
-      </div>
+        <SurfaceCard className="flex flex-col justify-between gap-2">
+          <KpiCardHeader
+            title={`Revenue · ${RANGE_LABELS[timeRange]}`}
+            tooltip={`Total billed in ${RANGE_LABELS[timeRange]}`}
+          />
+          <div
+            className="fl-metric font-bold tabular-nums text-slate-900 dark:text-white truncate"
+            title={formatMoney(metrics.totalEarnings)}
+          >
+            {formatMoney(metrics.totalEarnings, true)}
+          </div>
+          <TrendBadge
+            direction={metrics.totalEarnings > 0 ? "up" : "neutral"}
+            positiveIsGood={true}
+            text={`${filteredHistory.length} ${
+              filteredHistory.length === 1 ? "bill" : "bills"
+            }`}
+            subtext={RANGE_LABELS[timeRange].toLowerCase()}
+          />
+        </SurfaceCard>
 
-      {/* Chart */}
-      <div className="flex flex-col bg-surfaceHigh border border-border rounded-card overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between px-5 py-4 border-b border-border gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-textMain flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-textMuted" />
-              Earnings Trend
-            </h3>
-            <div className="flex gap-1.5 mt-2">
-              {(['7d', '30d', 'all'] as const).map((range) => (
-                <button
-                  key={range}
-                  onClick={() => setTimeRange(range)}
-                  className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded transition-colors ${timeRange === range
-                      ? 'bg-textMain text-black'
-                      : 'bg-overlay text-textMuted hover:text-textMain hover:bg-surfaceHigh border border-border'
-                    }`}
-                >
-                  {range === 'all' ? 'All Time' : range.toUpperCase()}
-                </button>
-              ))}
+        <SurfaceCard className="flex flex-col justify-between gap-2">
+          <KpiCardHeader
+            title="Average Per Bill"
+            tooltip="Mean bill total across the selected time period"
+          />
+          <div
+            className="fl-metric font-bold tabular-nums text-slate-900 dark:text-white truncate"
+            title={formatMoney(metrics.avgPerBill)}
+          >
+            {formatMoney(metrics.avgPerBill, true)}
+          </div>
+          <TrendBadge
+            direction="neutral"
+            text={`${metrics.avgTasksPerBill.toFixed(1)} tasks/bill`}
+            subtext="average density"
+          />
+        </SurfaceCard>
+
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => requestNavigation("history")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              requestNavigation("history");
+            }
+          }}
+          title="Open Billing History"
+          className="cursor-pointer rounded-2xl"
+        >
+          <SurfaceCard className="h-full flex flex-col justify-between gap-2 transition-all hover:brightness-[0.985] dark:hover:brightness-[1.09]">
+            <KpiCardHeader
+              title="Work Volume"
+              tooltip="Number of bills and completed tasks in the active window (click to view history)"
+            />
+            <div className="fl-metric font-bold tabular-nums text-slate-900 dark:text-white truncate">
+              {filteredHistory.length}{" "}
+              <span className="text-base font-medium text-slate-400 dark:text-zinc-500">
+                {filteredHistory.length === 1 ? "Bill" : "Bills"}
+              </span>
             </div>
-          </div>
-          <div className="flex flex-col items-start sm:items-end">
-            <span className="text-[10px] font-bold text-textFaint uppercase tracking-widest">Latest</span>
-            <span className="text-lg font-bold text-textMain">{sym}{mostRecent.toFixed(2)}</span>
-          </div>
-        </div>
-
-        <div className="px-5 pt-4 pb-5 h-64">
-          <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
-            <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f0f0f0" stopOpacity={0.12} />
-                  <stop offset="95%" stopColor="#f0f0f0" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <XAxis
-                dataKey="name"
-                axisLine={false} tickLine={false}
-                tick={{ fill: '#555555', fontSize: 11, fontWeight: 600 }} dy={10}
-              />
-              <Tooltip
-                contentStyle={{ backgroundColor: '#1c1c1c', border: '1px solid #363636', borderRadius: '10px', fontSize: '12px', padding: '8px 12px', boxShadow: '0 8px 32px rgba(0,0,0,0.7)' }}
-                itemStyle={{ color: '#f0f0f0', fontWeight: 600 }}
-                labelStyle={{ color: '#909090', marginBottom: '2px', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.06em' }}
-                cursor={{ stroke: '#363636', strokeWidth: 1 }}
-                formatter={(v: unknown) => [`${sym}${Number(v).toFixed(2)}`, 'Revenue']}
-              />
-              <Area
-                type="monotone" dataKey="total"
-                stroke="#f0f0f0" strokeWidth={1.5}
-                fillOpacity={1} fill="url(#grad)"
-                dot={false}
-                activeDot={{ r: 4, fill: '#f0f0f0', stroke: '#000', strokeWidth: 2 }}
-                animationDuration={700}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+            <TrendBadge
+              direction="neutral"
+              text={`${metrics.totalTasks} ${
+                metrics.totalTasks === 1 ? "task" : "tasks"
+              }`}
+              subtext="billed deliverables"
+            />
+          </SurfaceCard>
         </div>
       </div>
+
+      {/* 12-Col Orven Analytics Row: Trajectory Bar Chart + Deliverables Donut Ring */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 fl-grid-gap">
+        <SurfaceCard className="lg:col-span-8 space-y-3">
+          <SectionHeader
+            icon={<TrendingUp className="w-4 h-4" />}
+            title="Earnings Trajectory"
+            description={`All ${buckets.length} ${
+              buckets.length === 1 ? "bill" : "bills"
+            } within ${RANGE_LABELS[timeRange]} · click any bar to open that bill`}
+            actions={
+              <div className="text-right">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                  Latest Bill
+                </div>
+                <div className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                  {formatMoney(latestTotal)}
+                </div>
+              </div>
+            }
+          />
+
+          {buckets.length === 0 ? (
+            <EmptyStateBox
+              icon={<FileText className="w-5 h-5" />}
+              title="No bills in this window yet"
+              subtitle="Create a new weekly bill or switch to All Time in the header to inspect older invoices."
+              action={
+                <ActionButton
+                  variant="pearl"
+                  size="md"
+                  onClick={() => requestNavigation("new-bill")}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Create Weekly Bill
+                </ActionButton>
+              }
+            />
+          ) : (
+            <OrvenTrajectoryChart
+              buckets={buckets}
+              maxVal={maxVal}
+              primaryLabel="Bill Total"
+              formatValue={(v) => formatMoney(v)}
+              formatAxisLabel={formatAxisMoney}
+            />
+          )}
+        </SurfaceCard>
+
+        <SurfaceCard className="lg:col-span-4 space-y-3">
+          <SectionHeader
+            icon={<PieChart className="w-4 h-4" />}
+            title="Deliverables Mix"
+            description="Revenue share by top tasks"
+          />
+          <OrvenDonutRing
+            total={metrics.totalEarnings}
+            centerLabel={RANGE_LABELS[timeRange]}
+            items={donutSegments}
+            formatValue={formatMoney}
+            emptyText="Add tasks with cost items to see your revenue breakdown"
+          />
+        </SurfaceCard>
+      </div>
+
+      {/* Recent Bills Quick-Access Table */}
+      <SurfaceCard className="space-y-3">
+        <SectionHeader
+          icon={<FileText className="w-4 h-4" />}
+          title="Recent Bills"
+          description="Pick up where you left off or review your latest weekly invoices"
+          actions={
+            history.length > 0 ? (
+              <ActionButton
+                variant="glass"
+                size="sm"
+                onClick={() => requestNavigation("history")}
+              >
+                <span>View All ({history.length})</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </ActionButton>
+            ) : undefined
+          }
+        />
+
+        {history.length === 0 ? (
+          <EmptyStateBox
+            title="Your billing ledger is empty"
+            subtitle="Start your first weekly bill to track tasks, cost breakdowns, assets, and export clean PDFs."
+            action={
+              <ActionButton
+                variant="pearl"
+                size="md"
+                onClick={() => requestNavigation("new-bill")}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                New Weekly Bill
+              </ActionButton>
+            }
+          />
+        ) : (
+          <div className="divide-y divide-slate-200/70 dark:divide-white/[0.05]">
+            {history.slice(0, 6).map((bill) => {
+              const total = computeBillTotal(bill);
+              const dateStr = new Date(bill.date).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              });
+              return (
+                <button
+                  key={bill.id}
+                  type="button"
+                  onClick={() => requestNavigation({ type: "bill", bill })}
+                  className="w-full fl-cell -mx-1 px-3 rounded-xl flex items-center justify-between gap-4 text-left hover:bg-slate-100/80 dark:hover:bg-white/[0.035] transition-colors cursor-pointer"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-semibold text-slate-900 dark:text-white truncate">
+                        {bill.title}
+                      </span>
+                      {bill.invoiceNumber && (
+                        <StatusPill tone="neutral">
+                          <span className="font-mono text-[10px]">
+                            {bill.invoiceNumber}
+                          </span>
+                        </StatusPill>
+                      )}
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 tabular-nums">
+                      {dateStr} · {bill.tasks.length}{" "}
+                      {bill.tasks.length === 1 ? "task" : "tasks"}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="font-bold tabular-nums text-slate-900 dark:text-white">
+                      {formatMoney(total)}
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </SurfaceCard>
     </div>
   );
 };

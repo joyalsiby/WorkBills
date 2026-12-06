@@ -1,36 +1,90 @@
-import { defineConfig } from 'vite'
-import path from 'node:path'
-import electron from 'vite-plugin-electron/simple'
-import react from '@vitejs/plugin-react'
+import { defineConfig, Plugin } from "vite";
+import react from "@vitejs/plugin-react";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
-// https://vitejs.dev/config/
-export default defineConfig({
-  base: './',
-  plugins: [
-    {
-      name: 'remove-crossorigin',
-      transformIndexHtml(html: string) {
-        return html.replace(/crossorigin/g, '');
-      }
+const host = process.env.TAURI_DEV_HOST;
+
+async function loadFreshBackend() {
+  const backendPath = path.resolve(process.cwd(), "local-backend/server.mjs");
+  const mtime = fs.statSync(backendPath).mtimeMs;
+  const fileUrl = `${pathToFileURL(backendPath).href}?t=${mtime}`;
+  return import(fileUrl);
+}
+
+/**
+ * Vite Embedded Local Filesystem & Native Dialog Backend Plugin
+ * Mirrors the Tauri v2 Rust commands so running `npm run dev` or the
+ * 1-click Zero-Chrome Desktop Window Launcher reads/writes the exact same
+ * `%APPDATA%\weekly-work-billing\settings.json` and `bill-*.json` files
+ * and opens native Windows Explorer file/folder dialogs.
+ */
+function workbillsLocalBackendPlugin(): Plugin {
+  return {
+    name: "workbills-local-backend",
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if (!req.url?.startsWith("/__workbills/")) {
+          return next();
+        }
+
+        res.setHeader("Content-Type", "application/json");
+        let body = "";
+        req.on("data", (chunk) => (body += chunk));
+        req.on("end", async () => {
+          try {
+            const backend = await loadFreshBackend();
+            const parsed = body ? JSON.parse(body) : {};
+
+            if (req.url === "/__workbills/rpc" && req.method === "POST") {
+              const { cmd, args } = parsed;
+              const data = await backend.executeCommand(cmd, args || {});
+              res.writeHead(200);
+              res.end(JSON.stringify({ ok: true, data }));
+              return;
+            }
+
+            res.writeHead(404);
+            res.end(JSON.stringify({ ok: false, message: "Not found" }));
+          } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : String(err);
+            res.writeHead(500);
+            res.end(JSON.stringify({ ok: false, message: msg }));
+          }
+        });
+      });
     },
-    react(),
-    electron({
-      main: {
-        // Shortcut of `build.lib.entry`.
-        entry: 'electron/main.ts',
+  };
+}
+
+export default defineConfig({
+  plugins: [react(), workbillsLocalBackendPlugin()],
+  clearScreen: false,
+  build: {
+    chunkSizeWarningLimit: 800,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ["react", "react-dom", "lucide-react", "framer-motion"],
+          pdf: ["jspdf", "jspdf-autotable"],
+        },
       },
-      preload: {
-        // Shortcut of `build.rollupOptions.input`.
-        // Preload scripts may contain Web assets, so use the `build.rollupOptions.input` instead `build.lib.entry`.
-        input: path.join(__dirname, 'electron/preload.ts'),
-      },
-      // Ployfill the Electron and Node.js API for Renderer process.
-      // If you want use Node.js in Renderer process, the `nodeIntegration` needs to be enabled in the Main process.
-      // See 👉 https://github.com/electron-vite/vite-plugin-electron-renderer
-      renderer: process.env.NODE_ENV === 'test'
-        // https://github.com/electron-vite/vite-plugin-electron-renderer/issues/78#issuecomment-2053600808
-        ? undefined
-        : {},
-    }),
-  ],
-})
+    },
+  },
+  server: {
+    port: 1425,
+    strictPort: true,
+    host: host || false,
+    hmr: host
+      ? {
+          protocol: "ws",
+          host,
+          port: 1426,
+        }
+      : undefined,
+    watch: {
+      ignored: ["**/src-tauri/**", "**/data/**"],
+    },
+  },
+});

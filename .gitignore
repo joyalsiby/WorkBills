@@ -11,8 +11,11 @@ node_modules
 dist/
 dist-ssr
 release/
-win-unpacked/
+src-tauri/target/
+src-tauri/gen/schemas/
+data/
 *.local
+*.lnk
 
 # Editor directories and files
 .vscode/*

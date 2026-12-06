@@ -1,21 +1,182 @@
-<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="48px" height="48px" viewBox="0,0,256,256">
-<defs>
-<linearGradient x1="24" y1="13.468" x2="24" y2="43.109" gradientUnits="userSpaceOnUse" id="color-1"><stop offset="0" stop-color="#899197"></stop><stop offset="1" stop-color="#787e85"></stop></linearGradient>
-<linearGradient x1="24" y1="23.021" x2="24" y2="19.149" gradientUnits="userSpaceOnUse" id="color-2"><stop offset="0" stop-color="#0d61a9"></stop><stop offset="1" stop-color="#16528c"></stop></linearGradient>
-<linearGradient x1="11.613" y1="25.752" x2="35.953" y2="32.135" gradientUnits="userSpaceOnUse" id="color-3"><stop offset="0" stop-color="#4fe5ff"></stop><stop offset="1" stop-color="#2eb7ed"></stop></linearGradient>
-</defs>
-<g fill="none" fill-rule="nonzero" stroke="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" font-family="none" font-weight="none" font-size="none" text-anchor="none" style="mix-blend-mode: normal">
-<g transform="scale(5.33333,5.33333)">
-<path d="M42,41v-25c0,-1.105 -0.895,-2 -2,-2h-32c-1.105,0 -2,0.895 -2,2v25c0,1.105 0.895,2 2,2h32c1.105,0 2,-0.895 2,-2z" fill="url(#color-1)"></path>
-<path d="M12,19h24c1.105,0 2,0.895 2,2v0c0,1.105 -0.895,2 -2,2h-24c-1.105,0 -2,-0.895 -2,-2v0c0,-1.105 0.895,-2 2,-2z" fill="url(#color-2)"></path>
-<path d="M35,22v-16c0,-0.552 -0.448,-1 -1,-1h-1c0,0.552 -0.448,1 -1,1c-0.552,0 -1,-0.448 -1,-1h-2c0,0.552 -0.448,1 -1,1c-0.552,0 -1,-0.448 -1,-1h-2c0,0.552 -0.448,1 -1,1c-0.552,0 -1,-0.448 -1,-1h-2c0,0.552 -0.448,1 -1,1c-0.552,0 -1,-0.448 -1,-1h-1c-0.552,0 -1,0.448 -1,1v16z" fill="#50e6ff"></path>
-<path d="M13,26h22c1.105,0 2,0.895 2,2v2c0,1.105 -0.895,2 -2,2h-22c-1.105,0 -2,-0.895 -2,-2v-2c0,-1.105 0.895,-2 2,-2z" fill="url(#color-3)"></path>
-<path d="M36,40h-3c-0.552,0 -1,-0.448 -1,-1v-3c0,-0.552 0.448,-1 1,-1h3c0.552,0 1,0.448 1,1v3c0,0.552 -0.448,1 -1,1" fill="#107c42"></path>
-<path d="M15,40h-3c-0.552,0 -1,-0.448 -1,-1v-3c0,-0.552 0.448,-1 1,-1h3c0.552,0 1,0.448 1,1v3c0,0.552 -0.448,1 -1,1M22,40h-3c-0.552,0 -1,-0.448 -1,-1v-3c0,-0.552 0.448,-1 1,-1h3c0.552,0 1,0.448 1,1v3c0,0.552 -0.448,1 -1,1M29,40h-3c-0.552,0 -1,-0.448 -1,-1v-3c0,-0.552 0.448,-1 1,-1h3c0.552,0 1,0.448 1,1v3c0,0.552 -0.448,1 -1,1" fill="#cad2d9"></path>
-<rect x="13" y="21" width="22" height="2" fill="#35c1f1"></rect>
-<path d="M23.837,19.108c-0.635,0 -1.154,-0.512 -1.165,-1.145c-0.407,-0.089 -0.8,-0.211 -1.138,-0.355c-0.509,-0.217 -0.838,-0.713 -0.838,-1.264v-0.785c0,-0.669 0.543,-1.213 1.212,-1.213h0.061c-0.735,-0.478 -1.388,-1.229 -1.388,-2.494c0,-1.345 0.791,-2.401 2.09,-2.833c0.019,-0.625 0.534,-1.128 1.164,-1.128h0.329c0.591,0 1.08,0.442 1.155,1.013c0.297,0.05 0.559,0.119 0.792,0.21c0.204,0.08 0.863,0.413 0.863,1.354v0.689c0,0.667 -0.544,1.211 -1.212,1.211h-0.128c0.884,0.453 1.784,1.206 1.784,2.675c0,1.053 -0.556,2.385 -2.088,2.88v0.019c0,0.642 -0.522,1.165 -1.165,1.165h-0.328z" fill="#000000" opacity="0.05"></path>
-<path d="M23.837,18.608c-0.366,0 -0.665,-0.298 -0.665,-0.665v-0.395c-0.506,-0.08 -1.021,-0.221 -1.442,-0.4c-0.324,-0.138 -0.534,-0.454 -0.534,-0.804v-0.785c0,-0.393 0.319,-0.713 0.712,-0.713h0.12l0.202,0.078c0.205,0.105 0.936,0.447 1.77,0.447c0.579,0 0.579,-0.18 0.579,-0.257c0,-0.196 -0.56,-0.403 -1.009,-0.569c-0.991,-0.367 -2.489,-0.921 -2.489,-2.692c0,-1.243 0.806,-2.169 2.089,-2.453v-0.344c0,-0.366 0.298,-0.665 0.665,-0.665h0.329c0.366,0 0.665,0.298 0.665,0.665v0.289c0.438,0.042 0.802,0.119 1.101,0.236c0.165,0.065 0.544,0.28 0.544,0.888v0.689c0,0.392 -0.32,0.711 -0.712,0.711h-0.113l-0.197,-0.07c-0.262,-0.123 -0.804,-0.33 -1.453,-0.33c-0.384,0 -0.579,0.091 -0.579,0.27c0,0.248 0.431,0.433 1.088,0.688c1.017,0.395 2.409,0.936 2.409,2.617c0,0.99 -0.557,2.179 -2.088,2.496v0.404c0,0.366 -0.298,0.665 -0.665,0.665h-0.327z" fill="#000000" opacity="0.07"></path>
-<path d="M26.418,15.045c0,-2.369 -3.497,-1.906 -3.497,-3.306c0,-0.731 0.822,-0.77 1.078,-0.77c0.617,0 1.213,0.166 1.667,0.379c0.144,0.068 0.308,-0.032 0.308,-0.19v-0.689c0,-0.231 -0.087,-0.368 -0.226,-0.423c-0.311,-0.121 -0.758,-0.21 -1.42,-0.232v-0.758c0,-0.091 -0.074,-0.165 -0.165,-0.165h-0.329c-0.091,0 -0.165,0.074 -0.165,0.165v0.771c-1.026,0.1 -2.089,0.679 -2.089,2.026c0,2.456 3.497,1.968 3.497,3.262c0,0.407 -0.26,0.757 -1.078,0.757c-0.823,0 -1.579,-0.287 -1.997,-0.502c-0.141,-0.072 -0.307,0.032 -0.307,0.19v0.785c0,0.15 0.091,0.284 0.23,0.344c0.496,0.211 1.161,0.37 1.746,0.417v0.838c0,0.091 0.074,0.165 0.165,0.165h0.329c0.091,0 0.165,-0.074 0.165,-0.165v-0.837c1.534,-0.128 2.088,-1.155 2.088,-2.062z" fill="#ffffff"></path>
-</g>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <!-- Layer 1: Peeking Top Weekly Sheet (Vibrant Emerald -> Aqua -> Electric Sky Cyan) -->
+    <linearGradient id="wbBackCardBg" x1="92" y1="24" x2="412" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18E29E" />
+      <stop offset="50%" stop-color="#12C9BF" />
+      <stop offset="100%" stop-color="#1DB4F6" />
+    </linearGradient>
+
+    <linearGradient id="wbBackCardRim" x1="252" y1="20" x2="252" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D1FAE5" stop-opacity="0.95" />
+      <stop offset="55%" stop-color="#A5F3FC" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Layer 2: Luminous Deep Emerald-Teal Satin Bill Sheet Body -->
+    <linearGradient id="wbDocBg" x1="42" y1="74" x2="394" y2="482" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#169977" />
+      <stop offset="36%" stop-color="#0F7463" />
+      <stop offset="72%" stop-color="#0D4F54" />
+      <stop offset="100%" stop-color="#0C3847" />
+    </linearGradient>
+
+    <!-- Upper-Left Fluent Satin Highlight -->
+    <radialGradient id="wbDocSheen" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(114 146) rotate(38) scale(340 270)">
+      <stop offset="0%" stop-color="#5EEAD4" stop-opacity="0.3" />
+      <stop offset="55%" stop-color="#14B8A6" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0C3847" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Full-Silhouette Specular Rim -->
+    <linearGradient id="wbDocRim" x1="42" y1="74" x2="394" y2="482" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A7F3D0" stop-opacity="0.85" />
+      <stop offset="38%" stop-color="#5EEAD4" stop-opacity="0.44" />
+      <stop offset="75%" stop-color="#38BDF8" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#67E8F9" stop-opacity="0.48" />
+    </linearGradient>
+
+    <!-- Layer 3: Crisp Frosted Invoice Line-Item Bars -->
+    <linearGradient id="wbBarFill" x1="98" y1="142" x2="328" y2="398" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6FAF5" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#A7E0DF" stop-opacity="0.44" />
+    </linearGradient>
+    <linearGradient id="wbBarRim" x1="98" y1="142" x2="98" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.78" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.16" />
+    </linearGradient>
+
+    <!-- Layer 4: Bright Frosted Acrylic Foreground Approval/Billing Tile -->
+    <linearGradient id="wbGlassFill" x1="274" y1="266" x2="480" y2="474" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EEF9FD" stop-opacity="0.66" />
+      <stop offset="46%" stop-color="#BCDCE6" stop-opacity="0.54" />
+      <stop offset="82%" stop-color="#DEF2F9" stop-opacity="0.68" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.84" />
+    </linearGradient>
+
+    <linearGradient id="wbGlassTopFrost" x1="376" y1="266" x2="376" y2="368" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.36" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="wbGlassRightFrost" x1="432" y1="370" x2="480" y2="370" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+      <stop offset="60%" stop-color="#F8FAFC" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.68" />
+    </linearGradient>
+
+    <linearGradient id="wbGlassRim" x1="274" y1="266" x2="480" y2="474" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98" />
+      <stop offset="45%" stop-color="#E2F4FA" stop-opacity="0.6" />
+      <stop offset="78%" stop-color="#CBD5E1" stop-opacity="0.64" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.94" />
+    </linearGradient>
+
+    <!-- Layer 5: Glowing Mint-Emerald Core Orb & Crisp Checkmark -->
+    <radialGradient id="wbOrbGlow" cx="377" cy="370" r="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5CFAC0" stop-opacity="0.72" />
+      <stop offset="52%" stop-color="#1CE39B" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="wbOrbCore" x1="327" y1="316" x2="427" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34F0AB" />
+      <stop offset="55%" stop-color="#10C886" />
+      <stop offset="100%" stop-color="#0A9B6D" />
+    </linearGradient>
+
+    <linearGradient id="wbOrbRim" x1="327" y1="316" x2="427" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D1FAE5" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#6EE7B7" stop-opacity="0.35" />
+    </linearGradient>
+
+    <!-- Tight Fluent Z-Axis Shadows -->
+    <filter id="wbBackShadow" x="78" y="10" width="346" height="162" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#042F2E" flood-opacity="0.24" />
+    </filter>
+
+    <filter id="wbDocShadow" x="24" y="60" width="388" height="446" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#020810" flood-opacity="0.34" />
+    </filter>
+
+    <filter id="wbBarShadow" x="86" y="138" width="256" height="284" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#042029" flood-opacity="0.32" />
+    </filter>
+
+    <filter id="wbGlassShadow" x="248" y="246" width="256" height="252" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="-6" dy="9" stdDeviation="10" flood-color="#02131A" flood-opacity="0.44" />
+    </filter>
+
+    <filter id="wbCheckShadow" x="322" y="324" width="110" height="96" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#043B2B" flood-opacity="0.35" />
+    </filter>
+
+    <clipPath id="wbGlassClip">
+      <rect x="274" y="266" width="206" height="208" rx="58" />
+    </clipPath>
+  </defs>
+
+  <!-- Layer 1: Vibrant Peeking Weekly Header Card -->
+  <g filter="url(#wbBackShadow)">
+    <rect x="92" y="22" width="318" height="132" rx="34" fill="url(#wbBackCardBg)" />
+    <rect x="93.75" y="23.75" width="314.5" height="128.5" rx="32.25" stroke="url(#wbBackCardRim)" stroke-width="3.5" />
+  </g>
+
+  <!-- Layer 2: Luminous Deep Emerald-Teal Satin Bill Sheet Body -->
+  <g filter="url(#wbDocShadow)">
+    <rect x="42" y="74" width="352" height="408" rx="58" fill="url(#wbDocBg)" />
+    <rect x="42" y="74" width="352" height="408" rx="58" fill="url(#wbDocSheen)" />
+    <rect x="43.75" y="75.75" width="348.5" height="404.5" rx="56.25" stroke="url(#wbDocRim)" stroke-width="3.5" />
+  </g>
+
+  <!-- Layer 3: Crisp Frosted Invoice Line-Items -->
+  <g filter="url(#wbBarShadow)">
+    <!-- Invoice Title Header Bar -->
+    <rect x="98" y="146" width="164" height="28" rx="14" fill="url(#wbBarFill)" />
+    <rect x="99" y="147" width="162" height="26" rx="13" stroke="url(#wbBarRim)" stroke-width="2" />
+
+    <!-- Subtle Status Dot on Invoice Header -->
+    <circle cx="318" cy="160" r="14" fill="url(#wbBarFill)" />
+    <circle cx="318" cy="160" r="13" stroke="url(#wbBarRim)" stroke-width="2" />
+
+    <!-- Bill Line Item 1 -->
+    <rect x="98" y="218" width="234" height="24" rx="12" fill="url(#wbBarFill)" />
+    <rect x="99" y="219" width="232" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+
+    <!-- Bill Line Item 2 -->
+    <rect x="98" y="274" width="194" height="24" rx="12" fill="url(#wbBarFill)" />
+    <rect x="99" y="275" width="192" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+
+    <!-- Bill Line Item 3 -->
+    <rect x="98" y="330" width="142" height="24" rx="12" fill="url(#wbBarFill)" />
+    <rect x="99" y="331" width="140" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+
+    <!-- Total Accent Bar -->
+    <rect x="98" y="394" width="122" height="24" rx="12" fill="url(#wbBarFill)" />
+    <rect x="99" y="395" width="120" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+  </g>
+
+  <!-- Layer 4: Bright Frosted Acrylic Floating Billing Badge -->
+  <g filter="url(#wbGlassShadow)">
+    <rect x="274" y="266" width="206" height="208" rx="58" fill="url(#wbGlassFill)" />
+    <g clip-path="url(#wbGlassClip)">
+      <rect x="432" y="266" width="48" height="208" fill="url(#wbGlassRightFrost)" />
+      <rect x="274" y="266" width="206" height="102" fill="url(#wbGlassTopFrost)" />
+    </g>
+    <rect x="275.75" y="267.75" width="202.5" height="204.5" rx="56.25" stroke="url(#wbGlassRim)" stroke-width="3.5" />
+  </g>
+
+  <!-- Layer 5: Glowing Mint-Emerald Approval Orb + Crisp Checkmark -->
+  <circle cx="377" cy="370" r="82" fill="url(#wbOrbGlow)" />
+  <circle cx="377" cy="370" r="56" fill="url(#wbOrbCore)" />
+  <circle cx="377" cy="370" r="54.25" stroke="url(#wbOrbRim)" stroke-width="3.5" />
+  <g filter="url(#wbCheckShadow)">
+    <path
+      d="M350 371.5 L368.5 390 L405 351"
+      stroke="#FFFFFF"
+      stroke-width="15"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
 </svg>
