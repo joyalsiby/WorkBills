@@ -10,14 +10,42 @@ import React, {
 import {
   ActiveView,
   Bill,
+  BillingCycle,
+  Client,
   DensityMode,
+  NewBillOptions,
   ReleaseAsset,
   Settings,
   ThemeMode,
   UpdateDownloadProgress,
   UpdateInfo,
   UpdateStatus,
+  WorkspacePrefs,
 } from "../types";
+import {
+  DEFAULT_BILLING_SCHEDULE,
+  extractYmd,
+  normalizeBillingSchedule,
+  normalizeDateRange,
+  ymdToNoonIso,
+} from "../utils/billingDates";
+import {
+  DEFAULT_EXPORT_OPTIONS,
+  DEFAULT_INVOICE_DEFAULTS,
+  DEFAULT_INVOICE_NUMBERING,
+  DEFAULT_SENDER_PROFILE,
+  computeDueDateYmd,
+  computeNextSequenceNumber,
+  deriveClientCode,
+  extractTrailingSequence,
+  formatInvoiceNumberFromPattern,
+  formatLinkedInvoiceTitle,
+  getSequenceScopeKey,
+  normalizeExportOptions,
+  normalizeInvoiceDefaults,
+  normalizeInvoiceNumbering,
+  normalizeSenderProfile,
+} from "../utils/invoiceMeta";
 import {
   backendService,
   loadUiPrefs,
@@ -53,7 +81,12 @@ interface AppContextType {
   currentBill: Bill | null;
   settings: Settings;
   defaultStoragePath: string;
+  dbPath: string;
+  dbSizeBytes: number;
   history: Bill[];
+  exportJsonBackup: () => Promise<void>;
+  importJsonBackup: () => Promise<void>;
+  revealDatabaseFile: () => Promise<void>;
   activeView: ActiveView;
   hasUnsavedChanges: boolean;
   pendingNavigation: NavigationTarget | null;
@@ -83,7 +116,22 @@ interface AppContextType {
   updateSettings: (settings: Partial<Settings>, silent?: boolean) => Promise<void>;
   refreshHistory: (overridePath?: string) => Promise<void>;
   saveCurrentBill: () => Promise<void>;
+  newBillModalOpen: boolean;
+  closeNewBillModal: () => void;
   createNewBill: () => void;
+  createNewBillWithOptions: (options: NewBillOptions) => void;
+  previewNextInvoiceNumber: (billingDateYmd: string, clientCode?: string) => string;
+  previewLinkedTitle: (params: {
+    invoiceNumber: string;
+    billingDateYmd: string;
+    billingCycle?: BillingCycle;
+    periodStart?: string;
+    periodEnd?: string;
+    clientName?: string;
+  }) => string;
+  saveClient: (client: Client, makeDefault?: boolean) => Promise<Client>;
+  deleteClient: (clientId: string) => Promise<void>;
+  setDefaultClient: (clientId?: string) => Promise<void>;
   duplicateBill: (bill: Bill) => void;
   deleteBill: (id: string) => Promise<void>;
   undoDeleteBill: () => Promise<void>;
@@ -101,6 +149,52 @@ interface AppContextType {
   revealDownloadedUpdate: () => Promise<void>;
 }
 
+const APP_PREF_KEYS: (keyof Settings)[] = [
+  "storagePath",
+  "logoPath",
+  "theme",
+  "density",
+  "uiScale",
+  "autoCheckUpdates",
+];
+
+const WORKSPACE_PREF_KEYS: (keyof WorkspacePrefs)[] = [
+  "currencySymbol",
+  "defaultClientId",
+  "billingSchedule",
+  "senderProfile",
+  "clients",
+  "invoiceNumbering",
+  "invoiceDefaults",
+  "exportOptions",
+  "taskTemplates",
+];
+
+function extractAppPrefs(s: Settings): Partial<Settings> {
+  return {
+    storagePath: s.storagePath,
+    logoPath: s.logoPath,
+    theme: s.theme,
+    density: s.density,
+    uiScale: s.uiScale,
+    autoCheckUpdates: s.autoCheckUpdates,
+  };
+}
+
+function extractWorkspacePrefs(s: Settings): WorkspacePrefs {
+  return {
+    currencySymbol: s.currencySymbol,
+    defaultClientId: s.defaultClientId,
+    billingSchedule: s.billingSchedule,
+    senderProfile: s.senderProfile,
+    clients: s.clients,
+    invoiceNumbering: s.invoiceNumbering,
+    invoiceDefaults: s.invoiceDefaults,
+    exportOptions: s.exportOptions,
+    taskTemplates: s.taskTemplates,
+  };
+}
+
 const defaultSettings: Settings = {
   currencySymbol: "$",
   storagePath: "",
@@ -108,11 +202,13 @@ const defaultSettings: Settings = {
   theme: "dark",
   density: "comfortable",
   autoCheckUpdates: true,
-  exportOptions: {
-    showTaskLinks: true,
-    showCostBreakdown: true,
-    themeStyle: "modern",
-  },
+  billingSchedule: DEFAULT_BILLING_SCHEDULE,
+  senderProfile: DEFAULT_SENDER_PROFILE,
+  clients: [],
+  defaultClientId: "",
+  invoiceNumbering: DEFAULT_INVOICE_NUMBERING,
+  invoiceDefaults: DEFAULT_INVOICE_DEFAULTS,
+  exportOptions: DEFAULT_EXPORT_OPTIONS,
   taskTemplates: [],
 };
 
@@ -130,10 +226,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     density: initialPrefs.density,
   });
   const [defaultStoragePath, setDefaultStoragePath] = useState<string>("");
+  const [dbPath, setDbPath] = useState<string>("");
+  const [dbSizeBytes, setDbSizeBytes] = useState<number>(0);
   const [history, setHistory] = useState<Bill[]>([]);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [pendingNavigation, setPendingNavigation] =
     useState<NavigationTarget | null>(null);
+  const [newBillModalOpen, setNewBillModalOpen] = useState(false);
 
   const [theme, setThemeState] = useState<ThemeMode>(initialPrefs.theme);
   const [density, setDensityState] = useState<DensityMode>(
@@ -243,15 +342,116 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     setHasUnsavedChanges(snap !== savedSnapshot.current);
   }, []);
 
+  const applyWorkspaceBundle = useCallback(
+    (
+      baseSettings: Settings,
+      bundle: {
+        dbPath: string;
+        dbSizeBytes: number;
+        migratedBillCount: number;
+        backupDir: string | null;
+        workspace: WorkspacePrefs;
+        history: Bill[];
+      }
+    ): Settings => {
+      const ws = bundle.workspace || {};
+      const merged: Settings = {
+        ...baseSettings,
+        currencySymbol: ws.currencySymbol || baseSettings.currencySymbol || "$",
+        defaultClientId:
+          ws.defaultClientId !== undefined
+            ? ws.defaultClientId
+            : baseSettings.defaultClientId || "",
+        billingSchedule: normalizeBillingSchedule(
+          ws.billingSchedule || baseSettings.billingSchedule
+        ),
+        senderProfile: normalizeSenderProfile(
+          ws.senderProfile || baseSettings.senderProfile
+        ),
+        clients: Array.isArray(ws.clients)
+          ? ws.clients
+          : baseSettings.clients || [],
+        invoiceNumbering: normalizeInvoiceNumbering(
+          ws.invoiceNumbering || baseSettings.invoiceNumbering
+        ),
+        invoiceDefaults: normalizeInvoiceDefaults(
+          ws.invoiceDefaults || baseSettings.invoiceDefaults
+        ),
+        exportOptions: normalizeExportOptions(
+          ws.exportOptions || baseSettings.exportOptions
+        ),
+        taskTemplates: Array.isArray(ws.taskTemplates)
+          ? ws.taskTemplates
+          : baseSettings.taskTemplates || [],
+      };
+      settingsRef.current = merged;
+      setSettings(merged);
+      setHistory(bundle.history || []);
+      setDbPath(bundle.dbPath || "");
+      setDbSizeBytes(bundle.dbSizeBytes || 0);
+      return merged;
+    },
+    []
+  );
+
   const refreshHistory = useCallback(
     async (overridePath?: string) => {
       const targetPath =
-        overridePath !== undefined ? overridePath : settings.storagePath;
-      const savedHistory = await backendService.getHistory(targetPath);
-      setHistory(savedHistory || []);
+        overridePath !== undefined ? overridePath : settingsRef.current.storagePath;
+      const bundle = await backendService.getWorkspaceData(targetPath);
+      applyWorkspaceBundle(settingsRef.current, bundle);
     },
-    [settings.storagePath]
+    [applyWorkspaceBundle]
   );
+
+  const exportJsonBackup = useCallback(async () => {
+    try {
+      const cur = settingsRef.current;
+      const res = await backendService.exportWorkspaceBackup(cur.storagePath, {
+        workspace: extractWorkspacePrefs(cur),
+        bills: history,
+      });
+      if (!res.canceled) {
+        showToast("Exported JSON backup successfully.");
+      }
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to export JSON backup.";
+      showToast(msg);
+    }
+  }, [history, showToast]);
+
+  const importJsonBackup = useCallback(async () => {
+    try {
+      const targetPath = settingsRef.current.storagePath;
+      const res = await backendService.importWorkspaceBackup(targetPath);
+      if (res.canceled) return;
+      const bundle = await backendService.getWorkspaceData(targetPath);
+      applyWorkspaceBundle(settingsRef.current, bundle);
+      const count = res.importedBills || 0;
+      showToast(
+        `Imported ${count} ${count === 1 ? "bill" : "bills"}${
+          res.importedWorkspace ? " & workspace preferences" : ""
+        } into workbills.db.`
+      );
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to import JSON backup.";
+      showToast(msg);
+    }
+  }, [applyWorkspaceBundle, showToast]);
+
+  const revealDatabaseFile = useCallback(async () => {
+    if (!dbPath || dbPath.startsWith("Browser")) {
+      showToast("Database file is stored in Browser Local Storage.");
+      return;
+    }
+    try {
+      await backendService.revealInFolder(dbPath);
+    } catch {
+      showToast("Could not open database folder.");
+    }
+  }, [dbPath, showToast]);
 
   const checkForUpdates = useCallback(
     async (manual = true) => {
@@ -379,7 +579,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [downloadedPath, showToast]);
 
-  // Load settings & history on mount
+  // Load machine-local app preferences & workspace SQLite database on mount
   useEffect(() => {
     let autoCheckTimer: number | undefined;
     const loadAppData = async () => {
@@ -390,23 +590,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       setDefaultStoragePath(defPath);
 
       const prefs = loadUiPrefs();
-      let loadedSettings: Settings = {
+      let appSettings: Settings = {
         ...defaultSettings,
         theme: prefs.theme,
         density: prefs.density,
       };
 
+      let hadLegacyWorkspaceKeysInSettings = false;
       if (savedSettings) {
-        loadedSettings = {
-          ...loadedSettings,
-          ...savedSettings,
-          exportOptions: {
-            ...defaultSettings.exportOptions,
-            ...(savedSettings.exportOptions || {}),
-          },
-          taskTemplates: savedSettings.taskTemplates || [],
+        hadLegacyWorkspaceKeysInSettings = WORKSPACE_PREF_KEYS.some(
+          (k) => savedSettings[k] !== undefined
+        );
+        appSettings = {
+          ...appSettings,
+          storagePath: savedSettings.storagePath || "",
+          logoPath: savedSettings.logoPath || "",
+          theme: savedSettings.theme || appSettings.theme,
+          density: savedSettings.density || appSettings.density,
+          uiScale: savedSettings.uiScale,
+          autoCheckUpdates: savedSettings.autoCheckUpdates,
         };
-        setSettings(loadedSettings);
         if (savedSettings.theme) {
           setThemeState(savedSettings.theme);
           saveUiPrefs({ theme: savedSettings.theme });
@@ -426,12 +629,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
 
-      const savedHistory = await backendService.getHistory(
-        loadedSettings.storagePath
+      const bundle = await backendService.getWorkspaceData(
+        appSettings.storagePath
       );
-      setHistory(savedHistory || []);
+      const merged = applyWorkspaceBundle(appSettings, bundle);
 
-      if (loadedSettings.autoCheckUpdates !== false) {
+      // Once workspace prefs have been seeded into workbills.db, keep settings.json clean (app prefs only)
+      if (hadLegacyWorkspaceKeysInSettings) {
+        await backendService.saveSettings(extractAppPrefs(merged));
+      }
+
+      if (bundle.migratedBillCount > 0) {
+        showToast(
+          `Migrated ${bundle.migratedBillCount} legacy ${
+            bundle.migratedBillCount === 1 ? "bill" : "bills"
+          } to workbills.db (originals backed up in legacy-json-backup).`
+        );
+      }
+
+      if (merged.autoCheckUpdates !== false) {
         autoCheckTimer = window.setTimeout(() => {
           checkForUpdates(false);
         }, 2500);
@@ -443,31 +659,105 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         window.clearTimeout(autoCheckTimer);
       }
     };
-  }, [checkForUpdates]);
+  }, [checkForUpdates, applyWorkspaceBundle, showToast]);
 
   const updateSettings = useCallback(
     async (newSettings: Partial<Settings>, silent = false) => {
       const prev = settingsRef.current;
+      const appChanged = APP_PREF_KEYS.some(
+        (k) => newSettings[k] !== undefined
+      );
+      const workspaceChanged = WORKSPACE_PREF_KEYS.some(
+        (k) => newSettings[k] !== undefined
+      );
+
+      // Switching storage folder loads that folder's workbills.db completely
+      if (
+        newSettings.storagePath !== undefined &&
+        newSettings.storagePath !== prev.storagePath
+      ) {
+        const nextBase: Settings = {
+          ...defaultSettings,
+          storagePath: newSettings.storagePath,
+          logoPath: prev.logoPath,
+          theme: prev.theme,
+          density: prev.density,
+          uiScale: prev.uiScale,
+          autoCheckUpdates: prev.autoCheckUpdates,
+        };
+        await backendService.saveSettings(extractAppPrefs(nextBase));
+        const bundle = await backendService.getWorkspaceData(
+          nextBase.storagePath
+        );
+        applyWorkspaceBundle(nextBase, bundle);
+        if (!silent) {
+          if (bundle.migratedBillCount > 0) {
+            showToast(
+              `Switched storage & migrated ${bundle.migratedBillCount} legacy ${
+                bundle.migratedBillCount === 1 ? "bill" : "bills"
+              } to workbills.db.`
+            );
+          } else {
+            showToast("Storage folder updated.");
+          }
+        }
+        return;
+      }
+
       const updated: Settings = {
         ...prev,
         ...newSettings,
-        exportOptions: {
+        billingSchedule: normalizeBillingSchedule({
+          ...(prev.billingSchedule || DEFAULT_BILLING_SCHEDULE),
+          ...(newSettings.billingSchedule || {}),
+        }),
+        senderProfile: normalizeSenderProfile({
+          ...(prev.senderProfile || DEFAULT_SENDER_PROFILE),
+          ...(newSettings.senderProfile || {}),
+        }),
+        clients:
+          newSettings.clients !== undefined
+            ? newSettings.clients
+            : prev.clients || [],
+        defaultClientId:
+          newSettings.defaultClientId !== undefined
+            ? newSettings.defaultClientId
+            : prev.defaultClientId || "",
+        invoiceNumbering: normalizeInvoiceNumbering({
+          ...(prev.invoiceNumbering || DEFAULT_INVOICE_NUMBERING),
+          ...(newSettings.invoiceNumbering || {}),
+          sequenceCounters: {
+            ...(prev.invoiceNumbering?.sequenceCounters || {}),
+            ...(newSettings.invoiceNumbering?.sequenceCounters || {}),
+          },
+        }),
+        invoiceDefaults: normalizeInvoiceDefaults({
+          ...(prev.invoiceDefaults || DEFAULT_INVOICE_DEFAULTS),
+          ...(newSettings.invoiceDefaults || {}),
+        }),
+        exportOptions: normalizeExportOptions({
           ...prev.exportOptions,
           ...(newSettings.exportOptions || {}),
-        },
+        }),
       };
       settingsRef.current = updated;
       setSettings(updated);
-      await backendService.saveSettings(updated);
-      if (newSettings.storagePath !== undefined) {
-        const refreshed = await backendService.getHistory(updated.storagePath);
-        setHistory(refreshed || []);
+
+      if (appChanged) {
+        await backendService.saveSettings(extractAppPrefs(updated));
       }
+      if (workspaceChanged) {
+        await backendService.saveWorkspacePrefs(
+          updated.storagePath,
+          extractWorkspacePrefs(updated)
+        );
+      }
+
       if (!silent) {
         showToast("Settings saved.");
       }
     },
-    [showToast]
+    [showToast, applyWorkspaceBundle]
   );
 
   const setThemeMode = useCallback(
@@ -560,65 +850,216 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const buildNextInvoiceNumber = useCallback(
-    (year: number) => {
-      const billsThisYear = history.filter(
-        (b) => new Date(b.date).getFullYear() === year
-      );
-      let maxSeq = 0;
-      billsThisYear.forEach((b) => {
-        if (b.invoiceNumber) {
-          const parts = b.invoiceNumber.split("-");
-          if (parts.length === 3) {
-            const seq = parseInt(parts[2], 10);
-            if (!Number.isNaN(seq) && seq > maxSeq) maxSeq = seq;
-          }
-        }
+    (billingDateYmd: string, clientCode?: string) => {
+      const cfg = normalizeInvoiceNumbering(settingsRef.current.invoiceNumbering);
+      const { nextSeq } = computeNextSequenceNumber(billingDateYmd, history, cfg);
+      return formatInvoiceNumberFromPattern({
+        pattern: cfg.pattern,
+        prefix: cfg.prefix,
+        billingDateYmd,
+        sequence: nextSeq,
+        clientCode,
       });
-      return `INV-${year}-${String(maxSeq + 1).padStart(4, "0")}`;
     },
     [history]
   );
 
-  const createNewBillImmediate = useCallback(() => {
-    const today = new Date();
-    const dayOfWeek = today.getDay();
-    const daysUntilSunday = dayOfWeek === 0 ? 0 : 7 - dayOfWeek;
-    const nextSunday = new Date(today);
-    nextSunday.setDate(today.getDate() + daysUntilSunday);
+  const previewNextInvoiceNumber = useCallback(
+    (billingDateYmd: string, clientCode?: string) =>
+      buildNextInvoiceNumber(billingDateYmd, clientCode),
+    [buildNextInvoiceNumber]
+  );
 
-    const dateFormatter = new Intl.DateTimeFormat("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    });
+  const previewLinkedTitle = useCallback(
+    (params: {
+      invoiceNumber: string;
+      billingDateYmd: string;
+      billingCycle?: BillingCycle;
+      periodStart?: string;
+      periodEnd?: string;
+      clientName?: string;
+    }) => {
+      const cfg = normalizeInvoiceNumbering(settingsRef.current.invoiceNumbering);
+      return formatLinkedInvoiceTitle({
+        titlePattern: cfg.titlePattern,
+        ...params,
+      });
+    },
+    []
+  );
 
-    const yyyy = nextSunday.getFullYear();
-    const mm = String(nextSunday.getMonth() + 1).padStart(2, "0");
-    const dd = String(nextSunday.getDate()).padStart(2, "0");
-    const localDateEquivalent = `${yyyy}-${mm}-${dd}T12:00:00.000Z`;
-    const titleString = `Work Bill - ${dateFormatter.format(nextSunday)}`;
-    const invoiceNumber = buildNextInvoiceNumber(yyyy);
+  const saveClient = useCallback(
+    async (client: Client, makeDefault = false): Promise<Client> => {
+      const trimmed: Client = {
+        ...client,
+        id: client.id || crypto.randomUUID(),
+        name: client.name.trim(),
+        code: client.code?.trim()
+          ? client.code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)
+          : undefined,
+        contactName: client.contactName?.trim() || undefined,
+        email: client.email?.trim() || undefined,
+        phone: client.phone?.trim() || undefined,
+        address: client.address?.trim() || undefined,
+        taxId: client.taxId?.trim() || undefined,
+        defaultCurrencySymbol: client.defaultCurrencySymbol?.trim() || undefined,
+        notes: client.notes?.trim() || undefined,
+      };
+      const existing = settingsRef.current.clients || [];
+      const idx = existing.findIndex((c) => c.id === trimmed.id);
+      const nextClients =
+        idx >= 0
+          ? existing.map((c) => (c.id === trimmed.id ? trimmed : c))
+          : [...existing, trimmed];
 
-    let copyIndex = 1;
-    let finalTitle = titleString;
-    while (history.some((b) => b.title === finalTitle)) {
-      finalTitle = `${titleString} (${copyIndex})`;
-      copyIndex++;
-    }
+      const nextDefaultId = makeDefault
+        ? trimmed.id
+        : settingsRef.current.defaultClientId || "";
 
-    const newBill: Bill = {
-      id: crypto.randomUUID(),
-      invoiceNumber,
-      date: localDateEquivalent,
-      title: finalTitle,
-      tasks: [],
-    };
+      await updateSettings(
+        {
+          clients: nextClients,
+          defaultClientId: nextDefaultId,
+        },
+        true
+      );
+      showToast(idx >= 0 ? `Updated client "${trimmed.name}".` : `Added client "${trimmed.name}".`);
+      return trimmed;
+    },
+    [updateSettings, showToast]
+  );
 
-    _setCurrentBill(newBill);
-    savedSnapshot.current = JSON.stringify(newBill);
-    setHasUnsavedChanges(false);
-    setActiveView("editor");
-  }, [history, buildNextInvoiceNumber]);
+  const deleteClient = useCallback(
+    async (clientId: string) => {
+      const existing = settingsRef.current.clients || [];
+      const target = existing.find((c) => c.id === clientId);
+      const nextClients = existing.filter((c) => c.id !== clientId);
+      const nextDefaultId =
+        settingsRef.current.defaultClientId === clientId
+          ? ""
+          : settingsRef.current.defaultClientId || "";
+      await updateSettings(
+        {
+          clients: nextClients,
+          defaultClientId: nextDefaultId,
+        },
+        true
+      );
+      if (target) {
+        showToast(`Removed client "${target.name}".`);
+      }
+    },
+    [updateSettings, showToast]
+  );
+
+  const setDefaultClient = useCallback(
+    async (clientId?: string) => {
+      const nextId = clientId || "";
+      await updateSettings({ defaultClientId: nextId }, true);
+      if (nextId) {
+        const found = (settingsRef.current.clients || []).find(
+          (c) => c.id === nextId
+        );
+        showToast(
+          found
+            ? `Set "${found.name}" as default client.`
+            : "Updated default client."
+        );
+      } else {
+        showToast("Cleared default client.");
+      }
+    },
+    [updateSettings, showToast]
+  );
+
+  const closeNewBillModal = useCallback(() => {
+    setNewBillModalOpen(false);
+  }, []);
+
+  const createNewBillWithOptions = useCallback(
+    (options: NewBillOptions) => {
+      const billingDateYmd = extractYmd(options.billingDate);
+      const normalizedRange =
+        options.billingCycle === "daily"
+          ? { periodStart: billingDateYmd, periodEnd: billingDateYmd }
+          : normalizeDateRange(options.periodStart, options.periodEnd);
+
+      const curSettings = settingsRef.current;
+      const numCfg = normalizeInvoiceNumbering(curSettings.invoiceNumbering);
+      const defaults = normalizeInvoiceDefaults(curSettings.invoiceDefaults);
+
+      const matchedClient = options.clientId
+        ? (curSettings.clients || []).find((c) => c.id === options.clientId)
+        : undefined;
+      const clientCode = options.client
+        ? deriveClientCode(options.client.name, options.client.code)
+        : matchedClient
+        ? deriveClientCode(matchedClient.name, matchedClient.code)
+        : undefined;
+
+      const localDateEquivalent = ymdToNoonIso(billingDateYmd);
+      const invoiceNumber = buildNextInvoiceNumber(billingDateYmd, clientCode);
+
+      const termDays =
+        matchedClient?.defaultPaymentTermsDays !== undefined
+          ? matchedClient.defaultPaymentTermsDays
+          : defaults.paymentTermsDays;
+      const dueDate =
+        options.dueDate || computeDueDateYmd(billingDateYmd, termDays);
+
+      const baseTitle = formatLinkedInvoiceTitle({
+        titlePattern: numCfg.titlePattern,
+        invoiceNumber,
+        billingDateYmd,
+        billingCycle: options.billingCycle,
+        periodStart: normalizedRange.periodStart,
+        periodEnd: normalizedRange.periodEnd,
+        clientName: options.client?.name,
+      });
+
+      const resolvedCurrency =
+        options.currencySymbol?.trim() ||
+        matchedClient?.defaultCurrencySymbol?.trim() ||
+        undefined;
+
+      const combinedNotes = [matchedClient?.notes?.trim(), defaults.footerNotes?.trim()]
+        .filter(Boolean)
+        .join("\n\n");
+
+      const newBill: Bill = {
+        id: crypto.randomUUID(),
+        invoiceNumber,
+        date: localDateEquivalent,
+        dueDate,
+        billingCycle: options.billingCycle,
+        periodStart: normalizedRange.periodStart,
+        periodEnd: normalizedRange.periodEnd,
+        title: baseTitle,
+        titleCustomized: false,
+        status: "draft",
+        ...(options.poNumber?.trim() ? { poNumber: options.poNumber.trim() } : {}),
+        ...(options.clientId ? { clientId: options.clientId } : {}),
+        ...(options.client ? { client: options.client } : {}),
+        ...(resolvedCurrency ? { currencySymbol: resolvedCurrency } : {}),
+        discountType: "percent",
+        discountValue: 0,
+        taxLabel: defaults.taxLabel,
+        taxRate: defaults.taxRate,
+        ...(defaults.paymentInstructions.trim()
+          ? { paymentInstructions: defaults.paymentInstructions }
+          : {}),
+        ...(combinedNotes ? { notes: combinedNotes } : {}),
+        tasks: [],
+      };
+
+      setNewBillModalOpen(false);
+      _setCurrentBill(newBill);
+      savedSnapshot.current = JSON.stringify(newBill);
+      setHasUnsavedChanges(false);
+      setActiveView("editor");
+    },
+    [buildNextInvoiceNumber]
+  );
 
   const executeNavigation = useCallback(
     (target: NavigationTarget) => {
@@ -630,7 +1071,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
       if (target === "new-bill") {
-        createNewBillImmediate();
+        setNewBillModalOpen(true);
         return;
       }
       if (typeof target === "object") {
@@ -640,7 +1081,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       setActiveView(target);
     },
-    [setCurrentBill, createNewBillImmediate]
+    [setCurrentBill]
   );
 
   const requestNavigation = useCallback(
@@ -684,6 +1125,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!currentBill) return;
     await backendService.saveBill(settings.storagePath, currentBill);
 
+    // Update high-water sequence counter so deleting/archiving bills never reuses invoice numbers
+    if (currentBill.invoiceNumber) {
+      const numCfg = normalizeInvoiceNumbering(
+        settingsRef.current.invoiceNumbering
+      );
+      const seq = extractTrailingSequence(currentBill.invoiceNumber);
+      if (seq !== null) {
+        const scopeKey = getSequenceScopeKey(
+          extractYmd(currentBill.date),
+          numCfg.resetPolicy
+        );
+        const prevMax = Number(numCfg.sequenceCounters?.[scopeKey]) || 0;
+        if (seq > prevMax) {
+          await updateSettings(
+            {
+              invoiceNumbering: {
+                ...numCfg,
+                sequenceCounters: {
+                  ...(numCfg.sequenceCounters || {}),
+                  [scopeKey]: seq,
+                },
+              },
+            },
+            true
+          );
+        }
+      }
+    }
+
     setHistory((prev) => {
       const existing = prev.findIndex((b) => b.id === currentBill.id);
       if (existing >= 0) {
@@ -697,22 +1167,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     savedSnapshot.current = JSON.stringify(currentBill);
     setHasUnsavedChanges(false);
     showToast(`Saved "${currentBill.title}"`);
-  }, [currentBill, settings.storagePath, showToast]);
+  }, [currentBill, settings.storagePath, showToast, updateSettings]);
 
   const duplicateBill = useCallback(
     (source: Bill) => {
-      const nowYear = new Date().getFullYear();
+      const billingDateYmd = extractYmd(source.date);
+      const clientCode = source.client
+        ? deriveClientCode(source.client.name, source.client.code)
+        : undefined;
+      const nextInv = buildNextInvoiceNumber(billingDateYmd, clientCode);
+      const numCfg = normalizeInvoiceNumbering(
+        settingsRef.current.invoiceNumbering
+      );
+      const nextTitle = source.titleCustomized
+        ? `${source.title} (Copy)`
+        : formatLinkedInvoiceTitle({
+            titlePattern: numCfg.titlePattern,
+            invoiceNumber: nextInv,
+            billingDateYmd,
+            billingCycle: source.billingCycle,
+            periodStart: source.periodStart,
+            periodEnd: source.periodEnd,
+            clientName: source.client?.name,
+          });
       const cloned: Bill = {
         ...JSON.parse(JSON.stringify(source)),
         id: crypto.randomUUID(),
-        invoiceNumber: buildNextInvoiceNumber(nowYear),
-        title: `${source.title} (Copy)`,
+        invoiceNumber: nextInv,
+        status: "draft",
+        paidAt: undefined,
+        title: nextTitle,
       };
       _setCurrentBill(cloned);
       savedSnapshot.current = "";
       setHasUnsavedChanges(true);
       setActiveView("editor");
-      showToast(`Duplicated "${source.title}" — remember to Save.`);
+      showToast(`Duplicated "${source.title}". Remember to Save.`);
     },
     [buildNextInvoiceNumber, showToast]
   );
@@ -768,7 +1258,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         currentBill,
         settings,
         defaultStoragePath,
+        dbPath,
+        dbSizeBytes,
         history,
+        exportJsonBackup,
+        importJsonBackup,
+        revealDatabaseFile,
         activeView,
         hasUnsavedChanges,
         pendingNavigation,
@@ -798,7 +1293,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         updateSettings,
         refreshHistory,
         saveCurrentBill,
+        newBillModalOpen,
+        closeNewBillModal,
         createNewBill,
+        createNewBillWithOptions,
+        previewNextInvoiceNumber,
+        previewLinkedTitle,
+        saveClient,
+        deleteClient,
+        setDefaultClient,
         duplicateBill,
         deleteBill,
         undoDeleteBill,

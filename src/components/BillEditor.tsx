@@ -1,18 +1,22 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   ArrowUpRight,
+  Building2,
   ChevronDown,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
   Copy,
   Edit2,
+  Eye,
   FileCode2,
   FileDown,
   FileEdit,
   GripVertical,
   Inbox,
   Plus,
+  RotateCcw,
   Save,
   Search,
   Trash2,
@@ -22,9 +26,38 @@ import {
   useAppContext,
   useSetCurrentBillDirty,
 } from "../store/AppContext";
-import { Task, computeBillTotal, computeTaskTotal } from "../types";
+import {
+  Bill,
+  BillingCycle,
+  Client,
+  DiscountType,
+  InvoiceStatus,
+  Task,
+  computeBillTotals,
+  computeTaskTotal,
+} from "../types";
+import {
+  BILLING_CYCLE_OPTIONS,
+  computePeriodForBillingDate,
+  diffDaysInclusive,
+  extractYmd,
+  normalizeBillingSchedule,
+  ymdToNoonIso,
+} from "../utils/billingDates";
+import {
+  INVOICE_STATUS_OPTIONS,
+  formatCurrencyAmount,
+  formatLinkedInvoiceTitle,
+  getBillCurrencySymbol,
+  getEffectiveInvoiceStatus,
+  getInvoiceStatusMeta,
+  normalizeInvoiceNumbering,
+  toClientSnapshot,
+} from "../utils/invoiceMeta";
 import { backendService } from "../services/backend";
 import { TaskForm } from "./TaskForm";
+import { ClientModal } from "./ClientModal";
+import { InvoicePreviewModal } from "./InvoicePreviewModal";
 import { useHotkey } from "../hooks/useHotkey";
 import {
   ActionButton,
@@ -35,6 +68,8 @@ import {
   OrvenDatePicker,
   OrvenDialog,
   OrvenInput,
+  OrvenSelect,
+  OrvenSubpanel,
   SectionHeader,
   StatusPill,
   SurfaceCard,
@@ -48,9 +83,12 @@ const isDescriptionEmpty = (html: string) => {
 export const BillEditor: React.FC = () => {
   const {
     currentBill,
+    history,
     settings,
+    updateSettings,
     saveCurrentBill,
     deleteBill,
+    saveClient,
     hasUnsavedChanges,
     showToast,
   } = useAppContext();
@@ -65,6 +103,11 @@ export const BillEditor: React.FC = () => {
   const [collapsedTasks, setCollapsedTasks] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [exporting, setExporting] = useState<"html" | "pdf" | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [clientModalMode, setClientModalMode] = useState<"create" | "edit" | null>(
+    null
+  );
+  const [notesExpanded, setNotesExpanded] = useState(false);
   const taskSearchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -122,35 +165,249 @@ export const BillEditor: React.FC = () => {
     if (!editingTaskId) addNewTask();
   });
 
+  const clients = useMemo(() => settings.clients || [], [settings.clients]);
+  const numCfg = useMemo(
+    () => normalizeInvoiceNumbering(settings.invoiceNumbering),
+    [settings.invoiceNumbering]
+  );
+
+  const duplicateInvoiceBill = useMemo(() => {
+    if (!currentBill?.invoiceNumber?.trim()) return null;
+    const normalized = currentBill.invoiceNumber.trim().toLowerCase();
+    return (
+      history.find(
+        (b) =>
+          b.id !== currentBill.id &&
+          (b.invoiceNumber || "").trim().toLowerCase() === normalized
+      ) || null
+    );
+  }, [currentBill?.id, currentBill?.invoiceNumber, history]);
+
+  const clientOptions = useMemo(() => {
+    const opts = [
+      { value: "", label: "No Client" },
+      ...clients.map((c) => ({
+        value: c.id,
+        label: c.id === settings.defaultClientId ? `${c.name} (Default)` : c.name,
+        sublabel: c.code || c.email || undefined,
+      })),
+    ];
+    if (
+      currentBill?.client?.name &&
+      (!currentBill.clientId ||
+        !clients.some((c) => c.id === currentBill.clientId))
+    ) {
+      opts.splice(1, 0, {
+        value: "__snapshot__",
+        label: `${currentBill.client.name} (Snapshot)`,
+        sublabel: currentBill.client.email || "Not in saved list",
+      });
+    }
+    return opts;
+  }, [clients, settings.defaultClientId, currentBill?.client, currentBill?.clientId]);
+
   if (!currentBill) return null;
 
-  const sym = settings.currencySymbol || "$";
+  const sym = getBillCurrencySymbol(currentBill, settings);
+  const schedule = normalizeBillingSchedule(settings.billingSchedule);
+  const billingDateYmd = extractYmd(currentBill.date);
+  const effectiveStatus = getEffectiveInvoiceStatus(currentBill);
+  const statusMeta = getInvoiceStatusMeta(effectiveStatus);
+  const totals = computeBillTotals(currentBill);
 
-  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
-    setCurrentBill({ ...currentBill, title: e.target.value });
+  const linkedClientFromSettings = currentBill.clientId
+    ? clients.find((c) => c.id === currentBill.clientId) || null
+    : null;
 
-  const handleDateChange = (date: string) => {
-    let newTitle = currentBill.title;
-    if (newTitle.startsWith("Work Bill - ")) {
-      const newDateObj = new Date(date + "T12:00:00.000Z");
-      const formattedDate = new Intl.DateTimeFormat("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      }).format(newDateObj);
-      const match = newTitle.match(/^Work Bill - .*?( \(\d+\))?$/);
-      if (match) {
-        newTitle = `Work Bill - ${formattedDate}${match[1] || ""}`;
-      } else {
-        newTitle = `Work Bill - ${formattedDate}`;
-      }
+  const selectedClientDropdownValue = linkedClientFromSettings
+    ? linkedClientFromSettings.id
+    : currentBill.client?.name
+    ? "__snapshot__"
+    : "";
+
+  const computeAutoTitle = (bill: Bill): string =>
+    formatLinkedInvoiceTitle({
+      titlePattern: numCfg.titlePattern,
+      invoiceNumber: bill.invoiceNumber || "",
+      billingDateYmd: extractYmd(bill.date),
+      billingCycle: bill.billingCycle,
+      periodStart: bill.periodStart,
+      periodEnd: bill.periodEnd,
+      clientName: bill.client?.name,
+    });
+
+  /**
+   * Updates bill fields and automatically keeps the linked title synced unless
+   * the user explicitly customized it (or it's a legacy bill with an existing custom title).
+   */
+  const updateBillWithAutoTitle = (patch: Partial<Bill>) => {
+    const next: Bill = { ...currentBill, ...patch };
+    const shouldAutoSync =
+      next.titleCustomized === false ||
+      (next.titleCustomized === undefined &&
+        next.title === computeAutoTitle(currentBill));
+    if (shouldAutoSync) {
+      next.title = computeAutoTitle(next);
     }
+    setCurrentBill(next);
+  };
+
+  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
     setCurrentBill({
       ...currentBill,
-      date: `${date}T12:00:00.000Z`,
-      title: newTitle,
+      title: val,
+      titleCustomized: val.trim() !== computeAutoTitle(currentBill).trim(),
     });
   };
+
+  const handleResetTitleToAuto = () => {
+    setCurrentBill({
+      ...currentBill,
+      title: computeAutoTitle(currentBill),
+      titleCustomized: false,
+    });
+  };
+
+  const handleInvoiceNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    updateBillWithAutoTitle({ invoiceNumber: e.target.value });
+  };
+
+  const handleDateChange = (dateYmd: string) => {
+    const cycle = currentBill.billingCycle;
+    const updatedPeriod =
+      cycle === "weekly" || cycle === "monthly" || cycle === "daily"
+        ? computePeriodForBillingDate(cycle, dateYmd, schedule)
+        : null;
+
+    updateBillWithAutoTitle({
+      date: ymdToNoonIso(dateYmd),
+      ...(updatedPeriod
+        ? {
+            periodStart: updatedPeriod.periodStart,
+            periodEnd: updatedPeriod.periodEnd,
+          }
+        : {}),
+    });
+  };
+
+  const handleCycleChange = (nextCycle: BillingCycle) => {
+    if (nextCycle === "custom") {
+      const existingRange =
+        currentBill.periodStart && currentBill.periodEnd
+          ? {
+              periodStart: extractYmd(currentBill.periodStart),
+              periodEnd: extractYmd(currentBill.periodEnd),
+            }
+          : computePeriodForBillingDate("custom", billingDateYmd, schedule);
+      updateBillWithAutoTitle({
+        billingCycle: "custom",
+        periodStart: existingRange.periodStart,
+        periodEnd: existingRange.periodEnd,
+      });
+      return;
+    }
+
+    const computed = computePeriodForBillingDate(
+      nextCycle,
+      billingDateYmd,
+      schedule
+    );
+    updateBillWithAutoTitle({
+      billingCycle: nextCycle,
+      periodStart: computed.periodStart,
+      periodEnd: computed.periodEnd,
+    });
+  };
+
+  const handlePeriodStartChange = (nextStart: string) => {
+    const prevEnd = currentBill.periodEnd
+      ? extractYmd(currentBill.periodEnd)
+      : nextStart;
+    const nextEnd = nextStart > prevEnd ? nextStart : prevEnd;
+    updateBillWithAutoTitle({
+      billingCycle:
+        currentBill.billingCycle === "daily"
+          ? "custom"
+          : currentBill.billingCycle || "custom",
+      periodStart: nextStart,
+      periodEnd: nextEnd,
+    });
+  };
+
+  const handlePeriodEndChange = (nextEnd: string) => {
+    const prevStart = currentBill.periodStart
+      ? extractYmd(currentBill.periodStart)
+      : nextEnd;
+    const nextStart = nextEnd < prevStart ? nextEnd : prevStart;
+    updateBillWithAutoTitle({
+      billingCycle:
+        currentBill.billingCycle === "daily"
+          ? "custom"
+          : currentBill.billingCycle || "custom",
+      periodStart: nextStart,
+      periodEnd: nextEnd,
+    });
+  };
+
+  const handleStatusChange = (nextStatus: InvoiceStatus) => {
+    setCurrentBill({
+      ...currentBill,
+      status: nextStatus,
+      paidAt:
+        nextStatus === "paid"
+          ? currentBill.paidAt || new Date().toISOString()
+          : undefined,
+    });
+  };
+
+  const handleClientSelect = (val: string) => {
+    if (!val) {
+      updateBillWithAutoTitle({
+        clientId: undefined,
+        client: undefined,
+        currencySymbol: undefined,
+      });
+      return;
+    }
+    if (val === "__snapshot__") return;
+    const found = clients.find((c) => c.id === val);
+    if (!found) return;
+    updateBillWithAutoTitle({
+      clientId: found.id,
+      client: toClientSnapshot(found),
+      ...(found.defaultCurrencySymbol
+        ? { currencySymbol: found.defaultCurrencySymbol }
+        : { currencySymbol: undefined }),
+    });
+  };
+
+  const handleClientModalSubmit = async (
+    clientData: Client,
+    opts: { makeDefault: boolean; saveToSettings: boolean }
+  ) => {
+    if (clientModalMode === "create" || opts.saveToSettings) {
+      const saved = await saveClient(clientData, opts.makeDefault);
+      updateBillWithAutoTitle({
+        clientId: saved.id,
+        client: toClientSnapshot(saved),
+        ...(saved.defaultCurrencySymbol
+          ? { currencySymbol: saved.defaultCurrencySymbol }
+          : {}),
+      });
+    } else {
+      // Edit snapshot for this bill only
+      updateBillWithAutoTitle({
+        client: toClientSnapshot(clientData),
+      });
+      showToast("Updated client details for this invoice only.");
+    }
+  };
+
+  const hasPeriod = Boolean(currentBill.periodStart && currentBill.periodEnd);
+  const periodDays = hasPeriod
+    ? diffDaysInclusive(currentBill.periodStart!, currentBill.periodEnd!)
+    : null;
 
   const updateTask = (updated: Task) =>
     setCurrentBill({
@@ -251,7 +508,6 @@ export const BillEditor: React.FC = () => {
     }
   };
 
-  const grandTotal = computeBillTotal(currentBill);
   const filteredTasks = currentBill.tasks.filter(
     (t) =>
       t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -263,53 +519,275 @@ export const BillEditor: React.FC = () => {
     ? currentBill.tasks.find((t) => t.id === editingTaskId) || null
     : null;
 
+  const autoTitle = computeAutoTitle(currentBill);
+  const showResetTitleBtn =
+    currentBill.title.trim() !== autoTitle.trim() && Boolean(currentBill.invoiceNumber);
+
+  const editClientSeed: Partial<Client> | null =
+    clientModalMode === "edit"
+      ? linkedClientFromSettings
+        ? {
+            ...linkedClientFromSettings,
+            ...(currentBill.client || {}),
+            id: linkedClientFromSettings.id,
+          }
+        : currentBill.client
+        ? {
+            id: currentBill.clientId || crypto.randomUUID(),
+            ...currentBill.client,
+          }
+        : null
+      : null;
+
   return (
     <div className="fl-stack">
       {/* Bill Metadata & Action Header Card */}
-      <SurfaceCard className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex-1 min-w-[240px] space-y-2">
-            <input
-              value={currentBill.title}
-              onChange={handleTitleChange}
-              placeholder="Bill Title"
-              className="w-full text-xl sm:text-2xl font-bold tracking-tight bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-600 border-b border-transparent hover:border-slate-300 dark:hover:border-white/[0.12] focus:border-emerald-500/60 focus:outline-none pb-1 transition-colors"
-            />
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="w-44">
-                <OrvenDatePicker
-                  size="sm"
-                  value={currentBill.date.split("T")[0]}
-                  onChange={handleDateChange}
-                  ariaLabel="Bill date"
-                />
-              </div>
-              {currentBill.invoiceNumber && (
-                <StatusPill tone="neutral">
-                  <span className="font-mono text-[11px]">
-                    {currentBill.invoiceNumber}
-                  </span>
-                </StatusPill>
+      <SurfaceCard className="space-y-4 overflow-hidden">
+        {/* Title Row + Grand Total */}
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4 min-w-0">
+          <div className="flex-1 min-w-0 space-y-1.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <input
+                value={currentBill.title}
+                onChange={handleTitleChange}
+                placeholder="Invoice Title"
+                className="flex-1 min-w-0 w-full text-lg sm:text-xl md:text-2xl font-bold tracking-tight bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-600 border-b border-transparent hover:border-slate-300 dark:hover:border-white/[0.12] focus:border-emerald-500/60 focus:outline-none pb-1 transition-colors"
+              />
+              {showResetTitleBtn && (
+                <button
+                  type="button"
+                  onClick={handleResetTitleToAuto}
+                  title={`Sync title to "${autoTitle}"`}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors shrink-0 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Sync Title</span>
+                </button>
               )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill tone={statusMeta.tone} dot>
+                {statusMeta.label}
+              </StatusPill>
               {hasUnsavedChanges && (
                 <StatusPill tone="amber" dot>
                   Unsaved
                 </StatusPill>
               )}
+              {duplicateInvoiceBill && (
+                <StatusPill tone="rose">
+                  <AlertTriangle className="w-3 h-3 mr-1 inline" />
+                  Duplicate Invoice # (also on &ldquo;{duplicateInvoiceBill.title}&rdquo;)
+                </StatusPill>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-col items-end gap-1 shrink-0">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-              Grand Total
+          <div className="flex flex-row sm:flex-col items-baseline sm:items-end justify-between sm:justify-start gap-2 sm:gap-0.5 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-200/70 dark:border-white/[0.06]">
+            <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+              {effectiveStatus === "paid" ? "Total Paid" : "Amount Due"}
             </span>
-            <div className="fl-metric font-bold tabular-nums text-slate-900 dark:text-white">
-              {sym}
-              {grandTotal.toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
+            <div className="flex flex-col items-end">
+              <div className="fl-metric font-bold tabular-nums text-slate-900 dark:text-white">
+                {formatCurrencyAmount(totals.grandTotal, sym)}
+              </div>
+              {(totals.discountAmount > 0 || totals.taxAmount > 0) && (
+                <span className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
+                  Subtotal {formatCurrencyAmount(totals.subtotal, sym)}
+                </span>
+              )}
             </div>
+          </div>
+        </div>
+
+        {/* Multi-Row Standard Invoice Metadata Grid */}
+        <div className="space-y-2.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+          {/* Metadata Row 1: Client (Bill To), Invoice #, Status, PO # */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-2.5 items-end">
+            <div className="sm:col-span-2 xl:col-span-5 space-y-1 min-w-0">
+              <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                Client (Bill To)
+              </label>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <div className="flex-1 min-w-0">
+                  <OrvenSelect
+                    size="sm"
+                    value={selectedClientDropdownValue}
+                    onChange={handleClientSelect}
+                    options={clientOptions}
+                    placeholder="Select client..."
+                  />
+                </div>
+                {currentBill.client?.name && (
+                  <IconActionButton
+                    size="sm"
+                    title="Edit client details"
+                    onClick={() => setClientModalMode("edit")}
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </IconActionButton>
+                )}
+                <IconActionButton
+                  size="sm"
+                  variant="emerald"
+                  title="Add new client"
+                  onClick={() => setClientModalMode("create")}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </IconActionButton>
+              </div>
+            </div>
+
+            <div className="xl:col-span-3 space-y-1 min-w-0">
+              <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                Invoice #
+              </label>
+              <OrvenInput
+                size="sm"
+                value={currentBill.invoiceNumber || ""}
+                hasError={Boolean(duplicateInvoiceBill)}
+                onChange={handleInvoiceNumberChange}
+                placeholder="INV-2026-0001"
+                className="tabular-nums"
+              />
+            </div>
+
+            <div className="xl:col-span-2 space-y-1 min-w-0">
+              <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                Status
+              </label>
+              <OrvenSelect
+                size="sm"
+                value={currentBill.status || "draft"}
+                onChange={(val) => handleStatusChange(val as InvoiceStatus)}
+                options={INVOICE_STATUS_OPTIONS}
+              />
+            </div>
+
+            <div className="sm:col-span-2 xl:col-span-2 space-y-1 min-w-0">
+              <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                PO / Ref #
+              </label>
+              <OrvenInput
+                size="sm"
+                value={currentBill.poNumber || ""}
+                onChange={(e) =>
+                  setCurrentBill({ ...currentBill, poNumber: e.target.value })
+                }
+                onClear={() => setCurrentBill({ ...currentBill, poNumber: "" })}
+                placeholder="Optional"
+              />
+            </div>
+          </div>
+
+          {/* Active Client Snapshot Preview Strip */}
+          {currentBill.client?.name && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 rounded-xl bg-slate-100/75 dark:bg-white/[0.025] text-xs text-slate-500 dark:text-zinc-400">
+              <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-zinc-200 min-w-0 truncate">
+                <Building2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                <span className="truncate">{currentBill.client.name}</span>
+              </span>
+              {currentBill.client.contactName && (
+                <span>Attn: {currentBill.client.contactName}</span>
+              )}
+              {currentBill.client.email && (
+                <span className="truncate">{currentBill.client.email}</span>
+              )}
+              {currentBill.client.taxId && (
+                <span className="tabular-nums">Tax ID: {currentBill.client.taxId}</span>
+              )}
+            </div>
+          )}
+
+          {/* Metadata Row 2: Billing Cycle, Invoice Date, Due Date, Service Period */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-2.5 items-end">
+            <div className="xl:col-span-2 space-y-1 min-w-0">
+              <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                Billing Cycle
+              </label>
+              <OrvenSelect
+                size="sm"
+                value={currentBill.billingCycle || ""}
+                onChange={(val) => handleCycleChange(val as BillingCycle)}
+                options={BILLING_CYCLE_OPTIONS}
+                placeholder="Cycle..."
+              />
+            </div>
+
+            <div className="xl:col-span-3 space-y-1 min-w-0">
+              <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                Invoice Date
+              </label>
+              <OrvenDatePicker
+                size="sm"
+                value={billingDateYmd}
+                onChange={handleDateChange}
+                ariaLabel="Invoice date"
+              />
+            </div>
+
+            <div className="xl:col-span-3 space-y-1 min-w-0">
+              <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                Due Date
+              </label>
+              <OrvenDatePicker
+                size="sm"
+                value={currentBill.dueDate ? extractYmd(currentBill.dueDate) : ""}
+                onChange={(nextDue) =>
+                  setCurrentBill({ ...currentBill, dueDate: nextDue })
+                }
+                placeholder="Optional due date"
+                ariaLabel="Due date"
+              />
+            </div>
+
+            {currentBill.billingCycle !== "daily" && (
+              <div className="sm:col-span-2 xl:col-span-4 space-y-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                    Service Period
+                  </label>
+                  {periodDays !== null && (
+                    <span className="text-xs tabular-nums text-slate-400 dark:text-zinc-500">
+                      {periodDays} {periodDays === 1 ? "day" : "days"}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+                  <div className="min-w-0">
+                    <OrvenDatePicker
+                      size="sm"
+                      value={
+                        currentBill.periodStart
+                          ? extractYmd(currentBill.periodStart)
+                          : ""
+                      }
+                      onChange={handlePeriodStartChange}
+                      placeholder="Start"
+                      ariaLabel="Service period start date"
+                    />
+                  </div>
+                  <span className="hidden sm:inline text-xs text-slate-400 dark:text-zinc-500 text-center">
+                    to
+                  </span>
+                  <div className="min-w-0">
+                    <OrvenDatePicker
+                      size="sm"
+                      value={
+                        currentBill.periodEnd
+                          ? extractYmd(currentBill.periodEnd)
+                          : ""
+                      }
+                      onChange={handlePeriodEndChange}
+                      align="right"
+                      placeholder="End"
+                      ariaLabel="Service period end date"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -325,6 +803,15 @@ export const BillEditor: React.FC = () => {
           </ActionButton>
 
           <div className="flex flex-wrap items-center gap-2">
+            <ActionButton
+              variant="glass"
+              size="md"
+              onClick={() => setPreviewOpen(true)}
+              title="Preview rendered HTML & PDF layout"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Preview</span>
+            </ActionButton>
             <ActionButton
               variant={hasUnsavedChanges ? "emerald" : "glass"}
               size="md"
@@ -393,7 +880,7 @@ export const BillEditor: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onClear={() => setSearchQuery("")}
-                containerClassName="w-48 sm:w-56"
+                containerClassName="w-full sm:w-48 md:w-56"
               />
               <ActionButton
                 variant="pearl"
@@ -538,8 +1025,7 @@ export const BillEditor: React.FC = () => {
                       </div>
 
                       <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-bold tabular-nums min-w-[4.5rem] text-right">
-                        {sym}
-                        {taskTotal.toFixed(2)}
+                        {formatCurrencyAmount(taskTotal, sym)}
                       </span>
                     </div>
                   </div>
@@ -574,13 +1060,16 @@ export const BillEditor: React.FC = () => {
                                   <span className="text-slate-800 dark:text-zinc-200 font-medium">
                                     {cost.label || "Item"}{" "}
                                     <span className="text-slate-500 dark:text-zinc-400 font-normal">
-                                      ({cost.quantity} × {sym}
-                                      {cost.unitCost})
+                                      ({cost.quantity}
+                                      {cost.unit ? ` ${cost.unit}` : ""} x{" "}
+                                      {formatCurrencyAmount(cost.unitCost, sym)})
                                     </span>
                                   </span>
                                   <span className="font-semibold text-slate-900 dark:text-white">
-                                    {sym}
-                                    {(cost.quantity * cost.unitCost).toFixed(2)}
+                                    {formatCurrencyAmount(
+                                      cost.quantity * cost.unitCost,
+                                      sym
+                                    )}
                                   </span>
                                 </div>
                               ))}
@@ -588,8 +1077,8 @@ export const BillEditor: React.FC = () => {
                           )}
 
                           {task.assets.length > 0 && (
-                            <div className="space-y-1">
-                              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                            <div className="space-y-1.5">
+                              <div className="text-xs font-semibold text-slate-600 dark:text-zinc-300">
                                 Assets
                               </div>
                               <div className="flex flex-wrap gap-2">
@@ -642,21 +1131,206 @@ export const BillEditor: React.FC = () => {
           </Reorder.Group>
         )}
 
-        {currentBill.tasks.length > 0 && (
-          <SurfaceCard className="flex items-center justify-between gap-4">
-            <span className="text-sm font-semibold text-slate-700 dark:text-zinc-200">
-              Total Billed ({currentBill.tasks.length}{" "}
-              {currentBill.tasks.length === 1 ? "task" : "tasks"})
-            </span>
-            <span className="fl-metric font-bold tabular-nums text-slate-900 dark:text-white">
-              {sym}
-              {grandTotal.toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </span>
-          </SurfaceCard>
-        )}
+        {/* Summary, Tax, Discount, Payment Instructions & Notes */}
+        <SurfaceCard className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left: Payment Instructions & Notes */}
+          <div className="lg:col-span-7 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-700 dark:text-zinc-200">
+                Payment Instructions &amp; Invoice Notes
+              </span>
+              <button
+                type="button"
+                onClick={() => setNotesExpanded((v) => !v)}
+                className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+              >
+                {notesExpanded ? "Collapse" : "Edit Payment & Notes"}
+              </button>
+            </div>
+
+            {notesExpanded ? (
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                    Payment Instructions (Bank / IBAN / ACH / UPI / PayPal / Wise)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={currentBill.paymentInstructions || ""}
+                    onChange={(e) =>
+                      setCurrentBill({
+                        ...currentBill,
+                        paymentInstructions: e.target.value,
+                      })
+                    }
+                    placeholder="Bank name, account number, routing/IBAN, or payment link..."
+                    className="w-full rounded-xl px-3 py-2 text-xs bg-slate-100/90 dark:bg-[#090b10]/90 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:border-emerald-500/60 transition-colors resize-y"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                    Footer Notes / Terms
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={currentBill.notes || ""}
+                    onChange={(e) =>
+                      setCurrentBill({ ...currentBill, notes: e.target.value })
+                    }
+                    placeholder="Thank you for your business! Payment due within 14 days."
+                    className="w-full rounded-xl px-3 py-2 text-xs bg-slate-100/90 dark:bg-[#090b10]/90 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:border-emerald-500/60 transition-colors resize-y"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setNotesExpanded(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setNotesExpanded(true);
+                  }
+                }}
+                className="orven-subpanel rounded-xl p-3 space-y-1.5 text-xs text-slate-500 dark:text-zinc-400 cursor-pointer hover:brightness-[0.98] dark:hover:brightness-110 transition-all"
+              >
+                {currentBill.paymentInstructions?.trim() ? (
+                  <p className="line-clamp-2 whitespace-pre-line text-slate-700 dark:text-zinc-300">
+                    <strong className="text-slate-500 dark:text-zinc-400 font-medium">
+                      Payment:{" "}
+                    </strong>
+                    {currentBill.paymentInstructions}
+                  </p>
+                ) : (
+                  <p>No payment instructions added yet. Click to add.</p>
+                )}
+                {currentBill.notes?.trim() && (
+                  <p className="line-clamp-2 whitespace-pre-line text-slate-600 dark:text-zinc-400">
+                    <strong className="font-medium">Notes: </strong>
+                    {currentBill.notes}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Right: Subtotal, Discount, Tax & Grand Total */}
+          <div className="lg:col-span-5">
+            <OrvenSubpanel className="space-y-3">
+              <div className="flex items-center justify-between text-xs tabular-nums">
+                <span className="text-slate-500 dark:text-zinc-400">
+                  Subtotal ({currentBill.tasks.length}{" "}
+                  {currentBill.tasks.length === 1 ? "task" : "tasks"})
+                </span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {formatCurrencyAmount(totals.subtotal, sym)}
+                </span>
+              </div>
+
+              {/* Discount Row */}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-slate-500 dark:text-zinc-400 shrink-0">
+                  Discount
+                </span>
+                <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+                  <div className="w-16">
+                    <OrvenSelect
+                      size="sm"
+                      value={currentBill.discountType || "percent"}
+                      onChange={(val) =>
+                        setCurrentBill({
+                          ...currentBill,
+                          discountType: val as DiscountType,
+                        })
+                      }
+                      options={[
+                        { value: "percent", label: "%" },
+                        { value: "fixed", label: sym },
+                      ]}
+                    />
+                  </div>
+                  <OrvenInput
+                    size="sm"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={
+                      currentBill.discountValue !== undefined &&
+                      currentBill.discountValue !== 0
+                        ? String(currentBill.discountValue)
+                        : ""
+                    }
+                    onChange={(e) =>
+                      setCurrentBill({
+                        ...currentBill,
+                        discountValue: Math.max(0, Number(e.target.value) || 0),
+                      })
+                    }
+                    placeholder="0"
+                    containerClassName="w-20"
+                    className="tabular-nums text-right"
+                  />
+                  <span className="w-16 sm:w-20 text-right tabular-nums text-slate-600 dark:text-zinc-300">
+                    {totals.discountAmount > 0
+                      ? `-${formatCurrencyAmount(totals.discountAmount, sym)}`
+                      : "-"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Tax Row */}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <OrvenInput
+                  size="sm"
+                  value={currentBill.taxLabel ?? "Tax"}
+                  onChange={(e) =>
+                    setCurrentBill({ ...currentBill, taxLabel: e.target.value })
+                  }
+                  placeholder="Tax"
+                  containerClassName="w-24"
+                />
+                <div className="flex items-center gap-1.5">
+                  <OrvenInput
+                    size="sm"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={
+                      currentBill.taxRate !== undefined &&
+                      currentBill.taxRate !== 0
+                        ? String(currentBill.taxRate)
+                        : ""
+                    }
+                    onChange={(e) =>
+                      setCurrentBill({
+                        ...currentBill,
+                        taxRate: Math.max(0, Number(e.target.value) || 0),
+                      })
+                    }
+                    placeholder="0%"
+                    containerClassName="w-20"
+                    className="tabular-nums text-right"
+                  />
+                  <span className="w-16 sm:w-20 text-right tabular-nums text-slate-600 dark:text-zinc-300">
+                    {totals.taxAmount > 0
+                      ? `+${formatCurrencyAmount(totals.taxAmount, sym)}`
+                      : "-"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-2.5 border-t border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between gap-3">
+                <span className="text-sm font-semibold text-slate-800 dark:text-zinc-100">
+                  {effectiveStatus === "paid" ? "Total Paid" : "Grand Total"}
+                </span>
+                <span className="fl-metric font-bold tabular-nums text-slate-900 dark:text-white">
+                  {formatCurrencyAmount(totals.grandTotal, sym)}
+                </span>
+              </div>
+            </OrvenSubpanel>
+          </div>
+        </SurfaceCard>
       </div>
 
       {/* Edit / New Task Orven Dialog */}
@@ -667,15 +1341,12 @@ export const BillEditor: React.FC = () => {
         title={originalTaskData ? "Edit Task" : "New Task"}
         subtitle="Configure deliverables, rich notes, asset links, and itemized rates (inline math supported)."
         icon={<FileEdit className="w-4 h-4" />}
+        maxWidthClass="max-w-4xl"
         headerBadge={
           taskBeingEdited ? (
             <StatusPill tone="emerald">
               <span className="tabular-nums font-semibold">
-                {sym}
-                {computeTaskTotal(taskBeingEdited).toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
+                {formatCurrencyAmount(computeTaskTotal(taskBeingEdited), sym)}
               </span>
             </StatusPill>
           ) : undefined
@@ -685,10 +1356,10 @@ export const BillEditor: React.FC = () => {
             <FormulaBadge
               expression={`${taskBeingEdited.costs.length} cost ${
                 taskBeingEdited.costs.length === 1 ? "item" : "items"
-              } · ${taskBeingEdited.assets.length} ${
+              }, ${taskBeingEdited.assets.length} ${
                 taskBeingEdited.assets.length === 1 ? "asset" : "assets"
               }`}
-              result={`${sym}${computeTaskTotal(taskBeingEdited).toFixed(2)}`}
+              result={formatCurrencyAmount(computeTaskTotal(taskBeingEdited), sym)}
             />
           ) : undefined
         }
@@ -720,6 +1391,44 @@ export const BillEditor: React.FC = () => {
           />
         )}
       </OrvenDialog>
+
+      {/* Client Create / Edit Modal */}
+      <ClientModal
+        open={clientModalMode !== null}
+        onClose={() => setClientModalMode(null)}
+        mode={clientModalMode || "create"}
+        initialClient={editClientSeed}
+        showSyncOption={clientModalMode === "edit"}
+        isCurrentlyDefault={
+          clientModalMode === "edit" &&
+          Boolean(
+            linkedClientFromSettings &&
+              linkedClientFromSettings.id === settings.defaultClientId
+          )
+        }
+        onSubmit={handleClientModalSubmit}
+      />
+
+      {/* Live Invoice Preview Modal */}
+      <InvoicePreviewModal
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        bill={currentBill}
+        settings={settings}
+        onUpdateExportOptions={(partial) =>
+          updateSettings(
+            {
+              exportOptions: {
+                ...settings.exportOptions,
+                ...partial,
+              },
+            },
+            true
+          )
+        }
+        onExport={handleExport}
+        exporting={exporting}
+      />
 
       {/* Validation Error Modal */}
       <ConfirmModal

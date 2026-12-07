@@ -4,11 +4,15 @@ import {
   Settings,
   ThemeMode,
   UpdateDownloadProgress,
+  WorkspaceBundle,
+  WorkspacePrefs,
 } from "../types";
 import { exportBillToJsPdf, generateBillHtml } from "../utils/exportHtml";
+import { buildSmartExportFilename } from "../utils/invoiceMeta";
 
 const UI_PREFS_KEY = "workbills_ui_prefs_v2";
 const FALLBACK_SETTINGS_KEY = "workbills_fallback_settings_v2";
+const FALLBACK_WORKSPACE_KEY = "workbills_fallback_workspace_v2";
 const FALLBACK_BILLS_KEY = "workbills_fallback_bills_v2";
 
 export interface UiPrefs {
@@ -124,6 +128,23 @@ function saveFallbackBills(bills: Bill[]) {
   }
 }
 
+function loadFallbackWorkspace(): WorkspacePrefs {
+  try {
+    const raw = localStorage.getItem(FALLBACK_WORKSPACE_KEY);
+    return raw ? (JSON.parse(raw) as WorkspacePrefs) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveFallbackWorkspace(workspace: WorkspacePrefs) {
+  try {
+    localStorage.setItem(FALLBACK_WORKSPACE_KEY, JSON.stringify(workspace));
+  } catch {
+    // ignore
+  }
+}
+
 export const backendService = {
   async getDefaultStoragePath(): Promise<string> {
     if (isTauriRuntime()) {
@@ -148,7 +169,7 @@ export const backendService = {
     }
   },
 
-  async saveSettings(settings: Settings): Promise<void> {
+  async saveSettings(settings: Partial<Settings>): Promise<void> {
     if (isTauriRuntime()) {
       await tauriInvoke("save_settings", { settings });
       return;
@@ -161,6 +182,187 @@ export const backendService = {
         // ignore
       }
     }
+  },
+
+  async getWorkspaceData(storagePath: string): Promise<WorkspaceBundle> {
+    if (isTauriRuntime()) {
+      return tauriInvoke<WorkspaceBundle>("get_workspace_data", { storagePath });
+    }
+    const res = await viteRpc<WorkspaceBundle>("get_workspace_data", {
+      storagePath,
+    });
+    if (res.ok && res.data) {
+      return res.data;
+    }
+    const bills = loadFallbackBills().sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
+    const workspace = loadFallbackWorkspace();
+    return {
+      dbPath: "Browser Local Storage (workbills.db)",
+      dbSizeBytes: 0,
+      migratedBillCount: 0,
+      backupDir: null,
+      workspace,
+      history: bills,
+    };
+  },
+
+  async saveWorkspacePrefs(
+    storagePath: string,
+    workspace: WorkspacePrefs
+  ): Promise<void> {
+    if (isTauriRuntime()) {
+      await tauriInvoke("save_workspace_prefs", { storagePath, workspace });
+      return;
+    }
+    const res = await viteRpc("save_workspace_prefs", {
+      storagePath,
+      workspace,
+    });
+    if (!res.ok) {
+      saveFallbackWorkspace(workspace);
+    }
+  },
+
+  async exportWorkspaceBackup(
+    storagePath: string,
+    fallbackPayload?: { workspace: WorkspacePrefs; bills: Bill[] }
+  ): Promise<{ canceled: boolean; path?: string }> {
+    const dateStamp = new Date().toISOString().split("T")[0];
+    const defaultFileName = `workbills-backup-${dateStamp}.json`;
+
+    if (isTauriRuntime()) {
+      const { save } = await import("@tauri-apps/plugin-dialog");
+      const savePath = await save({
+        title: "Export WorkBills JSON Backup",
+        defaultPath: defaultFileName,
+        filters: [{ name: "JSON Backup", extensions: ["json"] }],
+      });
+      if (!savePath) return { canceled: true };
+      await tauriInvoke("export_workspace_backup", {
+        storagePath,
+        outputPath: savePath,
+      });
+      return { canceled: false, path: savePath };
+    }
+
+    const res = await viteRpc<{ canceled: boolean; path?: string }>(
+      "export_workspace_backup",
+      { storagePath, defaultFileName },
+      120000
+    );
+    if (res.ok) return res.data;
+
+    const payload = JSON.stringify(
+      {
+        format: "workbills-backup",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        workspace: fallbackPayload?.workspace || loadFallbackWorkspace(),
+        bills: fallbackPayload?.bills || loadFallbackBills(),
+      },
+      null,
+      2
+    );
+    downloadBlob(
+      new Blob([payload], { type: "application/json;charset=utf-8;" }),
+      defaultFileName
+    );
+    return { canceled: false, path: defaultFileName };
+  },
+
+  async importWorkspaceBackup(storagePath: string): Promise<{
+    canceled: boolean;
+    importedBills?: number;
+    importedWorkspace?: boolean;
+    path?: string;
+  }> {
+    if (isTauriRuntime()) {
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const picked = await open({
+        directory: false,
+        multiple: false,
+        title: "Import WorkBills JSON Backup",
+        filters: [{ name: "JSON Files", extensions: ["json"] }],
+      });
+      if (typeof picked !== "string" || !picked.trim()) {
+        return { canceled: true };
+      }
+      const res = await tauriInvoke<{
+        importedBills: number;
+        importedWorkspace: boolean;
+      }>("import_workspace_backup", {
+        storagePath,
+        inputPath: picked.trim(),
+      });
+      return { canceled: false, path: picked.trim(), ...res };
+    }
+
+    const res = await viteRpc<{
+      canceled: boolean;
+      importedBills?: number;
+      importedWorkspace?: boolean;
+      path?: string;
+    }>("import_workspace_backup", { storagePath }, 120000);
+    if (res.ok) return res.data;
+
+    // Browser fallback file picker
+    return new Promise((resolve, reject) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".json,application/json";
+      input.onchange = async () => {
+        const file = input.files?.[0];
+        if (!file) {
+          resolve({ canceled: true });
+          return;
+        }
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          let importedBills = 0;
+          let importedWorkspace = false;
+          const currentBills = loadFallbackBills();
+          const byId = new Map<string, Bill>(currentBills.map((b) => [b.id, b]));
+
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            if (parsed.workspace && typeof parsed.workspace === "object") {
+              saveFallbackWorkspace(parsed.workspace as WorkspacePrefs);
+              importedWorkspace = true;
+            }
+            if (Array.isArray(parsed.bills)) {
+              for (const b of parsed.bills as Bill[]) {
+                if (b?.id) {
+                  byId.set(b.id, b);
+                  importedBills += 1;
+                }
+              }
+            } else if (parsed.id && parsed.date) {
+              byId.set(parsed.id, parsed as Bill);
+              importedBills = 1;
+            }
+          } else if (Array.isArray(parsed)) {
+            for (const b of parsed as Bill[]) {
+              if (b?.id) {
+                byId.set(b.id, b);
+                importedBills += 1;
+              }
+            }
+          }
+          saveFallbackBills(Array.from(byId.values()));
+          resolve({
+            canceled: false,
+            importedBills,
+            importedWorkspace,
+            path: file.name,
+          });
+        } catch (err) {
+          reject(err);
+        }
+      };
+      input.click();
+    });
   },
 
   async getHistory(storagePath: string): Promise<Bill[]> {
@@ -262,7 +464,7 @@ export const backendService = {
   ): Promise<{ canceled: boolean; path?: string }> {
     const logoDataUri = await this.readLogoDataUri(settings.logoPath);
     const html = generateBillHtml(bill, settings, logoDataUri);
-    const defaultFileName = `bill-${bill.date.split("T")[0]}.html`;
+    const defaultFileName = buildSmartExportFilename(bill, "html");
 
     if (isTauriRuntime()) {
       const { save } = await import("@tauri-apps/plugin-dialog");
@@ -299,7 +501,7 @@ export const backendService = {
   ): Promise<{ canceled: boolean; path?: string }> {
     const logoDataUri = await this.readLogoDataUri(settings.logoPath);
     const html = generateBillHtml(bill, settings, logoDataUri);
-    const defaultFileName = `bill-${bill.date.split("T")[0]}.pdf`;
+    const defaultFileName = buildSmartExportFilename(bill, "pdf");
 
     if (isTauriRuntime()) {
       const { save } = await import("@tauri-apps/plugin-dialog");

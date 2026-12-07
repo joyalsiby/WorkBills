@@ -12,6 +12,7 @@ import "react-quill/dist/quill.snow.css";
 import { Asset, CostItem, Task, TaskTemplate, computeTaskTotal } from "../types";
 import { useAppContext } from "../store/AppContext";
 import { evaluateInlineMath } from "../utils/mathEval";
+import { COST_UNIT_PRESETS } from "../utils/invoiceMeta";
 import {
   ActionButton,
   FormulaBadge,
@@ -244,15 +245,16 @@ export const TaskForm: React.FC<TaskFormProps> = ({
 
         {task.costs.length === 0 ? (
           <p className="text-xs text-slate-500 dark:text-zinc-500">
-            No cost items yet — add line items to bill hours or fixed deliverables.
+            No cost items yet. Add line items to bill hours or fixed deliverables.
           </p>
         ) : (
           <div className="space-y-2">
             {/* Column Headers (Desktop) */}
-            <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-0.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-              <span className="col-span-5">Line item</span>
-              <span className="col-span-3">Rate (inline math)</span>
+            <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-0.5 text-xs font-medium text-slate-500 dark:text-zinc-400">
+              <span className="col-span-4">Line item</span>
+              <span className="col-span-2">Rate (math)</span>
               <span className="col-span-2">Qty</span>
+              <span className="col-span-2">Unit</span>
               <span className="col-span-2 text-right pr-8">Subtotal</span>
             </div>
 
@@ -269,11 +271,20 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                   : String(cost.quantity);
               const rateEval = evaluateInlineMath(rateText);
               const lineTotal = (cost.quantity || 0) * (cost.unitCost || 0);
+              const currentUnit = cost.unit || "";
+              const unitOptions = COST_UNIT_PRESETS.some(
+                (u) => u.value === currentUnit
+              )
+                ? COST_UNIT_PRESETS
+                : [
+                    ...COST_UNIT_PRESETS,
+                    { value: currentUnit, label: currentUnit },
+                  ];
 
               return (
                 <div key={cost.id} className="space-y-1">
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                    <div className="sm:col-span-5 min-w-0">
+                    <div className="sm:col-span-4 min-w-0">
                       <OrvenInput
                         size="md"
                         hasError={showErrors && !cost.label.trim()}
@@ -286,13 +297,13 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                       />
                     </div>
 
-                    <div className="sm:col-span-3 min-w-0">
+                    <div className="sm:col-span-2 min-w-0">
                       <OrvenInput
                         size="md"
                         type="text"
                         inputMode="decimal"
                         hasError={showErrors && cost.unitCost === 0}
-                        placeholder="0.00 or 50*2"
+                        placeholder="0 or 50*2"
                         value={rateText}
                         onChange={(e) => {
                           const raw = e.target.value;
@@ -351,11 +362,21 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                           });
                         }}
                         leftIcon={
-                          <span className="text-[11px] text-slate-400 dark:text-zinc-500">
-                            ×
+                          <span className="text-xs text-slate-400 dark:text-zinc-500">
+                            x
                           </span>
                         }
                         className="tabular-nums"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2 min-w-0">
+                      <OrvenSelect
+                        size="md"
+                        value={currentUnit}
+                        onChange={(val) => updateCostItem(cost.id, "unit", val)}
+                        options={unitOptions}
+                        placeholder="Unit"
                       />
                     </div>
 

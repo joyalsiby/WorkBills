@@ -5,9 +5,11 @@
     -Mode logo     : Modern OpenFileDialog filtered to image formats
     -Mode save-html: Modern SaveFileDialog for HTML exports
     -Mode save-pdf : Modern SaveFileDialog for PDF exports
+    -Mode save-json: Modern SaveFileDialog for JSON backup exports
+    -Mode open-json: Modern OpenFileDialog for JSON backup imports
 #>
 param(
-  [ValidateSet("folder", "logo", "save-html", "save-pdf")]
+  [ValidateSet("folder", "logo", "save-html", "save-pdf", "save-json", "open-json")]
   [string]$Mode = "folder",
   [string]$InitialDir = "",
   [string]$DefaultFileName = "",
@@ -195,14 +197,26 @@ try {
     }
     $dlg.Dispose()
   }
-  elseif ($Mode -eq "save-html" -or $Mode -eq "save-pdf") {
+  elseif ($Mode -eq "save-html" -or $Mode -eq "save-pdf" -or $Mode -eq "save-json") {
     $dlg = New-Object System.Windows.Forms.SaveFileDialog
     $dlg.AutoUpgradeEnabled = $true
     $isPdf = ($Mode -eq "save-pdf")
-    $dlg.Title = if ($Title) { $Title } elseif ($isPdf) { "Export Bill as PDF" } else { "Export Bill as HTML" }
-    $dlg.Filter = if ($isPdf) { "PDF Document (*.pdf)|*.pdf" } else { "HTML Document (*.html)|*.html" }
-    $dlg.DefaultExt = if ($isPdf) { "pdf" } else { "html" }
+    $isJson = ($Mode -eq "save-json")
+    $dlg.Title = if ($Title) { $Title } elseif ($isPdf) { "Export Bill as PDF" } elseif ($isJson) { "Export JSON Backup" } else { "Export Bill as HTML" }
+    $dlg.Filter = if ($isPdf) { "PDF Document (*.pdf)|*.pdf" } elseif ($isJson) { "JSON Backup (*.json)|*.json" } else { "HTML Document (*.html)|*.html" }
+    $dlg.DefaultExt = if ($isPdf) { "pdf" } elseif ($isJson) { "json" } else { "html" }
     if ($DefaultFileName) { $dlg.FileName = $DefaultFileName }
+    if ($InitialDir -and (Test-Path $InitialDir)) { $dlg.InitialDirectory = $InitialDir }
+    if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) {
+      Write-Output $dlg.FileName
+    }
+    $dlg.Dispose()
+  }
+  elseif ($Mode -eq "open-json") {
+    $dlg = New-Object System.Windows.Forms.OpenFileDialog
+    $dlg.AutoUpgradeEnabled = $true
+    $dlg.Title = if ($Title) { $Title } else { "Import JSON Backup" }
+    $dlg.Filter = "JSON Files (*.json)|*.json|All Files (*.*)|*.*"
     if ($InitialDir -and (Test-Path $InitialDir)) { $dlg.InitialDirectory = $InitialDir }
     if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) {
       Write-Output $dlg.FileName

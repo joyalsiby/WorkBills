@@ -14,6 +14,23 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 
 ---
 
+## [2.2.100] - 2026-12-07
+
+### Added
+- **Cloud-Sync-Safe SQLite Workspace Database (`workbills.db`)**: Migrated bills, clients, business profile, billing schedules, invoice numbering counters, invoice defaults, export preferences, and task templates into a single self-contained SQLite file (`workbills.db` using `PRAGMA journal_mode = DELETE` and `synchronous = FULL` for Proton Drive / OneDrive safety) across both Tauri v2 Rust (`src-tauri/src/db.rs`, bundled `rusqlite`) and the local Node backend (`local-backend/db.mjs`, built-in `node:sqlite`), while keeping machine-local UI preferences in `%APPDATA%\WorkBills\settings.json`.
+- **Zero-Risk Automatic Legacy JSON Migration & Portable Backups**: Automatically imports existing `bill-*.json` files and legacy business fields from `settings.json` into `workbills.db` on first load, safely archives migrated JSON files into `legacy-json-backup/`, and adds **Export JSON Backup** / **Import JSON** buttons in Settings.
+- **Flexible Multi-Cycle Billing Schedules & New Invoice Modal**: Added `Weekly`, `Monthly` (with automatic shorter-month clamping), `Daily`, and `Custom` cycles with **Rolling (Same-Day)** and **Next-Day Billing** (e.g., Sunday-billed Sun–Sat periods) in Settings and a pre-filled `NewBillModal` (`src/components/NewBillModal.tsx`, `src/utils/billingDates.ts`).
+- **Client Preferences & Directory**: Added a full Client directory in Settings and inline client pick/create/edit in both `NewBillModal` and `BillEditor` (`src/components/ClientModal.tsx`), Default Client selection, optional per-client currency/cycle/payment-terms defaults, and frozen `Bill To` client snapshots on every invoice.
+- **Professional Invoicing Standards**: Added Your Business Profile (`From`) in Settings, Due Date & Payment Terms (`Due on Receipt`, `Net 7/14/15/30/45/60`, custom), Invoice Status tracking (`Draft`, `Sent`, `Paid`, `Void`, auto-derived `Overdue`) with Paid/Pending Dashboard KPIs and History status filters, optional Discount (`%` / fixed) & customizable Tax, Payment Instructions & Footer Notes, PO / Reference #, optional Cost Item unit labels (`hrs`, `days`, `qty`, `items`, `fixed`, `pages`), and an in-app **Live Invoice Preview** dialog (`src/components/InvoicePreviewModal.tsx`).
+- **Token-Based Invoice Numbering & Linked Titles**: Added configurable invoice number patterns (`{PREFIX}`, `{YYYY}`, `{YY}`, `{MM}`, `{CLIENT}`, `{SEQ:N}`), Yearly/Monthly/Never reset policies, high-water sequence counters so deleted/archived bills never reuse numbers, inline editable `Invoice #` with duplicate-number warnings, auto-synced linked titles (`titleCustomized` + one-click Sync Title), and smart export filenames (`INV-2026-0041_ClientName.pdf`).
+- **Granular Report Field Visibility**: Added 15 individual visibility switches in Settings and inside Live Preview to pick exactly which sections and metadata fields appear in exported HTML & PDF reports.
+
+### Changed
+- **Multi-Line Standard Report Metadata & Export Polish**: Replaced the single-line report metadata strip in `src/utils/exportHtml.ts` (and `jsPDF` fallback) with a clean right-aligned multi-line table using standard labels (`Invoice #`, `Invoice Date`, `Due Date`, `Service Period`, `Billing Cycle`, `PO / Ref #`), side-by-side `From` / `Bill To` blocks, consistent `tabular-nums` currency formatting, structured totals summary, and print pagination guards.
+- **Responsive Layout & Typography Overhaul**: Added a slide-over sidebar drawer below `768px`, automatic icon-rail collapse at `768px–1079px`, lowered native window `minWidth` to `420px`, fixed editor card overflow on narrow/split-screen windows, redesigned the sidebar **Recent Bills** list into a clean 2-line layout with status dots, and unified typography by removing monospace fonts, all-caps micro-headers, and unnecessary Unicode symbols.
+
+---
+
 ## [2.1.100] - 2026-12-07
 
 ### Added

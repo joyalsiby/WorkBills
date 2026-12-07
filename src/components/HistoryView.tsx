@@ -9,7 +9,18 @@ import {
   Trash2,
 } from "lucide-react";
 import { useAppContext } from "../store/AppContext";
-import { Bill, computeBillTotal } from "../types";
+import { Bill, EffectiveInvoiceStatus, computeBillTotal } from "../types";
+import {
+  formatDateRange,
+  formatDateShort,
+  getBillingCycleLabel,
+} from "../utils/billingDates";
+import {
+  formatCurrencyAmount,
+  getBillCurrencySymbol,
+  getEffectiveInvoiceStatus,
+  getInvoiceStatusMeta,
+} from "../utils/invoiceMeta";
 import { backendService } from "../services/backend";
 import {
   ActionButton,
@@ -41,6 +52,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+  const [statusFilter, setStatusFilter] = useState<"all" | EffectiveInvoiceStatus>(
+    "all"
+  );
   const [pendingDelete, setPendingDelete] = useState<Bill | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -60,22 +74,35 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   const sorted = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const filtered = history.filter((b) => {
+      if (statusFilter !== "all" && getEffectiveInvoiceStatus(b) !== statusFilter) {
+        return false;
+      }
       if (!q) return true;
       const titleMatch = b.title.toLowerCase().includes(q);
       const invMatch = (b.invoiceNumber || "").toLowerCase().includes(q);
+      const cycleMatch = (b.billingCycle || "").toLowerCase().includes(q);
+      const clientMatch = (b.client?.name || "").toLowerCase().includes(q);
+      const poMatch = (b.poNumber || "").toLowerCase().includes(q);
       const tasksMatch = b.tasks.some(
         (t) =>
           t.name.toLowerCase().includes(q) ||
           (t.description || "").toLowerCase().includes(q)
       );
-      return titleMatch || invMatch || tasksMatch;
+      return (
+        titleMatch ||
+        invMatch ||
+        cycleMatch ||
+        clientMatch ||
+        poMatch ||
+        tasksMatch
+      );
     });
     return [...filtered].sort((a, b) => {
       const dA = new Date(a.date).getTime();
       const dB = new Date(b.date).getTime();
       return sortOrder === "desc" ? dB - dA : dA - dB;
     });
-  }, [history, searchQuery, sortOrder]);
+  }, [history, searchQuery, sortOrder, statusFilter]);
 
   const filteredTotal = useMemo(
     () => sorted.reduce((acc, b) => acc + computeBillTotal(b), 0),
@@ -108,11 +135,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         <SectionHeader
           icon={<FileText className="w-4 h-4" />}
           title="All Archived Bills"
-          description="Search by bill title, invoice number, or task description · right-click any row for quick actions"
+          description="Search by title, client, invoice #, PO #, or task description. Right-click any row for quick actions."
           badge={
             <StatusPill tone="emerald">
               <span className="tabular-nums">
-                {sorted.length} {sorted.length === 1 ? "bill" : "bills"} · {sym}
+                {sorted.length} {sorted.length === 1 ? "bill" : "bills"} | {sym}
                 {filteredTotal.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
@@ -127,7 +154,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             size="md"
             inputRef={searchRef}
             leftIcon={<Search className="w-3.5 h-3.5" />}
-            placeholder="Search bills, invoice numbers, or task notes (Ctrl+F)..."
+            placeholder="Search bills, clients, invoice #, PO #, or task notes (Ctrl+F)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onClear={() => setSearchQuery("")}
@@ -144,6 +171,23 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             ariaLabel="Sort billing history"
           />
         </div>
+
+        <div className="overflow-x-auto max-w-full pb-0.5">
+          <SegmentedTabs<"all" | EffectiveInvoiceStatus>
+            size="sm"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "all", label: "All" },
+              { value: "draft", label: "Draft" },
+              { value: "sent", label: "Sent" },
+              { value: "paid", label: "Paid" },
+              { value: "overdue", label: "Overdue" },
+              { value: "void", label: "Void" },
+            ]}
+            ariaLabel="Filter by invoice status"
+          />
+        </div>
       </SurfaceCard>
 
       {/* Bill List */}
@@ -158,7 +202,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             }
             subtitle={
               history.length === 0
-                ? "Create your first weekly work bill to see it archived here."
+                ? "Create your first work bill to see it archived here."
                 : "Try another search term or clear the filter."
             }
             action={
@@ -175,9 +219,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 <ActionButton
                   variant="glass"
                   size="sm"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => {
+                    setSearchQuery("");
+                    setStatusFilter("all");
+                  }}
                 >
-                  Clear Search
+                  Clear Filters
                 </ActionButton>
               )
             }
@@ -186,11 +233,15 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           <div className="divide-y divide-slate-200/70 dark:divide-white/[0.05]">
             {sorted.map((bill) => {
               const total = computeBillTotal(bill);
-              const dateStr = new Date(bill.date).toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              });
+              const billSym = getBillCurrencySymbol(bill, settings);
+              const effStatus = getEffectiveInvoiceStatus(bill);
+              const statusMeta = getInvoiceStatusMeta(effStatus);
+              const dateStr = formatDateShort(bill.date);
+              const dueStr = bill.dueDate ? formatDateShort(bill.dueDate) : "";
+              const rangeStr =
+                bill.periodStart && bill.periodEnd
+                  ? formatDateRange(bill.periodStart, bill.periodEnd, "short")
+                  : "";
 
               return (
                 <div
@@ -214,31 +265,45 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       <span className="font-semibold text-slate-900 dark:text-white truncate">
                         {bill.title}
                       </span>
+                      {bill.status && (
+                        <StatusPill tone={statusMeta.tone} dot>
+                          {statusMeta.label}
+                        </StatusPill>
+                      )}
+                      {bill.client?.name && (
+                        <StatusPill tone="neutral">{bill.client.name}</StatusPill>
+                      )}
+                      {bill.billingCycle && (
+                        <StatusPill tone="sky">
+                          {getBillingCycleLabel(bill.billingCycle)}
+                        </StatusPill>
+                      )}
                       {bill.invoiceNumber && (
                         <StatusPill tone="neutral">
-                          <span className="font-mono text-[10px]">
+                          <span className="tabular-nums text-[11px]">
                             {bill.invoiceNumber}
                           </span>
                         </StatusPill>
                       )}
                     </div>
                     <div className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 tabular-nums">
-                      {dateStr} · {bill.tasks.length}{" "}
+                      Invoice Date {dateStr}
+                      {dueStr ? ` | Due ${dueStr}` : ""}
+                      {rangeStr && bill.billingCycle !== "daily"
+                        ? ` | Service Period: ${rangeStr}`
+                        : ""}{" "}
+                      | {bill.tasks.length}{" "}
                       {bill.tasks.length === 1 ? "task" : "tasks"}
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                     <div className="text-right">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                      <div className="text-xs font-medium text-slate-500 dark:text-zinc-400">
                         Total
                       </div>
                       <div className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
-                        {sym}
-                        {total.toLocaleString("en-US", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        {formatCurrencyAmount(total, billSym)}
                       </div>
                     </div>
 
@@ -293,7 +358,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       <ConfirmModal
         open={Boolean(pendingDelete)}
         title={pendingDelete ? `Delete "${pendingDelete.title}"?` : ""}
-        description="This bill JSON file will be removed from your storage folder. You can Undo immediately from the bottom notification."
+        description="This bill will be removed from your WorkBills database. You can Undo immediately from the bottom notification."
         confirmLabel="Delete Bill"
         cancelLabel="Cancel"
         tone="danger"

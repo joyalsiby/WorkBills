@@ -9,6 +9,17 @@ import {
 import { useAppContext } from "../store/AppContext";
 import { computeBillTotal, computeTaskTotal } from "../types";
 import {
+  formatDateRange,
+  formatDateShort,
+  getBillingCycleLabel,
+} from "../utils/billingDates";
+import {
+  formatCurrencyAmount,
+  getBillCurrencySymbol,
+  getEffectiveInvoiceStatus,
+  getInvoiceStatusMeta,
+} from "../utils/invoiceMeta";
+import {
   ActionButton,
   EmptyStateBox,
   KpiCardHeader,
@@ -116,6 +127,21 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
         ? Math.min(100, Math.round((monthlyEarnings / allTimeEarnings) * 100))
         : 0;
 
+    let paidTotal = 0;
+    let unpaidTotal = 0;
+    let overdueCount = 0;
+    let hasStatusTracking = false;
+    for (const bill of filteredHistory) {
+      const eff = getEffectiveInvoiceStatus(bill);
+      if (bill.status && bill.status !== "draft") hasStatusTracking = true;
+      const amt = computeBillTotal(bill);
+      if (eff === "paid") paidTotal += amt;
+      else if (eff === "sent" || eff === "overdue") {
+        unpaidTotal += amt;
+        if (eff === "overdue") overdueCount += 1;
+      }
+    }
+
     return {
       totalEarnings,
       totalTasks,
@@ -124,6 +150,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
       monthlyEarnings,
       monthlyBillCount: monthlyBills.length,
       monthlySharePct,
+      paidTotal,
+      unpaidTotal,
+      overdueCount,
+      hasStatusTracking,
     };
   }, [filteredHistory, history]);
 
@@ -221,7 +251,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
   return (
     <div className="fl-stack">
       {/* 4-Card Orven KPI Bento Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 fl-grid-gap">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 fl-grid-gap">
         <SurfaceCard
           glow={metrics.monthlyEarnings > 0 ? "emerald" : "none"}
           className="flex flex-col justify-between gap-2"
@@ -248,7 +278,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
 
         <SurfaceCard className="flex flex-col justify-between gap-2">
           <KpiCardHeader
-            title={`Revenue · ${RANGE_LABELS[timeRange]}`}
+            title={`Revenue (${RANGE_LABELS[timeRange]})`}
             tooltip={`Total billed in ${RANGE_LABELS[timeRange]}`}
           />
           <div
@@ -258,12 +288,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
             {formatMoney(metrics.totalEarnings, true)}
           </div>
           <TrendBadge
-            direction={metrics.totalEarnings > 0 ? "up" : "neutral"}
+            direction={metrics.overdueCount > 0 ? "down" : metrics.totalEarnings > 0 ? "up" : "neutral"}
             positiveIsGood={true}
-            text={`${filteredHistory.length} ${
-              filteredHistory.length === 1 ? "bill" : "bills"
-            }`}
-            subtext={RANGE_LABELS[timeRange].toLowerCase()}
+            text={
+              metrics.hasStatusTracking
+                ? `${formatMoney(metrics.paidTotal, true)} paid`
+                : `${filteredHistory.length} ${
+                    filteredHistory.length === 1 ? "bill" : "bills"
+                  }`
+            }
+            subtext={
+              metrics.hasStatusTracking
+                ? metrics.overdueCount > 0
+                  ? `${metrics.overdueCount} overdue, ${formatMoney(metrics.unpaidTotal, true)} open`
+                  : metrics.unpaidTotal > 0
+                  ? `${formatMoney(metrics.unpaidTotal, true)} pending`
+                  : RANGE_LABELS[timeRange].toLowerCase()
+                : RANGE_LABELS[timeRange].toLowerCase()
+            }
           />
         </SurfaceCard>
 
@@ -328,10 +370,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
             title="Earnings Trajectory"
             description={`All ${buckets.length} ${
               buckets.length === 1 ? "bill" : "bills"
-            } within ${RANGE_LABELS[timeRange]} · click any bar to open that bill`}
+            } within ${RANGE_LABELS[timeRange]}. Click any bar to open that bill.`}
             actions={
               <div className="text-right">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                <div className="text-xs font-medium text-slate-500 dark:text-zinc-400">
                   Latest Bill
                 </div>
                 <div className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
@@ -345,7 +387,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
             <EmptyStateBox
               icon={<FileText className="w-5 h-5" />}
               title="No bills in this window yet"
-              subtitle="Create a new weekly bill or switch to All Time in the header to inspect older invoices."
+              subtitle="Create a new bill or switch to All Time in the header to inspect older invoices."
               action={
                 <ActionButton
                   variant="pearl"
@@ -353,7 +395,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
                   onClick={() => requestNavigation("new-bill")}
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Create Weekly Bill
+                  Create New Bill
                 </ActionButton>
               }
             />
@@ -389,7 +431,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
         <SectionHeader
           icon={<FileText className="w-4 h-4" />}
           title="Recent Bills"
-          description="Pick up where you left off or review your latest weekly invoices"
+          description="Pick up where you left off or review your latest work bills"
           actions={
             history.length > 0 ? (
               <ActionButton
@@ -407,7 +449,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
         {history.length === 0 ? (
           <EmptyStateBox
             title="Your billing ledger is empty"
-            subtitle="Start your first weekly bill to track tasks, cost breakdowns, assets, and export clean PDFs."
+            subtitle="Start your first bill to track tasks, cost breakdowns, assets, and export clean PDFs."
             action={
               <ActionButton
                 variant="pearl"
@@ -415,7 +457,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
                 onClick={() => requestNavigation("new-bill")}
               >
                 <Plus className="w-3.5 h-3.5" />
-                New Weekly Bill
+                New Bill
               </ActionButton>
             }
           />
@@ -423,11 +465,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
           <div className="divide-y divide-slate-200/70 dark:divide-white/[0.05]">
             {history.slice(0, 6).map((bill) => {
               const total = computeBillTotal(bill);
-              const dateStr = new Date(bill.date).toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              });
+              const billSym = getBillCurrencySymbol(bill, settings);
+              const effStatus = getEffectiveInvoiceStatus(bill);
+              const statusMeta = getInvoiceStatusMeta(effStatus);
+              const dateStr = formatDateShort(bill.date);
+              const rangeStr =
+                bill.periodStart && bill.periodEnd
+                  ? formatDateRange(bill.periodStart, bill.periodEnd, "short")
+                  : "";
               return (
                 <button
                   key={bill.id}
@@ -436,26 +481,43 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
                   className="w-full fl-cell -mx-1 px-3 rounded-xl flex items-center justify-between gap-4 text-left hover:bg-slate-100/80 dark:hover:bg-white/[0.035] transition-colors cursor-pointer"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <span className="font-semibold text-slate-900 dark:text-white truncate">
                         {bill.title}
                       </span>
+                      {bill.status && (
+                        <StatusPill tone={statusMeta.tone} dot>
+                          {statusMeta.label}
+                        </StatusPill>
+                      )}
+                      {bill.client?.name && (
+                        <StatusPill tone="neutral">{bill.client.name}</StatusPill>
+                      )}
+                      {bill.billingCycle && (
+                        <StatusPill tone="sky">
+                          {getBillingCycleLabel(bill.billingCycle)}
+                        </StatusPill>
+                      )}
                       {bill.invoiceNumber && (
                         <StatusPill tone="neutral">
-                          <span className="font-mono text-[10px]">
+                          <span className="tabular-nums text-[11px]">
                             {bill.invoiceNumber}
                           </span>
                         </StatusPill>
                       )}
                     </div>
                     <div className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 tabular-nums">
-                      {dateStr} · {bill.tasks.length}{" "}
+                      Invoice Date {dateStr}
+                      {rangeStr && bill.billingCycle !== "daily"
+                        ? ` | Service Period: ${rangeStr}`
+                        : ""}{" "}
+                      | {bill.tasks.length}{" "}
                       {bill.tasks.length === 1 ? "task" : "tasks"}
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <span className="font-bold tabular-nums text-slate-900 dark:text-white">
-                      {formatMoney(total)}
+                      {formatCurrencyAmount(total, billSym)}
                     </span>
                     <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
                   </div>

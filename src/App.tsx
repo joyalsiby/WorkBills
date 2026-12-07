@@ -5,7 +5,6 @@ import {
   FileCode2,
   FileDown,
   FileEdit,
-  FileText,
   History,
   LayoutDashboard,
   Moon,
@@ -22,17 +21,26 @@ import {
   TextSelect,
   Trash2,
   Undo2,
+  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { useAppContext } from "./store/AppContext";
 import { Bill, computeBillTotal } from "./types";
 import { backendService, isTauriRuntime } from "./services/backend";
+import { parseYmd } from "./utils/billingDates";
+import {
+  formatCurrencyAmount,
+  getBillCurrencySymbol,
+  getEffectiveInvoiceStatus,
+  getInvoiceStatusMeta,
+} from "./utils/invoiceMeta";
 import { BillEditor } from "./components/BillEditor";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { Dashboard, DashboardTimeRange } from "./components/Dashboard";
 import { HistoryView } from "./components/HistoryView";
 import { CommandPalette } from "./components/CommandPalette";
+import { NewBillModal } from "./components/NewBillModal";
 import {
   ActionButton,
   ConfirmModal,
@@ -88,6 +96,90 @@ export function App() {
   const [dashboardRange, setDashboardRange] =
     useState<DashboardTimeRange>("30d");
 
+  // Responsive breakpoints:
+  // < 768px  -> slide-over sidebar drawer (main gets 100% width)
+  // 768..1023px -> compact icon rail by default unless user expands
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth < 768 : false
+  );
+  const [isMediumViewport, setIsMediumViewport] = useState<boolean>(() =>
+    typeof window !== "undefined"
+      ? window.innerWidth >= 768 && window.innerWidth < 1080
+      : false
+  );
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mediumExpandedOverride, setMediumExpandedOverride] = useState<
+    boolean | null
+  >(null);
+
+  useEffect(() => {
+    const mqMobile = window.matchMedia("(max-width: 767px)");
+    const mqMedium = window.matchMedia(
+      "(min-width: 768px) and (max-width: 1079px)"
+    );
+    const sync = () => {
+      const mobile = mqMobile.matches;
+      const medium = mqMedium.matches;
+      setIsMobileViewport(mobile);
+      setIsMediumViewport(medium);
+      if (!mobile) {
+        setMobileDrawerOpen(false);
+      }
+      if (!medium) {
+        setMediumExpandedOverride(null);
+      }
+    };
+    sync();
+    mqMobile.addEventListener("change", sync);
+    mqMedium.addEventListener("change", sync);
+    return () => {
+      mqMobile.removeEventListener("change", sync);
+      mqMedium.removeEventListener("change", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileDrawerOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  }, [mobileDrawerOpen]);
+
+  const effectiveSidebarCollapsed = isMobileViewport
+    ? false
+    : isMediumViewport
+    ? mediumExpandedOverride !== null
+      ? !mediumExpandedOverride
+      : true
+    : sidebarCollapsed;
+
+  const handleToggleSidebar = () => {
+    if (isMobileViewport) {
+      setMobileDrawerOpen((prev) => !prev);
+      return;
+    }
+    if (isMediumViewport) {
+      setMediumExpandedOverride((prev) =>
+        prev === null ? true : !prev
+      );
+      return;
+    }
+    toggleSidebar();
+  };
+
+  const navigateAndCloseDrawer = (
+    target: Parameters<typeof requestNavigation>[0]
+  ) => {
+    if (isMobileViewport) {
+      setMobileDrawerOpen(false);
+    }
+    requestNavigation(target);
+  };
+
   const requestNavRef = useRef(requestNavigation);
   useEffect(() => {
     requestNavRef.current = requestNavigation;
@@ -140,7 +232,13 @@ export function App() {
         setCmdOpen(true);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
-        toggleSidebar();
+        if (window.innerWidth < 768) {
+          setMobileDrawerOpen((prev) => !prev);
+        } else if (window.innerWidth < 1080) {
+          setMediumExpandedOverride((prev) => (prev === null ? true : !prev));
+        } else {
+          toggleSidebar();
+        }
       } else if (
         (e.ctrlKey || e.metaKey) &&
         e.shiftKey &&
@@ -346,7 +444,7 @@ export function App() {
               const caret = start + clip.length;
               el.setSelectionRange(caret, caret);
             } catch {
-              showToast("Clipboard paste blocked — press Ctrl+V.");
+              showToast("Clipboard paste blocked. Press Ctrl+V.");
             }
           },
         },
@@ -390,7 +488,7 @@ export function App() {
     const entries: OrvenContextMenuEntry[] = [
       {
         id: "ws-new-bill",
-        label: "New Weekly Bill",
+        label: "New Bill",
         icon: <Plus className="w-3.5 h-3.5" />,
         onSelect: () => requestNavigation("new-bill"),
       },
@@ -530,10 +628,23 @@ export function App() {
         isCompact ? "app-density-compact" : "app-density-comfortable"
       }`}
     >
-      {/* Edge-to-Edge Native Desktop Sidebar */}
+      {/* Mobile/Narrow Slide-Over Backdrop */}
+      {isMobileViewport && mobileDrawerOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setMobileDrawerOpen(false)}
+          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] transition-opacity"
+        />
+      )}
+
+      {/* Edge-to-Edge Native Desktop Sidebar (Overlay Drawer on < 768px) */}
       <aside
         className={`${
-          sidebarCollapsed
+          isMobileViewport
+            ? `fixed inset-y-0 left-0 z-40 w-[min(17.5rem,85vw)] p-3.5 shadow-2xl transform transition-transform duration-200 ${
+                mobileDrawerOpen ? "translate-x-0" : "-translate-x-full pointer-events-none"
+              }`
+            : effectiveSidebarCollapsed
             ? isCompact
               ? "w-16 p-2"
               : "w-[4.5rem] p-2.5"
@@ -544,12 +655,12 @@ export function App() {
       >
         <div className="space-y-3.5 min-h-0 flex flex-col">
           {/* Top Brand Lockup */}
-          {sidebarCollapsed ? (
+          {effectiveSidebarCollapsed ? (
             <div className="flex flex-col items-center pb-2.5 border-b border-slate-200/70 dark:border-white/[0.06]">
               <button
                 type="button"
-                onClick={() => requestNavigation("dashboard")}
-                title="WorkBills — Dashboard (Ctrl+B to expand sidebar)"
+                onClick={() => navigateAndCloseDrawer("dashboard")}
+                title="WorkBills - Dashboard (Ctrl+B to expand sidebar)"
                 className="w-11 h-11 rounded-2xl bg-emerald-500/[0.08] dark:bg-emerald-400/[0.07] hover:bg-emerald-500/[0.14] dark:hover:bg-emerald-400/[0.12] flex items-center justify-center cursor-pointer transition-colors"
               >
                 <WorkBillsLogo
@@ -559,12 +670,12 @@ export function App() {
               </button>
             </div>
           ) : (
-            <div className="pb-3 border-b border-slate-200/70 dark:border-white/[0.06]">
+            <div className="pb-3 border-b border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-1">
               <button
                 type="button"
-                onClick={() => requestNavigation("dashboard")}
-                title="WorkBills — Go to Dashboard"
-                className="w-full group flex items-center gap-3 px-1.5 py-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/[0.035] transition-colors text-left cursor-pointer"
+                onClick={() => navigateAndCloseDrawer("dashboard")}
+                title="WorkBills - Go to Dashboard"
+                className="flex-1 min-w-0 group flex items-center gap-3 px-1.5 py-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/[0.035] transition-colors text-left cursor-pointer"
               >
                 <div className="relative shrink-0 flex items-center justify-center">
                   <span
@@ -590,6 +701,16 @@ export function App() {
                   </div>
                 </div>
               </button>
+              {isMobileViewport && (
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  aria-label="Close sidebar"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
           )}
 
@@ -603,16 +724,19 @@ export function App() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={item.onClick}
+                    onClick={() => {
+                      if (isMobileViewport) setMobileDrawerOpen(false);
+                      item.onClick();
+                    }}
                     title={
-                      sidebarCollapsed
+                      effectiveSidebarCollapsed
                         ? `${item.label}${
                             item.badge !== undefined ? ` (${item.badge})` : ""
                           }`
                         : undefined
                     }
                     className={`w-full relative flex items-center cursor-pointer ${
-                      sidebarCollapsed
+                      effectiveSidebarCollapsed
                         ? "justify-center p-2.5"
                         : `justify-between ${
                             isCompact
@@ -627,7 +751,9 @@ export function App() {
                   >
                     <span
                       className={`flex items-center ${
-                        sidebarCollapsed ? "justify-center" : "gap-2.5 truncate"
+                        effectiveSidebarCollapsed
+                          ? "justify-center"
+                          : "gap-2.5 truncate"
                       }`}
                     >
                       <span
@@ -639,12 +765,12 @@ export function App() {
                       >
                         {item.icon}
                       </span>
-                      {!sidebarCollapsed && (
+                      {!effectiveSidebarCollapsed && (
                         <span className="truncate">{item.label}</span>
                       )}
                     </span>
 
-                    {!sidebarCollapsed && item.badge !== undefined && (
+                    {!effectiveSidebarCollapsed && item.badge !== undefined && (
                       <span
                         className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums font-medium ${
                           item.badge === "Unsaved"
@@ -662,7 +788,7 @@ export function App() {
                       </span>
                     )}
 
-                    {sidebarCollapsed && item.badge !== undefined && (
+                    {effectiveSidebarCollapsed && item.badge !== undefined && (
                       <span
                         className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full ${
                           item.badge === "Unsaved"
@@ -677,16 +803,16 @@ export function App() {
           </nav>
 
           {/* Recent Bills Quick-Access */}
-          {!sidebarCollapsed && (
+          {!effectiveSidebarCollapsed && (
             <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] space-y-1.5">
               <div className="flex items-center justify-between px-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
                   Recent Bills
                 </span>
                 <button
                   type="button"
-                  onClick={() => requestNavigation("new-bill")}
-                  title="Create New Weekly Bill"
+                  onClick={() => navigateAndCloseDrawer("new-bill")}
+                  title="Create New Bill"
                   className="p-1 rounded-md text-slate-400 hover:text-slate-900 dark:text-zinc-500 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -698,41 +824,120 @@ export function App() {
                   No saved bills yet.
                 </p>
               ) : (
-                <div className="space-y-0.5">
+                <div className="space-y-1">
                   {recentBills.map((bill) => {
                     const isActive =
                       activeView === "editor" && currentBill?.id === bill.id;
                     const billTotal = computeBillTotal(bill);
+                    const billSym = getBillCurrencySymbol(bill, settings);
+                    const effStatus = getEffectiveInvoiceStatus(bill);
+                    const statusMeta = getInvoiceStatusMeta(effStatus);
+                    const { year, month, day } = parseYmd(bill.date);
+                    const currentYear = new Date().getFullYear();
+                    const compactDate = new Date(
+                      year,
+                      month,
+                      day
+                    ).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      ...(year !== currentYear ? { year: "2-digit" } : {}),
+                    });
+                    const compactAmount =
+                      Math.abs(billTotal - Math.round(billTotal)) < 0.005
+                        ? `${billSym}${Math.round(billTotal).toLocaleString("en-US")}`
+                        : formatCurrencyAmount(billTotal, billSym);
+
+                    const dotClass =
+                      isActive && hasUnsavedChanges
+                        ? "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.65)]"
+                        : effStatus === "paid"
+                        ? "bg-emerald-500 dark:bg-emerald-400"
+                        : effStatus === "sent"
+                        ? "bg-sky-500 dark:bg-sky-400"
+                        : effStatus === "overdue"
+                        ? "bg-rose-500 dark:bg-rose-400"
+                        : effStatus === "void"
+                        ? "bg-amber-500 dark:bg-amber-400"
+                        : "bg-slate-400/80 dark:bg-zinc-500";
+
+                    const primaryLabel = bill.invoiceNumber || bill.title;
+                    const secondaryLabel = bill.client?.name
+                      ? `${compactDate}, ${bill.client.name}`
+                      : `${compactDate}, ${bill.tasks.length} ${
+                          bill.tasks.length === 1 ? "task" : "tasks"
+                        }`;
+
                     return (
                       <button
                         key={bill.id}
                         type="button"
                         onClick={() =>
-                          requestNavigation({ type: "bill", bill })
+                          navigateAndCloseDrawer({ type: "bill", bill })
                         }
                         onContextMenu={(e) => openBillContextMenu(e, bill)}
-                        className={`w-full group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer ${
+                        title={`${bill.title} (${statusMeta.label}) - ${formatCurrencyAmount(
+                          billTotal,
+                          billSym
+                        )}`}
+                        className={`w-full group flex flex-col gap-0.5 px-2.5 ${
+                          isCompact ? "py-1.5" : "py-2"
+                        } rounded-xl text-left transition-all cursor-pointer ${
                           isActive
-                            ? "bg-slate-200/80 dark:bg-white/[0.08] text-slate-900 dark:text-white font-medium"
-                            : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-white/[0.04] hover:text-slate-900 dark:hover:text-zinc-200"
+                            ? "bg-slate-900 text-white dark:bg-white/[0.075] dark:text-white"
+                            : "text-slate-600 dark:text-zinc-300 hover:bg-slate-100/90 dark:hover:bg-white/[0.045]"
                         }`}
                       >
-                        <span className="flex items-center gap-2 min-w-0">
-                          <FileText
-                            className={`w-3.5 h-3.5 shrink-0 ${
-                              isActive && hasUnsavedChanges
-                                ? "text-amber-400"
-                                : isActive
-                                ? "text-emerald-500 dark:text-emerald-400"
-                                : "text-slate-400 dark:text-zinc-500"
+                        <div className="flex items-center justify-between gap-2 min-w-0">
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span
+                              aria-label={statusMeta.label}
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`}
+                            />
+                            <span
+                              className={`truncate text-xs font-medium tabular-nums leading-tight ${
+                                isActive
+                                  ? "text-white font-semibold"
+                                  : "text-slate-800 dark:text-zinc-200 group-hover:text-slate-950 dark:group-hover:text-white"
+                              }`}
+                            >
+                              {primaryLabel}
+                            </span>
+                          </span>
+                          <span
+                            className={`text-xs font-semibold tabular-nums shrink-0 ${
+                              isActive
+                                ? "text-emerald-400 dark:text-emerald-300"
+                                : "text-slate-700 dark:text-zinc-300"
                             }`}
-                          />
-                          <span className="truncate">{bill.title}</span>
-                        </span>
-                        <span className="text-[11px] tabular-nums text-slate-400 dark:text-zinc-500 shrink-0">
-                          {sym}
-                          {billTotal.toFixed(0)}
-                        </span>
+                          >
+                            {compactAmount}
+                          </span>
+                        </div>
+                        <div className="pl-3.5 flex items-center justify-between gap-2 min-w-0">
+                          <span
+                            className={`text-[11px] leading-tight truncate tabular-nums ${
+                              isActive
+                                ? "text-slate-300 dark:text-zinc-400"
+                                : "text-slate-400 dark:text-zinc-500 group-hover:text-slate-500 dark:group-hover:text-zinc-400"
+                            }`}
+                          >
+                            {secondaryLabel}
+                          </span>
+                          {effStatus !== "paid" && effStatus !== "draft" && (
+                            <span
+                              className={`text-[11px] font-medium shrink-0 ${
+                                effStatus === "overdue"
+                                  ? "text-rose-500 dark:text-rose-400"
+                                  : effStatus === "sent"
+                                  ? "text-sky-600 dark:text-sky-400"
+                                  : "text-amber-600 dark:text-amber-400"
+                              }`}
+                            >
+                              {statusMeta.label}
+                            </span>
+                          )}
+                        </div>
                       </button>
                     );
                   })}
@@ -744,12 +949,12 @@ export function App() {
 
         {/* Bottom-Left Orven Spotlight Card */}
         <div>
-          {sidebarCollapsed ? (
+          {effectiveSidebarCollapsed ? (
             <div className="orven-spotlight-card rounded-2xl p-2 flex flex-col items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => requestNavigation("new-bill")}
-                title="Create New Weekly Bill"
+                onClick={() => navigateAndCloseDrawer("new-bill")}
+                title="Create New Bill"
                 className="w-8 h-8 rounded-xl orven-btn-pearl flex items-center justify-center cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
@@ -774,11 +979,11 @@ export function App() {
               <ActionButton
                 variant="pearl"
                 size="sm"
-                onClick={() => requestNavigation("new-bill")}
+                onClick={() => navigateAndCloseDrawer("new-bill")}
                 className="w-full h-8"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>New Weekly Bill</span>
+                <span>New Bill</span>
               </ActionButton>
             </div>
           )}
@@ -787,27 +992,35 @@ export function App() {
 
       {/* Edge-to-Edge Main Content Canvas */}
       <div className="flex-1 h-full flex flex-col min-w-0 bg-[#f7f8fa] dark:bg-[#050608] overflow-hidden">
-        {/* Decluttered Top Workspace Header */}
+        {/* Responsive Top Workspace Header */}
         <header
           className={`${
-            isCompact ? "min-h-[3.1rem] px-4 py-1.5" : "min-h-[3.5rem] px-5 py-2"
-          } shrink-0 border-b border-slate-200/80 dark:border-white/[0.055] flex flex-wrap items-center justify-between gap-x-3 gap-y-2 z-20 backdrop-blur-md bg-white/90 dark:bg-[#08090d]/90`}
+            isCompact
+              ? "min-h-[3.1rem] px-3 sm:px-4 py-1.5"
+              : "min-h-[3.5rem] px-3 sm:px-5 py-2"
+          } shrink-0 border-b border-slate-200/80 dark:border-white/[0.055] flex items-center justify-between gap-2 sm:gap-3 z-20 backdrop-blur-md bg-white/90 dark:bg-[#08090d]/90`}
         >
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
             <button
               type="button"
-              onClick={toggleSidebar}
+              onClick={handleToggleSidebar}
               title={
-                sidebarCollapsed
+                isMobileViewport
+                  ? mobileDrawerOpen
+                    ? "Close Menu (Ctrl+B)"
+                    : "Open Menu (Ctrl+B)"
+                  : effectiveSidebarCollapsed
                   ? "Expand Sidebar (Ctrl+B)"
                   : "Collapse Sidebar (Ctrl+B)"
               }
               aria-label={
-                sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"
+                effectiveSidebarCollapsed || (isMobileViewport && !mobileDrawerOpen)
+                  ? "Open Sidebar"
+                  : "Close Sidebar"
               }
               className="w-8 h-8 -ml-1 rounded-lg flex items-center justify-center text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
             >
-              {sidebarCollapsed ? (
+              {effectiveSidebarCollapsed || (isMobileViewport && !mobileDrawerOpen) ? (
                 <PanelLeftOpen className="w-4 h-4" />
               ) : (
                 <PanelLeftClose className="w-4 h-4" />
@@ -815,18 +1028,18 @@ export function App() {
             </button>
             <span
               aria-hidden="true"
-              className="h-4 w-px bg-slate-200 dark:bg-white/[0.08] shrink-0"
+              className="hidden sm:block h-4 w-px bg-slate-200 dark:bg-white/[0.08] shrink-0"
             />
-            <h1 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white truncate max-w-[300px] sm:max-w-md">
+            <h1 className="text-sm sm:text-base font-semibold tracking-tight text-slate-900 dark:text-white truncate min-w-0">
               {headerTitle}
             </h1>
-            <span className="hidden lg:inline text-xs text-slate-400 dark:text-zinc-500 whitespace-nowrap">
-              · {todayFormatted}
+            <span className="hidden xl:inline text-xs text-slate-400 dark:text-zinc-500 whitespace-nowrap shrink-0">
+              {todayFormatted}
             </span>
 
             {activeView === "editor" && hasUnsavedChanges ? (
               <StatusPill tone="amber" dot>
-                Unsaved changes
+                Unsaved
               </StatusPill>
             ) : (
               <button
@@ -836,7 +1049,7 @@ export function App() {
                   showToast("Reloaded bills from storage.");
                 }}
                 title="Click to reload bills from disk"
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap tabular-nums bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-slate-600 dark:text-zinc-300 cursor-pointer transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap tabular-nums bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-slate-600 dark:text-zinc-300 cursor-pointer transition-colors shrink-0"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 {history.length} {history.length === 1 ? "bill" : "bills"}
@@ -844,26 +1057,28 @@ export function App() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
             {activeView === "dashboard" && (
-              <SegmentedTabs
-                size="xs"
-                value={dashboardRange}
-                onChange={setDashboardRange}
-                options={TIME_RANGE_OPTIONS}
-                ariaLabel="Select dashboard time period"
-              />
+              <div className="hidden md:block">
+                <SegmentedTabs
+                  size="xs"
+                  value={dashboardRange}
+                  onChange={setDashboardRange}
+                  options={TIME_RANGE_OPTIONS}
+                  ariaLabel="Select dashboard time period"
+                />
+              </div>
             )}
 
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
               title="Open Command Palette (Ctrl+K)"
-              className="h-8 px-2.5 rounded-lg inline-flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 bg-[#eff2f6] hover:bg-[#e4e9f0] dark:bg-white/[0.055] dark:hover:bg-white/[0.095] transition-colors cursor-pointer"
+              className="h-8 px-2 sm:px-2.5 rounded-lg inline-flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 bg-[#eff2f6] hover:bg-[#e4e9f0] dark:bg-white/[0.055] dark:hover:bg-white/[0.095] transition-colors cursor-pointer"
             >
               <Search className="w-3.5 h-3.5" />
               <span className="hidden xl:inline">Command</span>
-              <kbd className="text-[10px] font-mono text-slate-400 dark:text-zinc-500">
+              <kbd className="hidden sm:inline text-[11px] font-sans font-medium text-slate-400 dark:text-zinc-500">
                 Ctrl+K
               </kbd>
             </button>
@@ -891,16 +1106,29 @@ export function App() {
                 onClick={() => requestNavigation("new-bill")}
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>New Bill</span>
+                <span className="hidden sm:inline">New Bill</span>
               </ActionButton>
             )}
           </div>
         </header>
 
+        {/* Mobile Dashboard Time Range Bar (shown below md when on Dashboard) */}
+        {activeView === "dashboard" && (
+          <div className="md:hidden px-3 py-2 border-b border-slate-200/70 dark:border-white/[0.05] bg-white/70 dark:bg-[#08090d]/70 flex justify-center">
+            <SegmentedTabs
+              size="xs"
+              value={dashboardRange}
+              onChange={setDashboardRange}
+              options={TIME_RANGE_OPTIONS}
+              ariaLabel="Select dashboard time period"
+            />
+          </div>
+        )}
+
         {/* Scrollable Workspace Body */}
         <main
-          className={`flex-1 min-h-0 overflow-y-auto ${
-            isCompact ? "p-4" : "p-5"
+          className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden ${
+            isCompact ? "p-2.5 sm:p-4" : "p-3 sm:p-5"
           } fl-stack`}
         >
           <div className="w-full max-w-[1440px] mx-auto fl-stack pb-8">
@@ -921,6 +1149,9 @@ export function App() {
 
       {/* Command Palette (Ctrl+K) */}
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
+
+      {/* New Bill Modal (pre-filled from Billing Schedule settings) */}
+      <NewBillModal />
 
       {/* Unsaved Changes Confirmation Modal */}
       <ConfirmModal
@@ -959,7 +1190,7 @@ export function App() {
             aria-label="Dismiss notification"
             className="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
-            ✕
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}

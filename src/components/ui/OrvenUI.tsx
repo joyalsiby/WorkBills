@@ -55,7 +55,7 @@ export const SurfaceCard: React.FC<SurfaceCardProps> = ({
 
   return (
     <div
-      className={`orven-card rounded-2xl ${glowClass} ${
+      className={`orven-card min-w-0 rounded-2xl ${glowClass} ${
         noPadding ? "" : "fl-panel"
       } ${className}`}
     >
@@ -546,7 +546,7 @@ export const FormulaBadge: React.FC<{
   expression: string;
   result?: string;
 }> = ({ expression, result }) => (
-  <span className="inline-flex items-center gap-1.5 max-w-full px-2 py-0.5 rounded-md bg-emerald-500/[0.09] text-[11px] font-mono">
+  <span className="inline-flex items-center gap-1.5 max-w-full px-2 py-0.5 rounded-md bg-emerald-500/[0.09] text-xs tabular-nums">
     <span className="text-emerald-600/75 dark:text-emerald-400/75 italic font-serif shrink-0">
       fx
     </span>
@@ -705,8 +705,8 @@ export const OrvenDonutRing: React.FC<OrvenDonutRingProps> = ({
                   >
                     {item.name}
                   </span>
-                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 shrink-0 tabular-nums">
-                    {item.count}×
+                  <span className="text-xs text-slate-400 dark:text-zinc-500 shrink-0 tabular-nums">
+                    {item.count}x
                   </span>
                 </div>
                 <div className="flex-1 min-w-[12px] border-b border-dotted border-slate-200 dark:border-white/[0.07] mx-1.5 translate-y-[-3px]" />
@@ -897,8 +897,8 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
             </div>
             <div className="flex flex-wrap items-center gap-3 tabular-nums">
               {isScrollable && (
-                <span className="text-[11px] text-slate-400 dark:text-zinc-500 hidden sm:inline">
-                  Scroll ←→ · {buckets.length} bills
+                <span className="text-xs text-slate-400 dark:text-zinc-500 hidden sm:inline">
+                  Scroll horizontally ({buckets.length} bills)
                 </span>
               )}
               {activeBucket.taskCount !== undefined && (
@@ -917,7 +917,7 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
           </>
         ) : (
           <span className="text-slate-400 dark:text-zinc-500">
-            Hover any bar to inspect bill revenue · Click a bar to open that bill
+            Hover any bar to inspect bill revenue. Click a bar to open that bill.
           </span>
         )}
       </div>
@@ -1253,13 +1253,17 @@ export const FloatingPortalPopover: React.FC<FloatingPortalPopoverProps> = ({
       onClose();
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onClose();
+      }
     };
     document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleEsc);
+    document.addEventListener("keydown", handleEsc, true);
     return () => {
       document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleEsc);
+      document.removeEventListener("keydown", handleEsc, true);
     };
   }, [open, onClose, anchorRef]);
 
@@ -2020,7 +2024,7 @@ export const OrvenDatePicker: React.FC<{
               {DAY_HEADERS.map((d) => (
                 <span
                   key={d}
-                  className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500 py-1"
+                  className="text-xs font-medium text-slate-500 dark:text-zinc-400 py-1"
                 >
                   {d}
                 </span>
@@ -2383,7 +2387,7 @@ export const OrvenContextMenuProvider: React.FC<{
         >
           <span className="truncate">{entry.label}</span>
           {entry.sublabel && (
-            <span className="tabular-nums font-mono text-[10px] text-slate-400 dark:text-zinc-500 shrink-0">
+            <span className="tabular-nums text-[11px] text-slate-400 dark:text-zinc-500 shrink-0">
               {entry.sublabel}
             </span>
           )}
@@ -2482,7 +2486,7 @@ export const OrvenContextMenuProvider: React.FC<{
         {hasSubmenu ? (
           <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 shrink-0" />
         ) : entry.shortcut ? (
-          <span className="text-[10px] font-mono text-slate-400 dark:text-zinc-500 shrink-0">
+          <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 shrink-0">
             {entry.shortcut}
           </span>
         ) : entry.sublabel ? (

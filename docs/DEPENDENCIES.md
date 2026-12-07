@@ -1,6 +1,6 @@
 # Dependencies
 
-Complete breakdown of runtime packages, development tooling, Rust crates, system requirements, and CI actions used by **WorkBills v2.1.100**.
+Complete breakdown of runtime packages, development tooling, Rust crates, system requirements, and CI actions used by **WorkBills v2.2.100**.
 
 ---
 
@@ -56,6 +56,7 @@ Complete breakdown of runtime packages, development tooling, Rust crates, system
 | `serde_json` | `1` | JSON parsing and pretty-printing for `settings.json` and `bill-*.json` |
 | `dirs` | `5.0` | Resolves `%APPDATA%` (`config_dir`) for seamless v1.x storage continuity |
 | `base64` | `0.22` | Base64 encoding of custom invoice logos into inline `data:` URIs |
+| `rusqlite` (`bundled`) | `0.32` | Embedded SQLite engine powering single-file `workbills.db` workspace storage (zero external DLLs) |
 
 ---
 
@@ -66,7 +67,7 @@ Complete breakdown of runtime packages, development tooling, Rust crates, system
 - **Microsoft Edge or Google Chrome** *(optional)* — Used headlessly for crisp vector PDF invoice export (falls back cleanly to `jsPDF` if absent).
 
 ### Developers Building from Source
-- **Node.js** `20.x` or later + `npm`
+- **Node.js** `22.5+` (or `20.x+` for frontend builds; `22.5+` provides built-in `node:sqlite` for `local-backend`) + `npm`
 - **Rust toolchain** (`stable` via `rustup` / `winget install Rustlang.Rustup`)
 - **Visual Studio C++ Build Tools** (MSVC linker `link.exe` + Windows SDK) for compiling native Tauri v2 binaries
 

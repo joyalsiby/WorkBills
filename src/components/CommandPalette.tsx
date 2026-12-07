@@ -22,6 +22,15 @@ import {
 } from "lucide-react";
 import { useAppContext } from "../store/AppContext";
 import { computeBillTotal } from "../types";
+import {
+  formatDateRange,
+  formatDateShort,
+  getBillingCycleLabel,
+} from "../utils/billingDates";
+import {
+  formatCurrencyAmount,
+  getBillCurrencySymbol,
+} from "../utils/invoiceMeta";
 
 interface CommandItem {
   id: string;
@@ -80,8 +89,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     return () => clearTimeout(t);
   }, [open]);
 
-  const sym = settings.currencySymbol || "$";
-
   const commands = useMemo<CommandItem[]>(() => {
     const q = query.trim().toLowerCase();
     const items: CommandItem[] = [];
@@ -90,25 +97,39 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     const billCandidates = q ? history : history.slice(0, 5);
     for (const bill of billCandidates) {
       const total = computeBillTotal(bill);
-      const dateStr = new Date(bill.date).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
+      const dateStr = formatDateShort(bill.date);
+      const rangeStr =
+        bill.periodStart && bill.periodEnd && bill.billingCycle !== "daily"
+          ? formatDateRange(bill.periodStart, bill.periodEnd, "short")
+          : "";
+      const cycleStr = bill.billingCycle
+        ? getBillingCycleLabel(bill.billingCycle)
+        : "";
 
       const billMatches =
         !q ||
         bill.title.toLowerCase().includes(q) ||
-        (bill.invoiceNumber || "").toLowerCase().includes(q);
+        (bill.invoiceNumber || "").toLowerCase().includes(q) ||
+        (bill.client?.name || "").toLowerCase().includes(q) ||
+        (bill.poNumber || "").toLowerCase().includes(q) ||
+        (bill.billingCycle || "").toLowerCase().includes(q);
 
       if (billMatches) {
+        const billSym = getBillCurrencySymbol(bill, settings);
         items.push({
           id: `bill-${bill.id}`,
           group: "Bills & Tasks",
           label: bill.title,
-          sublabel: `${dateStr} · ${sym}${total.toFixed(2)}`,
+          sublabel: [
+            bill.client?.name,
+            cycleStr,
+            rangeStr || dateStr,
+            formatCurrencyAmount(total, billSym),
+          ]
+            .filter(Boolean)
+            .join(" | "),
           icon: <FileText className="w-4 h-4 text-emerald-500" />,
-          keywords: `${bill.title} ${bill.invoiceNumber || ""} bill invoice`,
+          keywords: `${bill.title} ${bill.invoiceNumber || ""} ${bill.client?.name || ""} ${bill.poNumber || ""} ${bill.billingCycle || ""} bill invoice`,
           onRun: () => requestNavigation({ type: "bill", bill }),
         });
       }
@@ -167,9 +188,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: "act-new-bill",
         group: "Workspace",
-        label: "Create New Weekly Bill",
+        label: "Create New Bill",
         icon: <Plus className="w-4 h-4 text-emerald-500" />,
-        keywords: "new bill invoice create add",
+        keywords: "new bill invoice create add weekly monthly daily custom",
         onRun: () => requestNavigation("new-bill"),
       },
       ...(activeView === "editor" && currentBill
@@ -231,7 +252,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             : "Check for Updates",
         sublabel:
           updateStatus === "available" && updateInfo
-            ? `Current v${appVersion} → v${updateInfo.latestVersion}`
+            ? `Current v${appVersion} to v${updateInfo.latestVersion}`
             : `Current v${appVersion}`,
         icon: <Download className="w-4 h-4 text-emerald-500" />,
         keywords: "update upgrade version release download check github",
@@ -302,7 +323,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     history,
     currentBill,
     activeView,
-    sym,
+    settings,
     density,
     theme,
     uiScale,
@@ -384,8 +405,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             placeholder="Search bills, tasks, or run a command..."
             className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none"
           />
-          <kbd className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400">
-            ESC
+          <kbd className="px-1.5 py-0.5 rounded-md text-[11px] font-sans font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400">
+            Esc
           </kbd>
         </div>
 
@@ -402,7 +423,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               return (
                 <React.Fragment key={item.id}>
                   {showGroup && (
-                    <div className="px-2.5 pt-2 pb-1 text-[10px] font-semibold tracking-wider uppercase text-slate-400 dark:text-zinc-500">
+                    <div className="px-2.5 pt-2.5 pb-1 text-xs font-semibold text-slate-500 dark:text-zinc-400">
                       {item.group}
                     </div>
                   )}
@@ -426,13 +447,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                       </span>
                       <span className="font-medium truncate">{item.label}</span>
                       {item.sublabel && (
-                        <span className="text-[11px] tabular-nums text-slate-400 dark:text-zinc-500 shrink-0">
-                          · {item.sublabel}
+                        <span className="text-xs tabular-nums text-slate-400 dark:text-zinc-500 shrink-0">
+                          | {item.sublabel}
                         </span>
                       )}
                     </span>
                     {item.shortcut ? (
-                      <kbd className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-200/70 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400 shrink-0">
+                      <kbd className="px-1.5 py-0.5 rounded-md text-[11px] font-sans font-medium bg-slate-200/70 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400 shrink-0">
                         {item.shortcut}
                       </kbd>
                     ) : active ? (
@@ -445,9 +466,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between text-[11px] text-slate-400 dark:text-zinc-500">
-          <span>↑↓ Navigate · ↵ Run · Esc Close</span>
-          <span className="font-mono">Ctrl+K</span>
+        <div className="px-4 py-2 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-400 dark:text-zinc-500">
+          <span>Up/Down to navigate, Enter to run, Esc to close</span>
+          <span className="font-medium">Ctrl+K</span>
         </div>
       </div>
     </div>,

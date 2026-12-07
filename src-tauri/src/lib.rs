@@ -1,6 +1,7 @@
+mod db;
+
 use base64::Engine;
-use serde_json::Value;
-use std::collections::HashMap;
+use serde_json::{Map, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -81,6 +82,24 @@ fn get_default_storage_path() -> String {
     default_bills_dir().to_string_lossy().to_string()
 }
 
+const APP_PREF_KEYS: &[&str] = &[
+    "storagePath",
+    "logoPath",
+    "theme",
+    "density",
+    "uiScale",
+    "autoCheckUpdates",
+];
+
+fn read_raw_settings_json() -> Option<Value> {
+    let path = app_data_dir().join("settings.json");
+    if !path.exists() {
+        return None;
+    }
+    let raw = fs::read_to_string(&path).ok()?;
+    serde_json::from_str::<Value>(&raw).ok()
+}
+
 #[tauri::command]
 fn get_settings() -> Result<Option<Value>, String> {
     let path = app_data_dir().join("settings.json");
@@ -94,121 +113,78 @@ fn get_settings() -> Result<Option<Value>, String> {
 
 #[tauri::command]
 fn save_settings(settings: Value) -> Result<(), String> {
+    // Store only machine-local app preferences in %APPDATA%\WorkBills\settings.json
+    let mut app_prefs = Map::new();
+    if let Some(obj) = settings.as_object() {
+        for key in APP_PREF_KEYS {
+            if let Some(val) = obj.get(*key) {
+                app_prefs.insert((*key).to_string(), val.clone());
+            }
+        }
+    }
     let path = app_data_dir().join("settings.json");
-    let serialized = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
+    let serialized = serde_json::to_string_pretty(&Value::Object(app_prefs))
+        .map_err(|e| e.to_string())?;
     fs::write(&path, serialized).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn get_workspace_data(storage_path: String) -> Result<Value, String> {
+    let dir = resolve_storage_dir(&storage_path);
+    let legacy_settings = read_raw_settings_json();
+    db::load_workspace_bundle(&dir, legacy_settings.as_ref())
+}
+
+#[tauri::command]
+fn save_workspace_prefs(storage_path: String, workspace: Value) -> Result<(), String> {
+    let dir = resolve_storage_dir(&storage_path);
+    let mut conn = db::open_db(&dir)?;
+    let obj = workspace
+        .as_object()
+        .ok_or_else(|| "Invalid workspace preferences object".to_string())?;
+    db::write_workspace_prefs_conn(&mut conn, obj)
+}
+
+#[tauri::command]
+fn export_workspace_backup(storage_path: String, output_path: String) -> Result<String, String> {
+    let dir = resolve_storage_dir(&storage_path);
+    let legacy_settings = read_raw_settings_json();
+    let mut conn = db::open_db(&dir)?;
+    let _ = db::ensure_migrated(&mut conn, &dir, legacy_settings.as_ref());
+    drop(conn);
+    let content = db::export_backup_json(&dir)?;
+    fs::write(&output_path, content).map_err(|e| e.to_string())?;
+    Ok(output_path)
+}
+
+#[tauri::command]
+fn import_workspace_backup(storage_path: String, input_path: String) -> Result<Value, String> {
+    let dir = resolve_storage_dir(&storage_path);
+    let raw = fs::read_to_string(&input_path).map_err(|e| e.to_string())?;
+    db::import_backup_json(&dir, &raw)
 }
 
 #[tauri::command]
 fn get_history(storage_path: String) -> Result<Vec<Value>, String> {
     let dir = resolve_storage_dir(&storage_path);
-    if !dir.exists() {
-        return Ok(Vec::new());
-    }
-
-    let mut bills_map: HashMap<String, Value> = HashMap::new();
-    let entries = fs::read_dir(&dir).map_err(|e| e.to_string())?;
-
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.extension().and_then(|s| s.to_str()) != Some("json") {
-            continue;
-        }
-        if let Ok(raw) = fs::read_to_string(&path) {
-            if let Ok(val) = serde_json::from_str::<Value>(&raw) {
-                if let Some(id) = val.get("id").and_then(|v| v.as_str()) {
-                    bills_map.insert(id.to_string(), val);
-                }
-            }
-        }
-    }
-
-    let mut history: Vec<Value> = bills_map.into_values().collect();
-    history.sort_by(|a, b| {
-        let da = a.get("date").and_then(|v| v.as_str()).unwrap_or("");
-        let db = b.get("date").and_then(|v| v.as_str()).unwrap_or("");
-        db.cmp(da)
-    });
-
-    Ok(history)
+    let legacy_settings = read_raw_settings_json();
+    let mut conn = db::open_db(&dir)?;
+    let _ = db::ensure_migrated(&mut conn, &dir, legacy_settings.as_ref())?;
+    db::read_all_bills(&conn)
 }
 
 #[tauri::command]
 fn save_bill(storage_path: String, bill: Value) -> Result<String, String> {
     let dir = resolve_storage_dir(&storage_path);
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-
-    let bill_id = bill
-        .get("id")
-        .and_then(|v| v.as_str())
-        .ok_or_else(|| "Bill missing id".to_string())?;
-
-    // Remove ghost files with the same ID if the title/date changed
-    if let Ok(entries) = fs::read_dir(&dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.extension().and_then(|s| s.to_str()) != Some("json") {
-                continue;
-            }
-            if let Ok(raw) = fs::read_to_string(&path) {
-                if let Ok(existing) = serde_json::from_str::<Value>(&raw) {
-                    if existing.get("id").and_then(|v| v.as_str()) == Some(bill_id) {
-                        let _ = fs::remove_file(&path);
-                    }
-                }
-            }
-        }
-    }
-
-    let date_raw = bill
-        .get("date")
-        .and_then(|v| v.as_str())
-        .unwrap_or("1970-01-01");
-    let date_str = date_raw.split('T').next().unwrap_or("1970-01-01");
-    let title = bill
-        .get("title")
-        .and_then(|v| v.as_str())
-        .unwrap_or("untitled");
-    let safe_title: String = title
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' })
-        .collect();
-
-    let file_name = format!("bill-{}-{}.json", date_str, safe_title);
-    let file_path = dir.join(file_name);
-    let serialized = serde_json::to_string_pretty(&bill).map_err(|e| e.to_string())?;
-    fs::write(&file_path, serialized).map_err(|e| e.to_string())?;
-
-    Ok(file_path.to_string_lossy().to_string())
+    let conn = db::open_db(&dir)?;
+    db::upsert_bill_conn(&conn, &bill, false)?;
+    Ok(db::db_file_path(&dir).to_string_lossy().to_string())
 }
 
 #[tauri::command]
 fn delete_bill(storage_path: String, bill_id: String) -> Result<bool, String> {
     let dir = resolve_storage_dir(&storage_path);
-    if !dir.exists() {
-        return Ok(false);
-    }
-
-    let mut deleted = false;
-    if let Ok(entries) = fs::read_dir(&dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.extension().and_then(|s| s.to_str()) != Some("json") {
-                continue;
-            }
-            if let Ok(raw) = fs::read_to_string(&path) {
-                if let Ok(existing) = serde_json::from_str::<Value>(&raw) {
-                    if existing.get("id").and_then(|v| v.as_str()) == Some(bill_id.as_str()) {
-                        if fs::remove_file(&path).is_ok() {
-                            deleted = true;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Ok(deleted)
+    db::delete_bill_by_id(&dir, &bill_id)
 }
 
 #[tauri::command]
@@ -571,6 +547,10 @@ pub fn run() {
             get_default_storage_path,
             get_settings,
             save_settings,
+            get_workspace_data,
+            save_workspace_prefs,
+            export_workspace_backup,
+            import_workspace_backup,
             get_history,
             save_bill,
             delete_bill,

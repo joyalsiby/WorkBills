@@ -19,10 +19,12 @@ backendService (src/services/backend.ts)
 ```
 
 ### Native Tauri v2 Backend (`src-tauri/`)
-- **Crate**: `src-tauri/src/lib.rs`
+- **Crates & Modules**: `src-tauri/src/lib.rs`, `src-tauri/src/db.rs` (bundled `rusqlite`)
 - **IPC Commands**:
-  - `get_default_storage_path`, `get_settings`, `save_settings`
-  - `get_history`, `save_bill`, `delete_bill`
+  - `get_default_storage_path`, `get_settings`, `save_settings` (machine-local UI & path preferences in `%APPDATA%\WorkBills\settings.json`)
+  - `get_workspace_data`, `save_workspace_prefs` (loads/saves `workbills.db` business preferences, clients, and bills; auto-migrates legacy `bill-*.json` files)
+  - `export_workspace_backup`, `import_workspace_backup` (portable full-workspace JSON backup export & import)
+  - `get_history`, `save_bill`, `delete_bill` (ACID SQLite bill operations)
   - `read_logo_data_uri` (reads PNG/JPG/SVG/WebP as base64 `data:` URI for preview & inline export embedding)
   - `write_text_file` (writes exported HTML safely)
   - `export_html_to_pdf` (invokes headless Microsoft Edge or Google Chrome with `CREATE_NO_WINDOW` to print vector PDFs cleanly without flashing a console window)
@@ -33,49 +35,58 @@ backendService (src/services/backend.ts)
 
 ### Zero-Install Local Launcher (`Launch WorkBills.vbs`)
 - `Launch WorkBills.vbs` invokes `scripts/launch-workbills.ps1` silently (no terminal window).
-- Starts the Vite dev server on `http://localhost:1425` with the custom `workbillsLocalBackendPlugin` (`vite.config.ts`) delegating filesystem operations to `local-backend/server.mjs`.
-- Native Windows folder/file/save dialogs in local-backend mode are driven by `local-backend/pick-dialog.ps1` using COM `IFileOpenDialog` and DPI-aware `TopMost` forms so dialogs always appear in the foreground.
+- Starts the Vite dev server on `http://localhost:1425` with the custom `workbillsLocalBackendPlugin` (`vite.config.ts`) delegating SQLite and filesystem operations to `local-backend/server.mjs` and `local-backend/db.mjs` (`node:sqlite`, sharing the exact same schema as `src-tauri/src/db.rs`).
+- Native Windows folder/file/save/JSON dialogs in local-backend mode are driven by `local-backend/pick-dialog.ps1` using COM `IFileOpenDialog` and DPI-aware `TopMost` forms so dialogs always appear in the foreground.
 - Opens Edge/Chrome in `--app=http://localhost:1425` mode with an isolated browser profile and stops the Vite process cleanly when the window exits.
 
 ---
 
-## 2. Storage & Data Continuity
+## 2. Storage, SQLite Workspace & Data Continuity
 
-WorkBills stores app data cleanly under `%APPDATA%\WorkBills` and preserves full backwards compatibility with legacy `Weekly Work Billing` (Electron v1.x & early v2.0) installs:
+WorkBills cleanly separates machine-local app preferences from portable workspace/business data:
 
-- **Settings file**: `%APPDATA%\WorkBills\settings.json` *(auto-migrated from `%APPDATA%\weekly-work-billing\settings.json` on first launch if present)*
-- **Default bills folder**: `%APPDATA%\WorkBills\bills\` *(auto-migrated from `%APPDATA%\weekly-work-billing\bills\` when empty)*
-- **Custom storage folder**: Configurable in **Settings → Storage Folder** (works seamlessly with synced folders like Proton Drive, OneDrive, or Dropbox).
-- **Bill file format**: One JSON file per bill (`bill-YYYY-MM-DD-<id>.json`).
+- **Machine-local app preferences**: `%APPDATA%\WorkBills\settings.json` *(stores only `storagePath`, `logoPath`, `theme`, `density`, `uiScale`, `autoCheckUpdates`; auto-migrated from legacy `%APPDATA%\weekly-work-billing\settings.json` on first launch if present)*
+- **Portable SQLite workspace database**: `<Storage Folder>\workbills.db` *(default: `%APPDATA%\WorkBills\bills\workbills.db`; configurable to any synced folder such as Proton Drive, OneDrive, or Dropbox)*
+- **Cloud-sync safety**: Configured with `PRAGMA journal_mode = DELETE`, `synchronous = FULL`, `foreign_keys = ON`, and `busy_timeout = 5000` — ensuring a single self-contained `.db` file at rest with zero lingering `-wal` / `-shm` sidecar files.
+- **Zero-risk automatic migration**: On first load of a folder containing legacy `bill-*.json` files, WorkBills imports all bills and legacy business settings inside an ACID SQLite transaction, then safely archives the original JSON files into `<Storage Folder>\legacy-json-backup\`.
+- **Portable JSON backups**: **Settings → Storage Folder & SQLite Database** includes one-click **Export JSON Backup** (`workbills-backup-YYYY-MM-DD.json`) and **Import JSON** (supports full backup bundles, arrays of bills, or single legacy `bill-*.json` files).
 
-### Settings Schema (`settings.json`)
+### SQLite Tables (`workbills.db`)
+- **`workspace_meta`**: Key-value JSON store for `schema_version`, `currency_symbol`, `default_client_id`, `billing_schedule`, `sender_profile`, `invoice_numbering` (including high-water `sequenceCounters`), `invoice_defaults`, `export_options`, and `task_templates`.
+- **`clients`**: Relational client directory (`id`, `name`, `code`, `contact_name`, `email`, `phone`, `address`, `tax_id`, `default_currency_symbol`, `default_billing_cycle`, `default_payment_terms_days`, `notes`, `sort_order`).
+- **`bills`**: Indexed bill ledger (`id`, `invoice_number`, `date`, `due_date`, `billing_cycle`, `period_start`, `period_end`, `title`, `title_customized`, `status`, `paid_at`, `po_number`, `client_id`, `client_snapshot_json`, `currency_symbol`, `discount_type`, `discount_value`, `tax_label`, `tax_rate`, `payment_instructions`, `notes`, `tasks_json`).
+
+### App Preferences Schema (`settings.json`)
 ```json
 {
-  "currencySymbol": "$",
   "storagePath": "C:\\Users\\...\\WeeklyBilling",
   "logoPath": "C:\\Users\\...\\logo.png",
   "theme": "dark",
   "density": "comfortable",
   "uiScale": 105,
-  "autoCheckUpdates": true,
-  "exportOptions": {
-    "showTaskLinks": true,
-    "showCostBreakdown": true,
-    "themeStyle": "modern"
-  },
-  "taskTemplates": [
-    { "name": "Weekly Report", "description": "<p>...</p>" }
-  ]
+  "autoCheckUpdates": true
 }
 ```
 
-### Bill Schema (`bill-*.json`)
+### Bill Object Shape (JSON Backup / Runtime)
 ```json
 {
   "id": "1733500000000",
-  "invoiceNumber": "INV-2026-0041",
-  "date": "2026-12-13",
-  "title": "Work Bill - December 13, 2026",
+  "invoiceNumber": "INV-2026-0048",
+  "date": "2026-12-13T12:00:00.000Z",
+  "dueDate": "2026-12-20",
+  "billingCycle": "weekly",
+  "periodStart": "2026-12-06",
+  "periodEnd": "2026-12-12",
+  "title": "Invoice INV-2026-0048 - Acme Corp",
+  "status": "draft",
+  "poNumber": "PO-884",
+  "clientId": "cli-1",
+  "client": { "name": "Acme Corp", "code": "ACME", "email": "billing@acme.com" },
+  "discountType": "percent",
+  "discountValue": 0,
+  "taxLabel": "Tax",
+  "taxRate": 0,
   "tasks": [
     {
       "id": "task-1",
@@ -83,7 +94,7 @@ WorkBills stores app data cleanly under `%APPDATA%\WorkBills` and preserves full
       "description": "<p>Rich HTML notes</p>",
       "clickupLink": "https://app.clickup.com/t/...",
       "assets": [{ "id": "a1", "name": "Figma", "url": "https://..." }],
-      "costs": [{ "id": "c1", "label": "Design", "unitCost": 75, "quantity": 2 }]
+      "costs": [{ "id": "c1", "label": "Design", "unitCost": 75, "quantity": 2, "unit": "hrs" }]
     }
   ]
 }
@@ -93,14 +104,16 @@ WorkBills stores app data cleanly under `%APPDATA%\WorkBills` and preserves full
 
 ## 3. Export Pipeline (HTML & PDF)
 
-Implemented in `src/utils/exportHtml.ts`:
+Implemented in `src/utils/exportHtml.ts` and `src/components/InvoicePreviewModal.tsx`:
 - **3 Invoice Styles**:
   - `modern` — Clean contemporary cards & subtle accents
   - `minimalist` — Editorial high-contrast typography
   - `corporate` — Classic structured serif layout
+- **Standard Header & 15 Granular Visibility Toggles**: Multi-line metadata table (`Invoice #`, `Invoice Date`, `Due Date`, `Service Period`, `Billing Cycle`, `PO / Ref #`), side-by-side `From` and `Bill To` blocks, structured `Subtotal / Discount / Tax / Amount Due` summary, Payment Instructions & Footer Notes, `@page` print guards, and live in-app preview.
+- **Smart Export Filenames**: Automatically names exported files from the invoice number and client (e.g., `INV-2026-0048_Acme-Corp.pdf`).
 - **Logo Embedding**: Custom logos are converted into inline base64 `data:` URIs so exported HTML files remain 100% self-contained.
 - **PDF Rendering**:
-  1. Primary path (Tauri / Local Backend): Generates the styled HTML and converts it via headless Edge/Chrome (`--print-to-pdf --print-to-pdf-no-header`) for crisp, selectable text and exact CSS layout.
+  1. Primary path (Tauri / Local Backend): Generates the styled HTML and converts it via headless Edge/Chrome (`--print-to-pdf --no-pdf-header-footer`) for crisp, selectable text and exact CSS layout.
   2. Automatic fallback: Pure JavaScript `jsPDF` + `jspdf-autotable` export when headless Chromium is unavailable.
 
 ---

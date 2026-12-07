@@ -4,6 +4,37 @@ import path from "node:path";
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
+import {
+  dbFilePath,
+  deleteBillById,
+  ensureMigrated,
+  exportBackupJson,
+  importBackupJson,
+  loadWorkspaceBundle,
+  openDb,
+  readAllBills,
+  upsertBillConn,
+  writeWorkspacePrefsConn,
+} from "./db.mjs";
+
+const APP_PREF_KEYS = [
+  "storagePath",
+  "logoPath",
+  "theme",
+  "density",
+  "uiScale",
+  "autoCheckUpdates",
+];
+
+function readRawSettingsJson() {
+  const settingsPath = path.join(getAppDataDir(), "settings.json");
+  if (!fs.existsSync(settingsPath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(settingsPath, "utf8"));
+  } catch {
+    return null;
+  }
+}
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -167,93 +198,99 @@ export async function executeCommand(cmd, args = {}) {
       return getDefaultBillsDir();
 
     case "get_settings": {
-      const settingsPath = path.join(getAppDataDir(), "settings.json");
-      if (!fs.existsSync(settingsPath)) return null;
-      return JSON.parse(fs.readFileSync(settingsPath, "utf8"));
+      return readRawSettingsJson();
     }
 
     case "save_settings": {
       const settingsPath = path.join(getAppDataDir(), "settings.json");
-      fs.writeFileSync(
-        settingsPath,
-        JSON.stringify(args.settings || {}, null, 2),
-        "utf8"
-      );
+      const raw = args.settings || {};
+      const appPrefs = {};
+      for (const key of APP_PREF_KEYS) {
+        if (Object.prototype.hasOwnProperty.call(raw, key) && raw[key] !== undefined) {
+          appPrefs[key] = raw[key];
+        }
+      }
+      fs.writeFileSync(settingsPath, JSON.stringify(appPrefs, null, 2), "utf8");
       return true;
+    }
+
+    case "get_workspace_data": {
+      const dir = resolveStorageDir(args.storagePath);
+      const legacySettings = readRawSettingsJson();
+      return loadWorkspaceBundle(dir, legacySettings);
+    }
+
+    case "save_workspace_prefs": {
+      const dir = resolveStorageDir(args.storagePath);
+      const db = openDb(dir);
+      try {
+        writeWorkspacePrefsConn(db, args.workspace || {});
+      } finally {
+        db.close();
+      }
+      return true;
+    }
+
+    case "export_workspace_backup": {
+      const dir = resolveStorageDir(args.storagePath);
+      const savePath = await runWindowsDialog({
+        mode: "save-json",
+        defaultFileName:
+          args.defaultFileName ||
+          `workbills-backup-${new Date().toISOString().split("T")[0]}.json`,
+        title: "Export WorkBills JSON Backup",
+      });
+      if (!savePath) return { canceled: true };
+      const db = openDb(dir);
+      try {
+        ensureMigrated(db, dir, readRawSettingsJson());
+      } finally {
+        db.close();
+      }
+      const jsonContent = exportBackupJson(dir);
+      fs.writeFileSync(savePath, jsonContent, "utf8");
+      return { canceled: false, path: savePath };
+    }
+
+    case "import_workspace_backup": {
+      const dir = resolveStorageDir(args.storagePath);
+      const openPath = await runWindowsDialog({
+        mode: "open-json",
+        title: "Import WorkBills JSON Backup",
+      });
+      if (!openPath) return { canceled: true };
+      const rawJson = fs.readFileSync(openPath, "utf8");
+      const res = importBackupJson(dir, rawJson);
+      return { canceled: false, path: openPath, ...res };
     }
 
     case "get_history": {
       const dir = resolveStorageDir(args.storagePath);
-      if (!fs.existsSync(dir)) return [];
-      const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
-      const billsMap = new Map();
-      for (const file of files) {
-        try {
-          const content = JSON.parse(
-            fs.readFileSync(path.join(dir, file), "utf8")
-          );
-          if (content && content.id) {
-            billsMap.set(content.id, content);
-          }
-        } catch {
-          // ignore malformed json
-        }
+      const db = openDb(dir);
+      try {
+        ensureMigrated(db, dir, readRawSettingsJson());
+        return readAllBills(db);
+      } finally {
+        db.close();
       }
-      return Array.from(billsMap.values()).sort(
-        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-      );
     }
 
     case "save_bill": {
       const dir = resolveStorageDir(args.storagePath);
       const bill = args.bill;
       if (!bill || !bill.id) throw new Error("Bill missing id");
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
+      const db = openDb(dir);
+      try {
+        upsertBillConn(db, bill, false);
+      } finally {
+        db.close();
       }
-
-      const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
-      for (const file of files) {
-        const filePath = path.join(dir, file);
-        try {
-          const content = JSON.parse(fs.readFileSync(filePath, "utf8"));
-          if (content.id === bill.id) {
-            fs.unlinkSync(filePath);
-          }
-        } catch {
-          // ignore
-        }
-      }
-
-      const dateStr = new Date(bill.date).toISOString().split("T")[0];
-      const safeTitle = String(bill.title || "untitled")
-        .replace(/[^a-z0-9]/gi, "_")
-        .toLowerCase();
-      const fileName = `bill-${dateStr}-${safeTitle}.json`;
-      const filePath = path.join(dir, fileName);
-      fs.writeFileSync(filePath, JSON.stringify(bill, null, 2), "utf8");
-      return filePath;
+      return dbFilePath(dir);
     }
 
     case "delete_bill": {
       const dir = resolveStorageDir(args.storagePath);
-      const billId = args.billId;
-      if (!fs.existsSync(dir)) return false;
-      const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
-      let deleted = false;
-      for (const file of files) {
-        const filePath = path.join(dir, file);
-        try {
-          const content = JSON.parse(fs.readFileSync(filePath, "utf8"));
-          if (content.id === billId) {
-            fs.unlinkSync(filePath);
-            deleted = true;
-          }
-        } catch {
-          // ignore
-        }
-      }
-      return deleted;
+      return deleteBillById(dir, args.billId);
     }
 
     case "read_logo_data_uri": {

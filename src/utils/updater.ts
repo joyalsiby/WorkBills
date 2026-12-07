@@ -72,7 +72,7 @@ export function classifyAsset(name: string): ReleaseAssetKind {
 export function getAssetDisplayLabel(asset: ReleaseAsset): string {
   switch (asset.kind) {
     case "installer":
-      return "Windows Installer (.exe · Recommended)";
+      return "Windows Installer (.exe, Recommended)";
     case "msi":
       return "Windows MSI Package (.msi)";
     case "portable":

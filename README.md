@@ -6,8 +6,8 @@
 
 <br /><br />
 
-**An offline-first Windows desktop app for logging deliverables, calculating itemized rates, and exporting client-ready invoices.**<br />
-No accounts · No subscriptions · Plain JSON storage · ~4.6 MB native runtime
+**An offline-first Windows desktop app for logging deliverables, managing clients, calculating itemized rates, and exporting client-ready invoices.**<br />
+No accounts · No subscriptions · Single-file SQLite (`workbills.db`) + JSON backups · ~5 MB native runtime
 
 <br />
 
@@ -90,28 +90,28 @@ Spreadsheets get messy and invoicing SaaS tools lock your records behind monthly
 <tr>
 <td width="50%" valign="top">
 
-#### 🎨 Orven Design System
-Obsidian Dark, Alabaster Light, and System themes with borderless tonal surfaces, Comfortable / Compact density (`Ctrl+Shift+D`), smooth UI Zoom (`75%–150%`), and native right-click menus.
+#### 🎨 Responsive Orven Design System
+Obsidian Dark, Alabaster Light, and System themes with borderless tonal surfaces, slide-over drawer & split-screen responsiveness, Comfortable / Compact density (`Ctrl+Shift+D`), smooth UI Zoom (`75%–150%`), and native right-click menus.
 
 </td>
 <td width="50%" valign="top">
 
-#### 📊 Revenue & Mix Analytics
-4-card KPI strip, a horizontally scrollable **Earnings Trajectory** bar chart with a sticky Y-axis covering every bill, and a case-insensitive **Deliverables Mix** donut chart.
+#### 📊 Revenue, Status & Mix Analytics
+4-card KPI strip with Paid/Pending/Overdue tracking, a horizontally scrollable **Earnings Trajectory** bar chart with a sticky Y-axis covering every bill, and a case-insensitive **Deliverables Mix** donut chart.
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 
-#### 🧾 Smart Bill & Task Editor
-Drag-to-reorder tasks, rich-text descriptions, inline cost math (`50 * 1.5`, `120 / 2`) with live formula previews, ClickUp & asset links, and reusable task templates.
+#### 🧾 Clients, Billing Cycles & Smart Editor
+Full **Client Directory** with `Bill To` snapshots, **Weekly / Monthly / Daily / Custom** schedules (Rolling Same-Day & Next-Day Sun–Sat), token-based invoice numbering & linked titles, Due Dates, Tax/Discount, inline cost math (`50 * 1.5`), and unit labels.
 
 </td>
 <td width="50%" valign="top">
 
-#### 📄 Client-Ready HTML & PDF
-Export invoices in **Modern**, **Minimalist**, or **Corporate** styles with inline base64 logo embedding and crisp vector PDF output.
+#### 📄 Live Preview & Client-Ready HTML/PDF
+Preview invoices live in-app, toggle any of 15 report fields (`From`, `Bill To`, `Invoice #`, `Due Date`, `Service Period`, `PO #`, `Payment Details`, etc.), and export **Modern**, **Minimalist**, or **Corporate** HTML/PDF with smart filenames.
 
 </td>
 </tr>
@@ -119,13 +119,13 @@ Export invoices in **Modern**, **Minimalist**, or **Corporate** styles with inli
 <td width="50%" valign="top">
 
 #### ⌨️ Keyboard-First Workflow
-Glassmorphic Command Palette (`Ctrl+K`), instant zoom & density shortcuts, undoable bill deletion, and unsaved-changes protection.
+Glassmorphic Command Palette (`Ctrl+K`), instant zoom & density shortcuts, undoable bill deletion, duplicate invoice # guards, and unsaved-changes protection.
 
 </td>
 <td width="50%" valign="top">
 
-#### ⚡ Lightweight Native Runtime
-Built on **Tauri v2 (Rust + WebView2)** (~4.6 MB installer vs ~100+ MB Electron) with single-instance focus switching and plain JSON files ready for Proton Drive or OneDrive.
+#### ⚡ Lightweight Native Runtime & SQLite
+Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbills.db`** SQLite file (`DELETE` journal mode — ready for Proton Drive or OneDrive), automatic legacy JSON migration, and 1-click portable JSON backups.
 
 </td>
 </tr>
@@ -140,8 +140,8 @@ Built on **Tauri v2 (Rust + WebView2)** (~4.6 MB installer vs ~100+ MB Electron)
 | | Spreadsheets / Invoicing SaaS | <img src="public/logo.png" width="16" height="16" align="top" /> **WorkBills** |
 | :--- | :---: | :---: |
 | Accounts & subscriptions | ❌ Monthly plans or cloud lock-in | ✅ **100% offline, local & free** |
-| Data ownership | ❌ Proprietary databases or brittle sheets | ✅ **Plain JSON files in any synced folder** |
-| Invoice styling | ❌ Manual formatting every week | ✅ **3 built-in styles + custom logo embedding** |
+| Data ownership | ❌ Proprietary databases or brittle sheets | ✅ **Single-file SQLite (`workbills.db`) + 1-click JSON backup** |
+| Invoice styling | ❌ Manual formatting every week | ✅ **3 styles, Live Preview, 15 field toggles & custom logo** |
 | Task notes & rate math | ❌ Scattered across docs & spreadsheets | ✅ **Rich notes, inline math & ClickUp links together** |
 | Revenue analytics | ❌ Hand-built formulas & pivot tables | ✅ **Live KPIs, full earnings chart & deliverables mix** |
 | App footprint | ❌ Heavy browser tabs or ~100+ MB Electron | ✅ **~4.6 MB native Tauri v2 desktop app** |
@@ -152,9 +152,9 @@ Built on **Tauri v2 (Rust + WebView2)** (~4.6 MB installer vs ~100+ MB Electron)
 
 | Method | How |
 | :--- | :--- |
-| ⬇️ **Windows Installer *(Recommended)*** | Download `WorkBills_2.1.100_x64-setup.exe` from the [latest release](https://github.com/joyalsiby/WorkBills/releases/latest) (bundles the WebView2 Evergreen Bootstrapper). |
-| 🏢 **MSI Package** | Download `WorkBills_2.1.100_x64_en-US.msi` for machine-wide or managed Windows installs. |
-| 🎒 **Standalone Portable** | Download `WorkBills_2.1.100_x64-portable.exe` and run it directly — zero installation required. |
+| ⬇️ **Windows Installer *(Recommended)*** | Download `WorkBills_2.2.100_x64-setup.exe` from the [latest release](https://github.com/joyalsiby/WorkBills/releases/latest) (bundles the WebView2 Evergreen Bootstrapper). |
+| 🏢 **MSI Package** | Download `WorkBills_2.2.100_x64_en-US.msi` for machine-wide or managed Windows installs. |
+| 🎒 **Standalone Portable** | Download `WorkBills_2.2.100_x64-portable.exe` and run it directly — zero installation required. |
 | ⚡ **Zero-Install Local Window** | Clone the repo, run `npm install` once, and double-click [`Launch WorkBills.vbs`](Launch%20WorkBills.vbs) for a chromeless desktop window. |
 
 > [!NOTE]
