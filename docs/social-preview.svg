@@ -1,39 +1,71 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" fill="none">
   <defs>
-    <!-- Borderless Orven Obsidian Ambient Glow -->
-    <radialGradient id="spAmbientEmerald" cx="640" cy="255" r="540" gradientUnits="userSpaceOnUse">
+    <!-- Orven Obsidian Ambient Atmosphere (Calm, restrained tonal depth) -->
+    <radialGradient id="spBrandGlow" cx="128" cy="148" r="280" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#10B981" stop-opacity="0.14" />
-      <stop offset="46%" stop-color="#0EA5E9" stop-opacity="0.055" />
+      <stop offset="50%" stop-color="#0EA5E9" stop-opacity="0.04" />
       <stop offset="100%" stop-color="#050608" stop-opacity="0" />
     </radialGradient>
 
-    <radialGradient id="spIconHalo" cx="383" cy="241" r="145" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#18E29E" stop-opacity="0.22" />
-      <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.06" />
+    <radialGradient id="spWindowGlow" cx="980" cy="240" r="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.09" />
+      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.03" />
       <stop offset="100%" stop-color="#050608" stop-opacity="0" />
     </radialGradient>
 
-    <!-- Subtle Dot Grid (fades cleanly to zero before edges) -->
-    <pattern id="spDots" width="32" height="32" patternUnits="userSpaceOnUse">
-      <circle cx="16" cy="16" r="1" fill="#FFFFFF" fill-opacity="0.07" />
-    </pattern>
-
-    <radialGradient id="spGridMaskGrad" cx="640" cy="300" r="520" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1" />
-      <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0.35" />
-      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
-    </radialGradient>
-
-    <mask id="spGridMask">
-      <rect width="1280" height="640" fill="url(#spGridMaskGrad)" />
-    </mask>
-
-    <!-- Wordmark Gradient -->
-    <linearGradient id="spWordmarkGrad" x1="720" y1="220" x2="970" y2="275" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#34D399" />
-      <stop offset="55%" stop-color="#2DD4BF" />
+    <!-- Exact App Brand Gradient (dark:from-emerald-300 dark:to-cyan-300) -->
+    <linearGradient id="spWordmarkGrad" x1="286" y1="100" x2="386" y2="144" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7" />
+      <stop offset="50%" stop-color="#2DD4BF" />
       <stop offset="100%" stop-color="#38BDF8" />
     </linearGradient>
+
+    <!-- Exact Orven Surface Card Gradients (src/index.css) -->
+    <linearGradient id="orvenCardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#12151C" />
+      <stop offset="100%" stop-color="#0E1017" />
+    </linearGradient>
+
+    <linearGradient id="orvenGlowCardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#131720" />
+      <stop offset="100%" stop-color="#0F1219" />
+    </linearGradient>
+
+    <!-- Exact Satin Pearl Primary Action Button (.orven-btn-pearl) -->
+    <linearGradient id="orvenPearlBtn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="100%" stop-color="#E2E8F0" />
+    </linearGradient>
+
+    <!-- Exact Orven Trajectory Bar Gradients (src/components/ui/OrvenUI.tsx) -->
+    <linearGradient id="orvenBarPeak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+
+    <linearGradient id="orvenBarMuted" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.48" />
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.22" />
+    </linearGradient>
+
+    <!-- Subtle Bottom Window Fade -->
+    <linearGradient id="windowBottomFade" x1="0" y1="584" x2="0" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#050608" stop-opacity="0" />
+      <stop offset="100%" stop-color="#050608" stop-opacity="0.72" />
+    </linearGradient>
+
+    <!-- Desktop Window Elevation Shadow -->
+    <filter id="appWindowShadow" x="530" y="16" width="790" height="660" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#000000" flood-opacity="0.78" />
+    </filter>
+
+    <filter id="orvenCardShadow" x="-10%" y="-10%" width="120%" height="130%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="7" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+
+    <clipPath id="appWindowClip">
+      <rect x="572" y="42" width="734" height="624" rx="18" />
+    </clipPath>
 
     <!-- WorkBills 5-Layer Fluent Icon Gradients & Filters (verbatim from public/logo.svg) -->
     <linearGradient id="wbBackCardBg" x1="92" y1="24" x2="412" y2="164" gradientUnits="userSpaceOnUse">
@@ -143,107 +175,518 @@
     <clipPath id="wbGlassClip">
       <rect x="274" y="266" width="206" height="208" rx="58" />
     </clipPath>
+
+    <!-- Reusable WorkBills Logo Symbol (512x512) -->
+    <g id="wbLogoMark">
+      <g filter="url(#wbBackShadow)">
+        <rect x="92" y="22" width="318" height="132" rx="34" fill="url(#wbBackCardBg)" />
+        <rect x="93.75" y="23.75" width="314.5" height="128.5" rx="32.25" stroke="url(#wbBackCardRim)" stroke-width="3.5" />
+      </g>
+      <g filter="url(#wbDocShadow)">
+        <rect x="42" y="74" width="352" height="408" rx="58" fill="url(#wbDocBg)" />
+        <rect x="42" y="74" width="352" height="408" rx="58" fill="url(#wbDocSheen)" />
+        <rect x="43.75" y="75.75" width="348.5" height="404.5" rx="56.25" stroke="url(#wbDocRim)" stroke-width="3.5" />
+      </g>
+      <g filter="url(#wbBarShadow)">
+        <rect x="98" y="146" width="164" height="28" rx="14" fill="url(#wbBarFill)" />
+        <rect x="99" y="147" width="162" height="26" rx="13" stroke="url(#wbBarRim)" stroke-width="2" />
+        <circle cx="318" cy="160" r="14" fill="url(#wbBarFill)" />
+        <circle cx="318" cy="160" r="13" stroke="url(#wbBarRim)" stroke-width="2" />
+        <rect x="98" y="218" width="234" height="24" rx="12" fill="url(#wbBarFill)" />
+        <rect x="99" y="219" width="232" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+        <rect x="98" y="274" width="194" height="24" rx="12" fill="url(#wbBarFill)" />
+        <rect x="99" y="275" width="192" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+        <rect x="98" y="330" width="142" height="24" rx="12" fill="url(#wbBarFill)" />
+        <rect x="99" y="331" width="140" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+        <rect x="98" y="394" width="122" height="24" rx="12" fill="url(#wbBarFill)" />
+        <rect x="99" y="395" width="120" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+      </g>
+      <g filter="url(#wbGlassShadow)">
+        <rect x="274" y="266" width="206" height="208" rx="58" fill="url(#wbGlassFill)" />
+        <g clip-path="url(#wbGlassClip)">
+          <rect x="432" y="266" width="48" height="208" fill="url(#wbGlassRightFrost)" />
+          <rect x="274" y="266" width="206" height="102" fill="url(#wbGlassTopFrost)" />
+        </g>
+        <rect x="275.75" y="267.75" width="202.5" height="204.5" rx="56.25" stroke="url(#wbGlassRim)" stroke-width="3.5" />
+      </g>
+      <circle cx="377" cy="370" r="82" fill="url(#wbOrbGlow)" />
+      <circle cx="377" cy="370" r="56" fill="url(#wbOrbCore)" />
+      <circle cx="377" cy="370" r="54.25" stroke="url(#wbOrbRim)" stroke-width="3.5" />
+      <g filter="url(#wbCheckShadow)">
+        <path d="M350 371.5 L368.5 390 L405 351" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+    </g>
   </defs>
 
-  <!-- 1. Borderless Orven Obsidian Canvas -->
+  <!-- 1. Orven Obsidian Base Canvas (#050608) -->
   <rect width="1280" height="640" fill="#050608" />
-  <rect width="1280" height="640" fill="url(#spAmbientEmerald)" />
-  <rect width="1280" height="640" fill="url(#spDots)" mask="url(#spGridMask)" />
-  <circle cx="383" cy="241" r="145" fill="url(#spIconHalo)" />
+  <rect width="1280" height="640" fill="url(#spBrandGlow)" />
+  <rect width="1280" height="640" fill="url(#spWindowGlow)" />
 
-  <!-- 2. Centered Brand Lockup: Official WorkBills Icon + Wordmark -->
-  <g transform="translate(306, 168) scale(0.285)">
-    <g filter="url(#wbBackShadow)">
-      <rect x="92" y="22" width="318" height="132" rx="34" fill="url(#wbBackCardBg)" />
-      <rect x="93.75" y="23.75" width="314.5" height="128.5" rx="32.25" stroke="url(#wbBackCardRim)" stroke-width="3.5" />
-    </g>
-    <g filter="url(#wbDocShadow)">
-      <rect x="42" y="74" width="352" height="408" rx="58" fill="url(#wbDocBg)" />
-      <rect x="42" y="74" width="352" height="408" rx="58" fill="url(#wbDocSheen)" />
-      <rect x="43.75" y="75.75" width="348.5" height="404.5" rx="56.25" stroke="url(#wbDocRim)" stroke-width="3.5" />
-    </g>
-    <g filter="url(#wbBarShadow)">
-      <rect x="98" y="146" width="164" height="28" rx="14" fill="url(#wbBarFill)" />
-      <rect x="99" y="147" width="162" height="26" rx="13" stroke="url(#wbBarRim)" stroke-width="2" />
-      <circle cx="318" cy="160" r="14" fill="url(#wbBarFill)" />
-      <circle cx="318" cy="160" r="13" stroke="url(#wbBarRim)" stroke-width="2" />
-      <rect x="98" y="218" width="234" height="24" rx="12" fill="url(#wbBarFill)" />
-      <rect x="99" y="219" width="232" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
-      <rect x="98" y="274" width="194" height="24" rx="12" fill="url(#wbBarFill)" />
-      <rect x="99" y="275" width="192" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
-      <rect x="98" y="330" width="142" height="24" rx="12" fill="url(#wbBarFill)" />
-      <rect x="99" y="331" width="140" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
-      <rect x="98" y="394" width="122" height="24" rx="12" fill="url(#wbBarFill)" />
-      <rect x="99" y="395" width="120" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
-    </g>
-    <g filter="url(#wbGlassShadow)">
-      <rect x="274" y="266" width="206" height="208" rx="58" fill="url(#wbGlassFill)" />
-      <g clip-path="url(#wbGlassClip)">
-        <rect x="432" y="266" width="48" height="208" fill="url(#wbGlassRightFrost)" />
-        <rect x="274" y="266" width="206" height="102" fill="url(#wbGlassTopFrost)" />
-      </g>
-      <rect x="275.75" y="267.75" width="202.5" height="204.5" rx="56.25" stroke="url(#wbGlassRim)" stroke-width="3.5" />
-    </g>
-    <circle cx="377" cy="370" r="82" fill="url(#wbOrbGlow)" />
-    <circle cx="377" cy="370" r="56" fill="url(#wbOrbCore)" />
-    <circle cx="377" cy="370" r="54.25" stroke="url(#wbOrbRim)" stroke-width="3.5" />
-    <g filter="url(#wbCheckShadow)">
-      <path d="M350 371.5 L368.5 390 L405 351" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" />
-    </g>
+  <!-- ====================================================================== -->
+  <!-- 2. LEFT COLUMN — Official WorkBills Brand Identity & Value Proposition -->
+  <!-- ====================================================================== -->
+
+  <!-- Brand Lockup (Matches App.tsx sidebar brand header) -->
+  <g transform="translate(64, 86) scale(0.168)">
+    <use href="#wbLogoMark" />
   </g>
 
   <text
-    x="484"
-    y="278"
-    font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
-    font-size="108"
+    x="166"
+    y="132"
+    font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif"
+    font-size="50"
     font-weight="700"
-    letter-spacing="-3"
+    letter-spacing="-1.6"
   >
-    <tspan fill="#F8FAFC">Work</tspan><tspan fill="url(#spWordmarkGrad)">Bills</tspan>
+    <tspan fill="#FFFFFF">Work</tspan><tspan fill="url(#spWordmarkGrad)">Bills</tspan>
   </text>
 
-  <!-- 3. Clean Tagline & Minimal Metadata (zero borders, zero clutter) -->
   <text
-    x="640"
-    y="386"
-    text-anchor="middle"
-    font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
-    font-size="31"
+    x="168"
+    y="158"
+    font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
+    font-size="16"
     font-weight="500"
-    letter-spacing="-0.4"
-    fill="#E2E8F0"
+    fill="#94A3B8"
   >
-    Work billing &amp; invoicing. Zero clutter.
+    Work Billing &amp; Invoicing
   </text>
 
+  <!-- Main Headline (Exact WorkBills tagline, crisp high contrast) -->
   <text
-    x="640"
-    y="436"
-    text-anchor="middle"
-    font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
-    font-size="20"
-    font-weight="400"
-    fill="#8B95A5"
+    x="68"
+    y="252"
+    font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif"
+    font-size="40"
+    font-weight="700"
+    letter-spacing="-1.1"
+    fill="#F8FAFC"
   >
-    Offline-first Windows desktop app<tspan fill="#10B981">&#160;&#160;&#160;·&#160;&#160;&#160;</tspan>Instant HTML &amp; PDF<tspan fill="#10B981">&#160;&#160;&#160;·&#160;&#160;&#160;</tspan>Tauri v2
+    Work billing &amp; invoicing.
+  </text>
+  <text
+    x="68"
+    y="302"
+    font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif"
+    font-size="40"
+    font-weight="700"
+    letter-spacing="-1.1"
+    fill="#94A3B8"
+  >
+    Zero clutter.
   </text>
 
-  <!-- 4. Minimal Official GitHub Mark + Repo Slug -->
-  <g transform="translate(508, 514)">
-    <g transform="scale(0.245)">
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z" fill="#CBD5E1" />
-    </g>
-    <text
-      x="38"
-      y="19"
-      font-family="Consolas, Cascadia Code, ui-monospace, monospace"
-      font-size="20"
-      font-weight="500"
-      letter-spacing="0.2"
-      fill="#CBD5E1"
-    >
-      joyalsiby/WorkBills
-    </text>
+  <!-- Concise Product Description -->
+  <text
+    x="68"
+    y="352"
+    font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
+    font-size="17"
+    font-weight="400"
+    fill="#A1A1AA"
+  >
+    Log deliverables with inline rate math, track earnings,
+  </text>
+  <text
+    x="68"
+    y="378"
+    font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
+    font-size="17"
+    font-weight="400"
+    fill="#A1A1AA"
+  >
+    and export client-ready HTML &amp; PDF invoices locally.
+  </text>
+
+  <!-- Orven Borderless Tonal Feature Pills (Balanced inner padding, flush 444px grid) -->
+  <!-- Pill 1: Offline-First (Emerald StatusPill) -->
+  <g transform="translate(68, 412)">
+    <rect width="140" height="34" rx="10" fill="url(#orvenCardBg)" />
+    <line x1="10" y1="0.75" x2="130" y2="0.75" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" />
+    <circle cx="24" cy="17" r="3.5" fill="#34D399" />
+    <text x="38" y="21.5" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#E4E4E7">Offline-First</text>
   </g>
+
+  <!-- Pill 2: Inline Math (Exact Orven FormulaBadge styling) -->
+  <g transform="translate(220, 412)">
+    <rect width="140" height="34" rx="10" fill="#10B981" fill-opacity="0.11" />
+    <line x1="10" y1="0.75" x2="130" y2="0.75" stroke="#34D399" stroke-opacity="0.16" stroke-width="1" />
+    <text x="22" y="21.5" font-family="Georgia, Times New Roman, serif" font-style="italic" font-size="14" font-weight="700" fill="#34D399">fx</text>
+    <text x="45" y="21.5" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#6EE7B7">Inline Math</text>
+  </g>
+
+  <!-- Pill 3: HTML & PDF (Orven Tonal Pill) -->
+  <g transform="translate(372, 412)">
+    <rect width="140" height="34" rx="10" fill="url(#orvenCardBg)" />
+    <line x1="10" y1="0.75" x2="130" y2="0.75" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" />
+    <path d="M21 10.5 H27 L30.5 14 V23.5 H21 Z" stroke="#38BDF8" stroke-width="1.4" stroke-linejoin="round" fill="none" />
+    <path d="M27 10.5 V14 H30.5" stroke="#38BDF8" stroke-width="1.4" stroke-linejoin="round" fill="none" />
+    <text x="40" y="21.5" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#E4E4E7">HTML &amp; PDF</text>
+  </g>
+
+  <!-- Bottom-Left Repo Anchor (Orven Surface Pill with Official GitHub Mark) -->
+  <g transform="translate(68, 508)">
+    <rect width="444" height="48" rx="13" fill="url(#orvenCardBg)" />
+    <line x1="13" y1="0.75" x2="431" y2="0.75" stroke="#FFFFFF" stroke-opacity="0.065" stroke-width="1" />
+    <!-- Official GitHub Octocat Mark -->
+    <g transform="translate(16, 13) scale(0.225)">
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z" fill="#E2E8F0" />
+    </g>
+    <text x="50" y="29.5" font-family="Cascadia Mono, Consolas, ui-monospace, monospace" font-size="16" font-weight="600" fill="#F1F3F7">joyalsiby/WorkBills</text>
+
+    <!-- Right-aligned Tauri v2 + Windows pill -->
+    <rect x="292" y="11" width="138" height="26" rx="7" fill="#FFFFFF" fill-opacity="0.055" />
+    <text x="361" y="28" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#A1A1AA">Windows · Tauri v2</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- 3. RIGHT COLUMN — Authentic WorkBills Orven Obsidian Desktop App UI    -->
+  <!-- ====================================================================== -->
+
+  <!-- Window Drop Shadow Backdrop -->
+  <g filter="url(#appWindowShadow)">
+    <rect x="572" y="42" width="734" height="624" rx="18" fill="#050608" />
+  </g>
+
+  <!-- Clipped Authentic App UI -->
+  <g clip-path="url(#appWindowClip)">
+    <!-- App Canvas -->
+    <rect x="572" y="42" width="734" height="624" fill="#050608" />
+
+    <!-- Collapsed Orven Sidebar Rail (#090A0E, exact from App.tsx) -->
+    <rect x="572" y="42" width="58" height="624" fill="#090A0E" />
+    <line x1="630" y1="42" x2="630" y2="666" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" />
+
+    <!-- Sidebar Brand Button -->
+    <rect x="583" y="54" width="36" height="36" rx="10" fill="#34D399" fill-opacity="0.08" />
+    <g transform="translate(589, 59) scale(0.049)">
+      <use href="#wbLogoMark" />
+    </g>
+    <line x1="582" y1="102" x2="620" y2="102" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" />
+
+    <!-- Sidebar Nav Icons -->
+    <!-- 1. Dashboard (Active) -->
+    <rect x="583" y="114" width="36" height="34" rx="9" fill="#FFFFFF" fill-opacity="0.08" />
+    <g stroke="#34D399" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <rect x="594" y="124" width="5.5" height="6.5" rx="1.2" />
+      <rect x="602.5" y="124" width="5.5" height="4" rx="1.2" />
+      <rect x="602.5" y="131" width="5.5" height="6.5" rx="1.2" />
+      <rect x="594" y="133.5" width="5.5" height="4" rx="1.2" />
+    </g>
+
+    <!-- 2. Active Bill (with emerald open dot) -->
+    <g stroke="#71717A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M595 166 H603 L607 170 V180 H595 Z" />
+      <path d="M603 166 V170 H607" />
+      <line x1="598" y1="173.5" x2="604" y2="173.5" />
+      <line x1="598" y1="176.5" x2="602" y2="176.5" />
+    </g>
+    <circle cx="613" cy="164" r="2.6" fill="#34D399" />
+
+    <!-- 3. Billing History -->
+    <g stroke="#71717A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <circle cx="601" cy="212" r="6.5" />
+      <path d="M601 208.5 V212 L603.5 213.8" />
+    </g>
+
+    <!-- 4. Settings -->
+    <g stroke="#71717A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <circle cx="601" cy="252" r="2.5" />
+      <circle cx="601" cy="252" r="6" stroke-dasharray="2.6 2.1" />
+    </g>
+
+    <!-- Bottom Collapsed Orven Spotlight Card + Satin Pearl '+' Button -->
+    <rect x="581" y="566" width="40" height="40" rx="12" fill="#FFFFFF" fill-opacity="0.038" />
+    <rect x="587" y="572" width="28" height="28" rx="8" fill="url(#orvenPearlBtn)" />
+    <path d="M601 581 V591 M596 586 H606" stroke="#090B0E" stroke-width="1.9" stroke-linecap="round" />
+
+    <!-- Top Workspace Header (#08090D, exact from App.tsx) -->
+    <rect x="630" y="42" width="676" height="52" fill="#08090D" />
+    <line x1="630" y1="94" x2="1306" y2="94" stroke="#FFFFFF" stroke-opacity="0.055" stroke-width="1" />
+
+    <!-- Header Left: Sidebar Toggle + Title + Date + Status Pill -->
+    <g stroke="#71717A" stroke-width="1.4" fill="none">
+      <rect x="646" y="61.5" width="13" height="13" rx="2.5" />
+      <line x1="650.5" y1="61.5" x2="650.5" y2="74.5" />
+    </g>
+    <text x="671" y="72.5" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF">Dashboard</text>
+    <text x="748" y="72.5" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#71717A">Dec 7, 2026</text>
+
+    <!-- Emerald Live Bills Pill -->
+    <rect x="818" y="57.5" width="56" height="21" rx="6" fill="#34D399" fill-opacity="0.11" />
+    <circle cx="828" cy="68" r="2.5" fill="#34D399" />
+    <text x="835" y="71.5" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#6EE7B7">8 bills</text>
+
+    <!-- Header Right: SegmentedTabs (7D|30D|90D|All) + Command + Satin Pearl CTA -->
+    <!-- SegmentedTabs -->
+    <g transform="translate(894, 54)">
+      <rect width="132" height="28" rx="9" fill="#090B0E" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" />
+      <text x="18" y="18" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#71717A">7D</text>
+      <!-- Active 30D Tab -->
+      <rect x="33" y="3" width="36" height="22" rx="6.5" fill="#1E222B" />
+      <line x1="38" y1="3.5" x2="64" y2="3.5" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="1" />
+      <text x="51" y="18" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#FFFFFF">30D</text>
+      <text x="84" y="18" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#71717A">90D</text>
+      <text x="114" y="18" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#71717A">All</text>
+    </g>
+
+    <!-- Command Palette Button (Exact match to App.tsx header) -->
+    <g transform="translate(1034, 54)">
+      <rect width="114" height="28" rx="8" fill="#FFFFFF" fill-opacity="0.05" />
+      <circle cx="14" cy="13.5" r="3.8" stroke="#71717A" stroke-width="1.35" fill="none" />
+      <line x1="16.8" y1="16.3" x2="19.3" y2="18.8" stroke="#71717A" stroke-width="1.35" stroke-linecap="round" />
+      <text x="25" y="17.5" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#A1A1AA">Command</text>
+      <rect x="78" y="6" width="30" height="16" rx="4" fill="#FFFFFF" fill-opacity="0.06" />
+      <text x="93" y="17" text-anchor="middle" font-family="Cascadia Mono, Consolas, monospace" font-size="8.5" fill="#71717A">^K</text>
+    </g>
+
+    <!-- Satin Pearl Primary CTA (+ New Bill) -->
+    <g transform="translate(1156, 54)">
+      <rect width="90" height="28" rx="8" fill="url(#orvenPearlBtn)" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="0.75" />
+      <path d="M14 10.5 V17.5 M10.5 14 H17.5" stroke="#090B0E" stroke-width="1.7" stroke-linecap="round" />
+      <text x="23" y="18" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#090B0E">New Bill</text>
+    </g>
+
+    <!-- ================================================================== -->
+    <!-- ROW 1: 3-CARD ORVEN KPI BENTO STRIP                                -->
+    <!-- ================================================================== -->
+
+    <!-- KPI Card 1: Monthly Revenue + Signature 20-Segment Emerald Meter -->
+    <g filter="url(#orvenCardShadow)">
+      <rect x="648" y="108" width="206" height="102" rx="15" fill="url(#orvenGlowCardBg)" />
+      <line x1="662" y1="108.75" x2="840" y2="108.75" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1" />
+    </g>
+    <text x="664" y="129" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="500" fill="#A1A1AA">Monthly Revenue</text>
+    <circle cx="836" cy="125" r="5" stroke="#52525B" stroke-width="1.1" fill="none" />
+    <text x="836" y="128" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="7.5" font-weight="700" fill="#52525B">i</text>
+
+    <text x="664" y="164" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.6" fill="#FFFFFF">$4,730.00</text>
+
+    <!-- Signature 20-Segment Emerald Meter -->
+    <g transform="translate(664, 184)">
+      <rect x="0" y="0" width="3.5" height="8" rx="1.2" fill="#34D399" />
+      <rect x="6" y="0" width="3.5" height="8" rx="1.2" fill="#34D399" />
+      <rect x="12" y="0" width="3.5" height="8" rx="1.2" fill="#34D399" />
+      <rect x="18" y="0" width="3.5" height="8" rx="1.2" fill="#34D399" />
+      <rect x="24" y="0" width="3.5" height="8" rx="1.2" fill="#34D399" />
+      <rect x="30" y="0" width="3.5" height="8" rx="1.2" fill="#34D399" />
+      <rect x="36" y="0" width="3.5" height="8" rx="1.2" fill="#34D399" />
+      <rect x="42" y="0" width="3.5" height="8" rx="1.2" fill="#34D399" />
+      <rect x="48" y="0" width="3.5" height="8" rx="1.2" fill="#34D399" />
+      <rect x="54" y="0" width="3.5" height="8" rx="1.2" fill="#34D399" />
+      <rect x="60" y="0" width="3.5" height="8" rx="1.2" fill="#34D399" />
+      <rect x="66" y="0" width="3.5" height="8" rx="1.2" fill="#FFFFFF" fill-opacity="0.075" />
+      <rect x="72" y="0" width="3.5" height="8" rx="1.2" fill="#FFFFFF" fill-opacity="0.075" />
+      <rect x="78" y="0" width="3.5" height="8" rx="1.2" fill="#FFFFFF" fill-opacity="0.075" />
+      <rect x="84" y="0" width="3.5" height="8" rx="1.2" fill="#FFFFFF" fill-opacity="0.075" />
+      <rect x="90" y="0" width="3.5" height="8" rx="1.2" fill="#FFFFFF" fill-opacity="0.075" />
+      <rect x="96" y="0" width="3.5" height="8" rx="1.2" fill="#FFFFFF" fill-opacity="0.075" />
+      <rect x="102" y="0" width="3.5" height="8" rx="1.2" fill="#FFFFFF" fill-opacity="0.075" />
+      <rect x="108" y="0" width="3.5" height="8" rx="1.2" fill="#FFFFFF" fill-opacity="0.075" />
+      <rect x="114" y="0" width="3.5" height="8" rx="1.2" fill="#FFFFFF" fill-opacity="0.075" />
+    </g>
+    <text x="838" y="191.5" text-anchor="end" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#34D399">4 bills</text>
+
+    <!-- KPI Card 2: Revenue · Last 30 Days -->
+    <g filter="url(#orvenCardShadow)">
+      <rect x="866" y="108" width="194" height="102" rx="15" fill="url(#orvenCardBg)" />
+      <line x1="880" y1="108.75" x2="1046" y2="108.75" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1" />
+    </g>
+    <text x="882" y="129" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="500" fill="#A1A1AA">Revenue · 30 Days</text>
+    <circle cx="1042" cy="125" r="5" stroke="#52525B" stroke-width="1.1" fill="none" />
+    <text x="1042" y="128" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="7.5" font-weight="700" fill="#52525B">i</text>
+    <text x="882" y="164" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.6" fill="#FFFFFF">$5,920.00</text>
+    <!-- Emerald Trend Up Arrow -->
+    <path d="M883 191 L890 184 M885 184 H890 V189" stroke="#34D399" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+    <text x="896" y="191.5" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#6EE7B7">5 bills</text>
+    <text x="936" y="191.5" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="11" fill="#71717A">last 30 days</text>
+
+    <!-- KPI Card 3: Average Per Bill -->
+    <g filter="url(#orvenCardShadow)">
+      <rect x="1072" y="108" width="174" height="102" rx="15" fill="url(#orvenCardBg)" />
+      <line x1="1086" y1="108.75" x2="1232" y2="108.75" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1" />
+    </g>
+    <text x="1088" y="129" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="500" fill="#A1A1AA">Average Per Bill</text>
+    <circle cx="1228" cy="125" r="5" stroke="#52525B" stroke-width="1.1" fill="none" />
+    <text x="1228" y="128" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="7.5" font-weight="700" fill="#52525B">i</text>
+    <text x="1088" y="164" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.6" fill="#FFFFFF">$1,184.00</text>
+    <circle cx="1091" cy="188" r="2.5" fill="#71717A" />
+    <text x="1099" y="191.5" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="500" fill="#D4D4D8">3.4 tasks/bill</text>
+
+    <!-- ================================================================== -->
+    <!-- ROW 2: ANALYTICS (EARNINGS TRAJECTORY + DELIVERABLES MIX DONUT)    -->
+    <!-- ================================================================== -->
+
+    <!-- Left Analytics Card: Earnings Trajectory Bar Chart -->
+    <g filter="url(#orvenCardShadow)">
+      <rect x="648" y="222" width="372" height="278" rx="15" fill="url(#orvenCardBg)" />
+      <line x1="662" y1="222.75" x2="1006" y2="222.75" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1" />
+    </g>
+
+    <!-- SectionHeader -->
+    <path d="M665 247 L670 242 L673.5 245.5 L679 240 M675.5 240 H679 V243.5" stroke="#34D399" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+    <text x="686" y="247" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#FFFFFF">Earnings Trajectory</text>
+    <text x="664" y="263" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10.5" fill="#71717A">All 5 bills within Last 30 Days</text>
+
+    <!-- Latest Bill Right Readout -->
+    <text x="1004" y="242" text-anchor="end" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="9" font-weight="600" letter-spacing="0.5" fill="#71717A">LATEST BILL</text>
+    <text x="1004" y="258" text-anchor="end" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">$1,340.00</text>
+
+    <!-- Inspection Bar (Exact OrvenTrajectoryChart highlight strip) -->
+    <rect x="664" y="275" width="340" height="28" rx="8" fill="#FFFFFF" fill-opacity="0.028" />
+    <circle cx="677" cy="289" r="3" fill="#34D399" />
+    <text x="687" y="293" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#E4E4E7">Work Bill — Nov 22</text>
+    <rect x="794" y="280.5" width="52" height="17" rx="4.5" fill="#10B981" fill-opacity="0.16" />
+    <text x="820" y="292" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="9.5" font-weight="600" fill="#6EE7B7">Peak bill</text>
+    <text x="992" y="293" text-anchor="end" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">$1,480.00</text>
+
+    <!-- Y-Axis Labels & Horizontal Gridlines (y: 328 to 464, plotH = 136) -->
+    <g font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="9.5" fill="#71717A" text-anchor="end">
+      <text x="694" y="331">$1.7k</text>
+      <text x="694" y="365">$1.2k</text>
+      <text x="694" y="399">$825</text>
+      <text x="694" y="433">$413</text>
+      <text x="694" y="467">$0</text>
+    </g>
+
+    <line x1="704" y1="328" x2="1002" y2="328" stroke="#FFFFFF" stroke-opacity="0.045" stroke-dasharray="3 3" />
+    <line x1="704" y1="362" x2="1002" y2="362" stroke="#FFFFFF" stroke-opacity="0.045" stroke-dasharray="3 3" />
+    <line x1="704" y1="396" x2="1002" y2="396" stroke="#FFFFFF" stroke-opacity="0.045" stroke-dasharray="3 3" />
+    <line x1="704" y1="430" x2="1002" y2="430" stroke="#FFFFFF" stroke-opacity="0.045" stroke-dasharray="3 3" />
+    <line x1="704" y1="464" x2="1002" y2="464" stroke="#FFFFFF" stroke-opacity="0.11" />
+
+    <!-- 5 Trajectory Bars (baseline y = 464) -->
+    <!-- Bar 1: Nov 8 ($1,150 -> h=92) -->
+    <rect x="723" y="372" width="24" height="92" rx="5" fill="url(#orvenBarMuted)" />
+    <text x="735" y="482" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10" fill="#71717A">Nov 8</text>
+
+    <!-- Bar 2: Nov 15 ($860 -> h=68) -->
+    <rect x="782" y="396" width="24" height="68" rx="5" fill="url(#orvenBarMuted)" />
+    <text x="794" y="482" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10" fill="#71717A">Nov 15</text>
+
+    <!-- Bar 3: Nov 22 (PEAK $1,480 -> h=118, bright emerald + floating pill) -->
+    <rect x="829" y="316" width="48" height="19" rx="5" fill="#181C24" stroke="#34D399" stroke-opacity="0.32" stroke-width="0.9" />
+    <text x="853" y="329" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="9.5" font-weight="700" fill="#FFFFFF">$1,480</text>
+    <rect x="841" y="346" width="24" height="118" rx="5" fill="url(#orvenBarPeak)" />
+    <text x="853" y="482" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">Nov 22</text>
+
+    <!-- Bar 4: Nov 29 ($1,050 -> h=84) -->
+    <rect x="900" y="380" width="24" height="84" rx="5" fill="url(#orvenBarMuted)" />
+    <text x="912" y="482" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10" fill="#71717A">Nov 29</text>
+
+    <!-- Bar 5: Dec 6 ($1,340 -> h=106) -->
+    <rect x="959" y="358" width="24" height="106" rx="5" fill="url(#orvenBarMuted)" />
+    <text x="971" y="482" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10" fill="#71717A">Dec 6</text>
+
+    <!-- Right Analytics Card: Deliverables Mix Donut Ring -->
+    <g filter="url(#orvenCardShadow)">
+      <rect x="1032" y="222" width="214" height="278" rx="15" fill="url(#orvenCardBg)" />
+      <line x1="1046" y1="222.75" x2="1232" y2="222.75" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1" />
+    </g>
+
+    <!-- SectionHeader -->
+    <g stroke="#34D399" stroke-width="1.5" fill="none">
+      <circle cx="1054" cy="243" r="6" />
+      <path d="M1054 237 V243 H1060" />
+    </g>
+    <text x="1067" y="247" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#FFFFFF">Deliverables Mix</text>
+    <text x="1048" y="263" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10.5" fill="#71717A">Revenue share by top tasks</text>
+
+    <!-- Exact 5-Segment OrvenDonutRing (r=42, C=263.89, rotated -90deg) -->
+    <g transform="translate(1139, 330)">
+      <circle cx="0" cy="0" r="42" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="11" />
+      <g transform="rotate(-90)">
+        <!-- 1. Frontend Dev 31% (#10B981): 81.8 - 2.5 = 79.3, offset 0 -->
+        <circle cx="0" cy="0" r="42" fill="none" stroke="#10B981" stroke-width="11" stroke-dasharray="79.3 263.9" stroke-dashoffset="0" />
+        <!-- 2. Design System 23% (#38BDF8): 60.7 - 2.5 = 58.2, offset -81.8 -->
+        <circle cx="0" cy="0" r="42" fill="none" stroke="#38BDF8" stroke-width="11" stroke-dasharray="58.2 263.9" stroke-dashoffset="-81.8" />
+        <!-- 3. UI/UX Design 21% (#F59E0B): 55.4 - 2.5 = 52.9, offset -142.5 -->
+        <circle cx="0" cy="0" r="42" fill="none" stroke="#F59E0B" stroke-width="11" stroke-dasharray="52.9 263.9" stroke-dashoffset="-142.5" />
+        <!-- 4. Motion 15% (#A855F7): 39.6 - 2.5 = 37.1, offset -197.9 -->
+        <circle cx="0" cy="0" r="42" fill="none" stroke="#A855F7" stroke-width="11" stroke-dasharray="37.1 263.9" stroke-dashoffset="-197.9" />
+        <!-- 5. Brand Identity 10% (#F43F5E): 26.4 - 2.5 = 23.9, offset -237.5 -->
+        <circle cx="0" cy="0" r="42" fill="none" stroke="#F43F5E" stroke-width="11" stroke-dasharray="23.9 263.9" stroke-dashoffset="-237.5" />
+      </g>
+      <text x="0" y="-1" text-anchor="middle" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">$5,920</text>
+      <text x="0" y="13" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="9.5" fill="#A1A1AA">Last 30 Days</text>
+    </g>
+
+    <!-- Dotted-Leader Donut Legend -->
+    <g font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10.5">
+      <!-- Row 1 -->
+      <circle cx="1052" cy="404" r="3" fill="#10B981" />
+      <text x="1062" y="407.5" fill="#E4E4E7" font-weight="500">Frontend Dev</text>
+      <line x1="1138" y1="405" x2="1182" y2="405" stroke="#FFFFFF" stroke-opacity="0.14" stroke-dasharray="2 3" />
+      <text x="1230" y="407.5" text-anchor="end" fill="#FFFFFF" font-weight="600">$1,857</text>
+
+      <!-- Row 2 -->
+      <circle cx="1052" cy="427" r="3" fill="#38BDF8" />
+      <text x="1062" y="430.5" fill="#E4E4E7" font-weight="500">Design System</text>
+      <line x1="1144" y1="428" x2="1182" y2="428" stroke="#FFFFFF" stroke-opacity="0.14" stroke-dasharray="2 3" />
+      <text x="1230" y="430.5" text-anchor="end" fill="#FFFFFF" font-weight="600">$1,385</text>
+
+      <!-- Row 3 -->
+      <circle cx="1052" cy="450" r="3" fill="#F59E0B" />
+      <text x="1062" y="453.5" fill="#E4E4E7" font-weight="500">UI/UX Design</text>
+      <line x1="1138" y1="451" x2="1182" y2="451" stroke="#FFFFFF" stroke-opacity="0.14" stroke-dasharray="2 3" />
+      <text x="1230" y="453.5" text-anchor="end" fill="#FFFFFF" font-weight="600">$1,267</text>
+
+      <!-- Row 4 -->
+      <circle cx="1052" cy="473" r="3" fill="#A855F7" />
+      <text x="1062" y="476.5" fill="#E4E4E7" font-weight="500">Motion &amp; QA</text>
+      <line x1="1136" y1="474" x2="1188" y2="474" stroke="#FFFFFF" stroke-opacity="0.14" stroke-dasharray="2 3" />
+      <text x="1230" y="476.5" text-anchor="end" fill="#FFFFFF" font-weight="600">$910</text>
+    </g>
+
+    <!-- ================================================================== -->
+    <!-- ROW 3: RECENT BILLS & INLINE FORMULA PREVIEW CARD                  -->
+    <!-- ================================================================== -->
+    <g filter="url(#orvenCardShadow)">
+      <rect x="648" y="512" width="598" height="142" rx="15" fill="url(#orvenCardBg)" />
+      <line x1="662" y1="512.75" x2="1232" y2="512.75" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1" />
+    </g>
+
+    <!-- Recent Bills Header -->
+    <g stroke="#34D399" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M666 530 H673 L676 533 V541 H666 Z" />
+      <path d="M673 530 V533 H676" />
+    </g>
+    <text x="684" y="539.5" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="600" fill="#FFFFFF">Recent Bills</text>
+
+    <!-- View All Glass Pill -->
+    <rect x="1158" y="524" width="72" height="23" rx="6.5" fill="#FFFFFF" fill-opacity="0.055" />
+    <text x="1194" y="539" text-anchor="middle" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="500" fill="#D4D8E2">View All (8)</text>
+
+    <!-- Recent Bill Row 1 -->
+    <text x="666" y="572" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#FFFFFF">Work Bill — Dec 6, 2026</text>
+    <!-- Invoice Number Pill -->
+    <rect x="816" y="558" width="90" height="19" rx="5" fill="#FFFFFF" fill-opacity="0.055" />
+    <text x="861" y="571" text-anchor="middle" font-family="Cascadia Mono, Consolas, monospace" font-size="9.5" font-weight="500" fill="#D4D4D8">INV-2026-0041</text>
+
+    <!-- Live FormulaBadge Accent (Signature Orven UI detail) -->
+    <rect x="916" y="558" width="126" height="19" rx="5" fill="#10B981" fill-opacity="0.11" />
+    <text x="924" y="571" font-family="Georgia, Times New Roman, serif" font-style="italic" font-size="10.5" font-weight="700" fill="#34D399">fx</text>
+    <text x="939" y="571" font-family="Cascadia Mono, Consolas, monospace" font-size="9.5" fill="#6EE7B7">3 × 115</text>
+    <text x="983" y="571" font-family="Cascadia Mono, Consolas, monospace" font-size="9.5" fill="#71717A">=</text>
+    <text x="993" y="571" font-family="Cascadia Mono, Consolas, monospace" font-size="9.5" font-weight="700" fill="#FFFFFF">$345.00</text>
+
+    <text x="666" y="589" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="10.5" fill="#71717A">Dec 6, 2026 · 4 deliverables</text>
+    <text x="1228" y="577" text-anchor="end" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">$1,340.00</text>
+
+    <line x1="666" y1="602" x2="1228" y2="602" stroke="#FFFFFF" stroke-opacity="0.05" />
+
+    <!-- Recent Bill Row 2 (peeking cleanly near bottom edge) -->
+    <text x="666" y="623" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#E4E4E7">Work Bill — Nov 29, 2026</text>
+    <rect x="824" y="610" width="90" height="19" rx="5" fill="#FFFFFF" fill-opacity="0.05" />
+    <text x="869" y="623" text-anchor="middle" font-family="Cascadia Mono, Consolas, monospace" font-size="9.5" font-weight="500" fill="#A1A1AA">INV-2026-0040</text>
+    <text x="1228" y="625" text-anchor="end" font-family="Segoe UI Variable Display, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#E4E4E7">$1,050.00</text>
+
+    <!-- Soft Bottom Vignette (Main content pane only; sidebar stays pinned & crisp) -->
+    <rect x="631" y="584" width="675" height="56" fill="url(#windowBottomFade)" />
+  </g>
+
+  <!-- Crisp Window Outer Specular Border -->
+  <rect x="572.6" y="42.6" width="732.8" height="622.8" rx="17.4" stroke="#FFFFFF" stroke-opacity="0.095" stroke-width="1.2" />
 </svg>
