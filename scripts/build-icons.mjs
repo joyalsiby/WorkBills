@@ -1,10 +1,13 @@
 import sharp from "sharp";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const svgPath = path.resolve("./public/logo.svg");
-const publicDir = path.resolve("./public");
-const tauriIconsDir = path.resolve("./src-tauri/icons");
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, "..");
+const svgPath = path.join(rootDir, "public", "logo.svg");
+const publicDir = path.join(rootDir, "public");
+const tauriIconsDir = path.join(rootDir, "src-tauri", "icons");
 
 function createMultiResIco(pngEntries) {
   const header = Buffer.alloc(6);

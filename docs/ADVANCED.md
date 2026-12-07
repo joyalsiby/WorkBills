@@ -14,7 +14,7 @@ React 18 UI (src/)
    ▼
 backendService (src/services/backend.ts)
    ├── 1. Tauri v2 Native Runtime   ──▶ Rust IPC commands (src-tauri/src/lib.rs)
-   ├── 2. Local Vite/Node Backend   ──▶ HTTP RPC at /api/wb/* (vite.config.ts + local-backend/server.mjs)
+   ├── 2. Local Vite/Node Backend   ──▶ HTTP RPC at /__workbills/rpc (vite.config.ts + local-backend/server.mjs)
    └── 3. Standalone Browser Mode   ──▶ localStorage fallback (preview / sandbox)
 ```
 
@@ -126,7 +126,7 @@ Master artwork lives at `public/logo.svg` (5-layer Windows 11 Fluent icon). Rege
 npm run icons
 ```
 
-`convertIcon.js` (powered by `sharp`) renders:
+`scripts/build-icons.mjs` (powered by `sharp`) renders:
 - `public/logo.png`, `public/favicon.png`, `public/icon-192.png`
 - `public/logo.ico`, `public/favicon.ico` (multi-resolution: `16, 24, 32, 48, 64, 128, 256 px`)
 - `src-tauri/icons/icon.ico`, `icon.png`, `32x32.png`, `128x128.png`, `128x128@2x.png`, `StoreLogo.png`, and `Square*Logo.png`
@@ -144,7 +144,7 @@ npm run icons
 Pushing a semantic version tag (`v*`, e.g., `v2.0.0`) automatically triggers GitHub Actions on `windows-latest`:
 1. Installs Node 20 dependencies (`npm ci`) and Rust stable (with `swatinem/rust-cache@v2`).
 2. Runs `npm run lint` to guard code quality.
-3. Reads `release-notes.md` as the GitHub Release body.
+3. Reads `docs/RELEASE_NOTES.md` as the GitHub Release body.
 4. Builds and publishes the **NSIS `.exe`** and **`.msi`** installers via `tauri-apps/tauri-action@v0`.
 5. Uploads the standalone **Portable `.exe`** (`WorkBills_<version>_x64-portable.exe`) to the same GitHub Release.
 
@@ -157,8 +157,8 @@ WorkBills uses `MAJOR.MINOR.PPP` (a 3-digit SemVer-compatible patch number start
 - **`+1.0.0`** (`3.0.100`): Major architecture or breaking release
 
 Steps:
-1. Bump `"version"` in `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml` (plus installer filenames in `README.md` / `release-notes.md`).
-2. Update `CHANGELOG.md` and `release-notes.md`.
+1. Bump `"version"` in `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml` (plus installer filenames in `README.md` / `docs/RELEASE_NOTES.md`).
+2. Update `CHANGELOG.md` and `docs/RELEASE_NOTES.md`.
 3. Commit and merge into `main`.
 4. Tag and push:
    ```powershell

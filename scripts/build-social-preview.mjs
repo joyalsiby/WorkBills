@@ -1,13 +1,16 @@
 import sharp from "sharp";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const svgPath = path.resolve("./docs/social-preview.svg");
-const pngPath = path.resolve("./docs/social-preview.png");
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, "..");
+const svgPath = path.join(rootDir, "docs", "assets", "social-preview.svg");
+const pngPath = path.join(rootDir, "docs", "assets", "social-preview.png");
 
 async function buildSocialPreview() {
   if (!fs.existsSync(svgPath)) {
-    throw new Error("docs/social-preview.svg not found");
+    throw new Error("docs/assets/social-preview.svg not found");
   }
 
   const svgBuf = await fs.promises.readFile(svgPath);

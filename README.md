@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://github.com/joyalsiby/WorkBills">
-  <img src="docs/social-preview.png" width="100%" alt="WorkBills — Work billing &amp; invoicing. Zero clutter." />
+  <img src="docs/assets/social-preview.png" width="100%" alt="WorkBills — Work billing &amp; invoicing. Zero clutter." />
 </a>
 
 <br /><br />
@@ -22,7 +22,7 @@ No accounts · No subscriptions · Plain JSON storage · ~4.6 MB native runtime
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0EA5E9?style=flat-square&logo=windows11&logoColor=white)](https://github.com/joyalsiby/WorkBills/releases/latest)
 [![Runtime](https://img.shields.io/badge/Tauri%20v2-React%2018-6366F1?style=flat-square&logo=tauri&logoColor=white)](docs/ADVANCED.md)
 
-[**📖 Architecture & Guide**](docs/ADVANCED.md) &nbsp;·&nbsp; [**📦 Dependencies**](docs/DEPENDENCIES.md) &nbsp;·&nbsp; [**📝 Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**🚀 Release Notes**](release-notes.md) &nbsp;·&nbsp; [**🐞 Report an Issue**](https://github.com/joyalsiby/WorkBills/issues) &nbsp;·&nbsp; [**🌐 joyalsiby.com**](https://joyalsiby.com)
+[**📖 Architecture & Guide**](docs/ADVANCED.md) &nbsp;·&nbsp; [**📦 Dependencies**](docs/DEPENDENCIES.md) &nbsp;·&nbsp; [**📝 Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**🚀 Release Notes**](docs/RELEASE_NOTES.md) &nbsp;·&nbsp; [**🐞 Report an Issue**](https://github.com/joyalsiby/WorkBills/issues) &nbsp;·&nbsp; [**🌐 joyalsiby.com**](https://joyalsiby.com)
 
 </div>
 

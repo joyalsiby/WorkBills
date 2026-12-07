@@ -33,7 +33,7 @@ Complete breakdown of runtime packages, development tooling, Rust crates, system
 | `typescript` | `^5.2.2` | Strict static type checking (`tsc`) |
 | `tailwindcss` | `^3.4.19` | Utility-first styling powering Orven Obsidian & Alabaster tokens |
 | `postcss` / `autoprefixer` | `^8.5.8` / `^10.4.27` | CSS processing and vendor prefixing |
-| `sharp` | `^0.34.5` | High-DPI SVG-to-PNG/ICO icon generator (`convertIcon.js`) |
+| `sharp` | `^0.34.5` | High-DPI SVG-to-PNG/ICO icon & social preview generator (`scripts/build-icons.mjs`, `scripts/build-social-preview.mjs`) |
 | `eslint` | `^8.57.0` | Code quality linting (`--max-warnings 0`) |
 | `@typescript-eslint/eslint-plugin` & `parser` | `^7.1.1` | TypeScript ESLint rules and parser |
 | `eslint-plugin-react-hooks` | `^4.6.0` | React Hooks dependency & rules-of-hooks verification |

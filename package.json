@@ -15,7 +15,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "icons": "node convertIcon.js",
+    "icons": "node scripts/build-icons.mjs",
     "social-preview": "node scripts/build-social-preview.mjs",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
   },

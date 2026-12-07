@@ -40,7 +40,7 @@ jobs:
         id: release_notes
         shell: pwsh
         run: |
-          $notes = (Get-Content -Path "release-notes.md" -Raw).TrimEnd()
+          $notes = (Get-Content -Path "docs/RELEASE_NOTES.md" -Raw).TrimEnd()
           $payload = "body<<RELEASE_NOTES_EOF`n$notes`nRELEASE_NOTES_EOF`n"
           $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
           [System.IO.File]::AppendAllText($env:GITHUB_OUTPUT, $payload, $utf8NoBom)

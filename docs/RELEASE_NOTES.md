@@ -30,4 +30,4 @@ The repository, desktop executable, Windows installers, and app metadata are now
 1. Uninstall the older **`Weekly Work Billing`** entry from **Windows Settings → Apps → Installed apps** before running the **WorkBills** installer so you don't have duplicate Start Menu entries.
 2. Your settings and bill folders migrate automatically on first launch.
 
-Full details in [CHANGELOG.md](CHANGELOG.md) and [docs/ADVANCED.md](docs/ADVANCED.md).
+Full details in [CHANGELOG.md](../CHANGELOG.md) and [docs/ADVANCED.md](ADVANCED.md).
