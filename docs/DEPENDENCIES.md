@@ -1,6 +1,6 @@
 # Dependencies
 
-Complete breakdown of runtime packages, development tooling, Rust crates, system requirements, and CI actions used by **WorkBills v2.0.0**.
+Complete breakdown of runtime packages, development tooling, Rust crates, system requirements, and CI actions used by **WorkBills v2.0.110**.
 
 ---
 
@@ -51,6 +51,7 @@ Complete breakdown of runtime packages, development tooling, Rust crates, system
 | `tauri-plugin-dialog` | `2` | Native Windows file & folder picker backend |
 | `tauri-plugin-fs` | `2` | Scoped filesystem access plugin |
 | `tauri-plugin-opener` | `2` | Native URL/file launcher |
+| `tauri-plugin-single-instance` | `2` | Prevents duplicate app windows by focusing the already-open instance on relaunch |
 | `serde` (`derive`) | `1` | Serialization/deserialization support |
 | `serde_json` | `1` | JSON parsing and pretty-printing for `settings.json` and `bill-*.json` |
 | `dirs` | `5.0` | Resolves `%APPDATA%` (`config_dir`) for seamless v1.x storage continuity |

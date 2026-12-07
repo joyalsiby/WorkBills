@@ -1,76 +1,213 @@
-# WorkBills — Weekly Work Billing
+<div align="center">
 
-[![Version](https://img.shields.io/badge/version-2.0.0-10b981?style=flat-square)](CHANGELOG.md)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0ea5e9?style=flat-square)](https://github.com/joyalsiby/Weekly-Billing-App/releases)
-[![Runtime](https://img.shields.io/badge/runtime-Tauri%20v2%20%2B%20React%2018-6366f1?style=flat-square)](docs/ADVANCED.md)
+<a href="https://github.com/joyalsiby/Weekly-Billing-App">
+  <img src="public/logo.png" width="120" height="120" alt="WorkBills logo" />
+</a>
 
-An offline-first Windows desktop application for tracking weekly deliverables, calculating itemized rates, analyzing revenue trends, and exporting client-ready **HTML** & **PDF** invoices — built with **Tauri v2 (Rust)**, **React 18**, **TypeScript**, and the **Orven Design System**.
+# WorkBills
+
+### Weekly work billing. Zero clutter.
+
+**An offline-first Windows desktop app for logging deliverables, calculating itemized rates, and exporting client-ready invoices.**<br />
+No accounts · No subscriptions · Plain JSON storage · ~4.6 MB native runtime
+
+<br />
+
+[![Download for Windows](https://img.shields.io/github/v/release/joyalsiby/Weekly-Billing-App?style=for-the-badge&logo=windows11&logoColor=white&label=Download%20Windows&color=10B981)](https://github.com/joyalsiby/Weekly-Billing-App/releases/latest)
+&nbsp;
+[![Portable & Local Options](https://img.shields.io/badge/Portable%20%26-Zero--Install-0EA5E9?style=for-the-badge&logo=windows11&logoColor=white)](#-install)
+
+<br />
+
+[![Release](https://img.shields.io/github/actions/workflow/status/joyalsiby/Weekly-Billing-App/release.yml?style=flat-square&logo=githubactions&logoColor=white&label=release)](https://github.com/joyalsiby/Weekly-Billing-App/actions)
+[![Downloads](https://img.shields.io/github/downloads/joyalsiby/Weekly-Billing-App/total?style=flat-square&logo=github&label=downloads&color=111111)](https://github.com/joyalsiby/Weekly-Billing-App/releases)
+[![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0EA5E9?style=flat-square&logo=windows11&logoColor=white)](https://github.com/joyalsiby/Weekly-Billing-App/releases/latest)
+[![Runtime](https://img.shields.io/badge/Tauri%20v2-React%2018-6366F1?style=flat-square&logo=tauri&logoColor=white)](docs/ADVANCED.md)
+
+[**📖 Architecture & Guide**](docs/ADVANCED.md) &nbsp;·&nbsp; [**📦 Dependencies**](docs/DEPENDENCIES.md) &nbsp;·&nbsp; [**📝 Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**🚀 Release Notes**](release-notes.md) &nbsp;·&nbsp; [**🐞 Report an Issue**](https://github.com/joyalsiby/Weekly-Billing-App/issues) &nbsp;·&nbsp; [**🌐 joyalsiby.com**](https://joyalsiby.com)
+
+</div>
 
 ---
 
-## Highlights
+## 💡 How It Works
 
-- **Orven Design System (Obsidian Dark & Alabaster Light)**: Borderless tonal elevation, Satin Pearl & Glass controls, Comfortable / Compact row density (`Ctrl+Shift+D`), smooth UI Zoom (`75%–150%`), native desktop right-click menus, and a glassmorphic Command Palette (`Ctrl+K`).
-- **Analytics Dashboard**: 4-card KPI strip (`Monthly Revenue`, `Filtered Revenue`, `Average Per Bill`, `Work Volume`), a horizontally scrollable **Earnings Trajectory** bar chart with sticky Y-axis covering every bill, and a **Deliverables Mix** donut breakdown.
-- **Bill & Task Editor**: Drag-to-reorder tasks, theme-aware rich-text descriptions (`ReactQuill`), itemized cost lines with inline math (`50 * 1.5`, `120 / 2`), ClickUp & deliverable asset links, reusable task templates, custom calendar date picker, and unsaved-changes protection.
-- **Client-Ready Exports**: Export invoices to **HTML** or **PDF** in 3 built-in styles (`Modern`, `Minimalist`, `Corporate`) with optional custom logo embedding, itemized cost tables, and ClickUp task links.
-- **Lightweight Native Runtime**: Runs on **Tauri v2 + WebView2** (~4.6 MB installer vs ~100+ MB Electron) with full storage continuity for existing `%APPDATA%\weekly-work-billing` settings and cloud-synced bill folders (e.g., Proton Drive, OneDrive).
+Spreadsheets get messy and invoicing SaaS tools lock your records behind monthly plans. **WorkBills keeps every weekly bill structured, local, and ready to send in seconds.**
+
+<table>
+<tr>
+<td align="center" width="33%">
+<h3>🧾</h3>
+<b>Log weekly tasks</b><br />
+<sub>Add deliverables with rich notes, ClickUp links, and inline math like <code>50 * 1.5</code>.</sub>
+</td>
+<td align="center" width="33%">
+<h3>📊</h3>
+<b>Track your earnings</b><br />
+<sub>Watch monthly revenue, bill averages, and deliverable share update automatically.</sub>
+</td>
+<td align="center" width="33%">
+<h3>📄</h3>
+<b>Export &amp; send</b><br />
+<sub>Generate self-contained HTML or crisp vector PDF invoices with your custom logo.</sub>
+</td>
+</tr>
+</table>
 
 ---
 
-## Installation & Quick Start
+## 🖥️ Screenshots
 
-### Option 1 — Download Windows Installer (Recommended)
-Grab the latest release from the [GitHub Releases](https://github.com/joyalsiby/Weekly-Billing-App/releases) page:
-- **`Weekly Work Billing_2.0.0_x64-setup.exe`** — Standard Windows NSIS installer (bundles Microsoft's WebView2 Evergreen Bootstrapper).
-- **`Weekly Work Billing_2.0.0_x64_en-US.msi`** — Windows MSI package for machine-wide or managed installs.
-- **`Weekly Work Billing_2.0.0_x64-portable.exe`** — Standalone portable executable (zero installation).
+<div align="center">
 
-> **Upgrading from Electron v1.x?** Uninstall the previous `Weekly Work Billing` (v1.x) from **Windows Settings → Apps → Installed apps** before installing v2.0.0 so you don't end up with duplicate entries. Your settings (`%APPDATA%\weekly-work-billing\settings.json`) and bill folders are preserved automatically.
+| Dashboard — Orven Obsidian (Dark) | Dashboard — Alabaster (Light) |
+| :---: | :---: |
+| <img src="docs/screenshots/dashboard-dark.jpg" width="420" alt="WorkBills Dark Dashboard" /> | <img src="docs/screenshots/dashboard-light.jpg" width="420" alt="WorkBills Light Dashboard" /> |
 
-### Option 2 — Zero-Install Local Desktop Window (From Source)
-Double-click **[Launch WorkBills.vbs](Launch%20WorkBills.vbs)** (after running `npm install` once) to launch WorkBills silently in a standalone, chromeless Windows app window backed by the local Vite/Node filesystem bridge (`http://localhost:1425`). Closing the window automatically shuts down the local server.
+| Bill & Deliverables Editor | Task Editor & Inline Math |
+| :---: | :---: |
+| <img src="docs/screenshots/bill-editor.jpg" width="420" alt="Bill and Deliverables Editor" /> | <img src="docs/screenshots/task-editor.jpg" width="420" alt="Task Editor Modal" /> |
 
-### Option 3 — Developer Mode
+| Billing History & Archive | Command Palette (`Ctrl+K`) |
+| :---: | :---: |
+| <img src="docs/screenshots/billing-history.jpg" width="420" alt="Billing History View" /> | <img src="docs/screenshots/command-palette.jpg" width="420" alt="Command Palette" /> |
+
+<details>
+<summary><b>More screenshots (Settings &amp; Confirmation Dialog)</b></summary>
+<br />
+
+| Workspace, Theme &amp; Export Settings | Safe Delete with Undo Guard |
+| :---: | :---: |
+| <img src="docs/screenshots/settings.jpg" width="420" alt="Settings Panel" /> | <img src="docs/screenshots/delete-confirm.jpg" width="420" alt="Delete Confirmation Dialog" /> |
+
+</details>
+
+</div>
+
+---
+
+## ✨ Highlights
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+#### 🎨 Orven Design System
+Obsidian Dark, Alabaster Light, and System themes with borderless tonal surfaces, Comfortable / Compact density (`Ctrl+Shift+D`), smooth UI Zoom (`75%–150%`), and native right-click menus.
+
+</td>
+<td width="50%" valign="top">
+
+#### 📊 Revenue & Mix Analytics
+4-card KPI strip, a horizontally scrollable **Earnings Trajectory** bar chart with a sticky Y-axis covering every bill, and a case-insensitive **Deliverables Mix** donut chart.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+#### 🧾 Smart Bill & Task Editor
+Drag-to-reorder tasks, rich-text descriptions, inline cost math (`50 * 1.5`, `120 / 2`) with live formula previews, ClickUp & asset links, and reusable task templates.
+
+</td>
+<td width="50%" valign="top">
+
+#### 📄 Client-Ready HTML & PDF
+Export invoices in **Modern**, **Minimalist**, or **Corporate** styles with inline base64 logo embedding and crisp vector PDF output.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+#### ⌨️ Keyboard-First Workflow
+Glassmorphic Command Palette (`Ctrl+K`), instant zoom & density shortcuts, undoable bill deletion, and unsaved-changes protection.
+
+</td>
+<td width="50%" valign="top">
+
+#### ⚡ Lightweight Native Runtime
+Built on **Tauri v2 (Rust + WebView2)** (~4.6 MB installer vs ~100+ MB Electron) with single-instance focus switching and plain JSON files ready for Proton Drive or OneDrive.
+
+</td>
+</tr>
+</table>
+
+<p align="center"><a href="docs/ADVANCED.md"><b>Explore the architecture, schemas &amp; export pipeline →</b></a></p>
+
+---
+
+## ⚖️ WorkBills vs. Spreadsheets & SaaS
+
+| | Spreadsheets / Invoicing SaaS | <img src="public/logo.png" width="16" height="16" align="top" /> **WorkBills** |
+| :--- | :---: | :---: |
+| Accounts & subscriptions | ❌ Monthly plans or cloud lock-in | ✅ **100% offline, local & free** |
+| Data ownership | ❌ Proprietary databases or brittle sheets | ✅ **Plain JSON files in any synced folder** |
+| Invoice styling | ❌ Manual formatting every week | ✅ **3 built-in styles + custom logo embedding** |
+| Task notes & rate math | ❌ Scattered across docs & spreadsheets | ✅ **Rich notes, inline math & ClickUp links together** |
+| Revenue analytics | ❌ Hand-built formulas & pivot tables | ✅ **Live KPIs, full earnings chart & deliverables mix** |
+| App footprint | ❌ Heavy browser tabs or ~100+ MB Electron | ✅ **~4.6 MB native Tauri v2 desktop app** |
+
+---
+
+## 📦 Install
+
+| Method | How |
+| :--- | :--- |
+| ⬇️ **Windows Installer *(Recommended)*** | Download `Weekly Work Billing_2.0.110_x64-setup.exe` from the [latest release](https://github.com/joyalsiby/Weekly-Billing-App/releases/latest) (bundles the WebView2 Evergreen Bootstrapper). |
+| 🏢 **MSI Package** | Download `Weekly Work Billing_2.0.110_x64_en-US.msi` for machine-wide or managed Windows installs. |
+| 🎒 **Standalone Portable** | Download `Weekly Work Billing_2.0.110_x64-portable.exe` and run it directly — zero installation required. |
+| ⚡ **Zero-Install Local Window** | Clone the repo, run `npm install` once, and double-click [`Launch WorkBills.vbs`](Launch%20WorkBills.vbs) for a chromeless desktop window. |
+
+> [!NOTE]
+> **Upgrading from Electron v1.x?** Uninstall the previous `Weekly Work Billing` from **Windows Settings → Apps → Installed apps** before installing v2.0.0 to avoid duplicate entries. Your settings (`%APPDATA%\weekly-work-billing\settings.json`) and custom bill folders (Proton Drive, OneDrive, etc.) are untouched and loaded automatically.
+
+---
+
+## ⌨️ Keyboard Shortcuts
+
+| Shortcut | Action | Shortcut | Action |
+| :--- | :--- | :--- | :--- |
+| `Ctrl + K` or `/` | Open Command Palette | `Ctrl + +` / `Ctrl + -` | Zoom In / Out (`75%–150%`) |
+| `Ctrl + S` | Save Active Bill *(Editor)* | `Ctrl + 0` | Reset UI Zoom to `100%` |
+| `Ctrl + N` | Add New Task *(Editor)* | `Ctrl + Scroll` | Smooth Zoom In / Out |
+| `Ctrl + B` | Collapse / Expand Sidebar | `Ctrl + Shift + D` | Toggle Comfortable / Compact Density |
+
+---
+
+## 🛠️ Built With
+
+[![Tauri v2](https://img.shields.io/badge/Tauri%20v2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://v2.tauri.app)
+[![Rust](https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
+[![React 18](https://img.shields.io/badge/React%2018-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Framer Motion](https://img.shields.io/badge/Framer%20Motion-0055FF?style=flat-square&logo=framer&logoColor=white)](https://www.framer.com/motion/)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev)
+
+Build or run locally with **Node.js 20+**, **Rust**, and **Visual Studio C++ Build Tools**:
+
 ```powershell
-# Install frontend dependencies
-npm install
-
-# Web / local-backend dev server (http://localhost:1425)
-npm run dev
-
-# Native Tauri v2 desktop dev mode (requires Rust + MSVC Build Tools)
-npm run tauri dev
-
-# Lint & production build
-npm run lint
-npm run build
-npm run tauri build
+npm install              # Install frontend dependencies
+npm run dev              # Local web / Node backend (http://localhost:1425)
+npm run tauri dev        # Native Tauri v2 desktop dev mode
+npm run tauri build      # Build Windows NSIS & MSI installers
 ```
 
----
-
-## Keyboard Shortcuts
-
-| Shortcut | Action |
-| :--- | :--- |
-| `Ctrl + K` or `/` | Open Command Palette |
-| `Ctrl + +` / `Ctrl + =` | Zoom In (`+5%`, up to `150%`) |
-| `Ctrl + -` | Zoom Out (`-5%`, down to `75%`) |
-| `Ctrl + 0` | Reset UI Zoom to `100%` |
-| `Ctrl + Scroll` | Zoom In / Out smoothly |
-| `Ctrl + B` | Collapse / Expand Sidebar |
-| `Ctrl + Shift + D` | Toggle Comfortable / Compact Density |
-| `Ctrl + S` | Save Active Bill (in Editor) |
-| `Ctrl + N` | Add New Task (in Editor) |
+See the [Architecture & Advanced Guide](docs/ADVANCED.md) and [Dependencies](docs/DEPENDENCIES.md) for runtime internals, JSON schemas, the brand icon pipeline (`npm run icons`), and release automation.
 
 ---
 
-## Documentation
+<div align="center">
 
-To keep this README concise, detailed technical documentation is organized into dedicated guides:
+### 👨‍💻 Made by Joyal Siby
 
-- **[Advanced Details & Architecture](docs/ADVANCED.md)** — Runtime architecture, JSON storage schema, HTML/PDF export pipeline, Orven design tokens, icon pipeline, zero-install launcher, and CI/CD release instructions.
-- **[Dependencies](docs/DEPENDENCIES.md)** — Complete inventory of frontend packages, Rust/Tauri crates, system prerequisites, and GitHub Actions.
-- **[Changelog](CHANGELOG.md)** — Full version-by-version history.
-- **[Release Notes](release-notes.md)** — Highlights and upgrade notes for the current release (`v2.0.0`).
+*Product Designer, UI/UX Specialist & Creative Developer*<br />
+<sub>“I create experiences — not just pixels.”</sub>
+
+[![Website](https://img.shields.io/badge/joyalsiby.com-10B981?style=for-the-badge&logo=googlechrome&logoColor=white)](https://joyalsiby.com)
+[![GitHub](https://img.shields.io/badge/@joyalsiby-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/joyalsiby)
+
+<sub>Built for fast, distraction-free weekly invoicing · If WorkBills saves you time, consider giving it a ⭐</sub>
+
+</div>

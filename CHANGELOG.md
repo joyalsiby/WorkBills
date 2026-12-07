@@ -2,7 +2,27 @@
 
 All notable changes to **WorkBills — Weekly Work Billing** are documented in this file.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+### Versioning Scheme (`MAJOR.MINOR.PPP`)
+Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `100`, SemVer-compatible across npm, Cargo, Tauri, and Windows MSI) where the increment reflects release importance:
+- **`+1` (ones, e.g. `2.0.101`)**: Minor tweak, small fix, or documentation edit
+- **`+10` (tens, e.g. `2.0.110`)**: Notable bugfix, UX polish, or focused enhancement
+- **`+100` (hundreds, e.g. `2.0.200`)**: Significant multi-fix or maintenance update
+- **`+0.1.0` (minor, e.g. `2.1.100`)**: New feature release
+- **`+1.0.0` (major, e.g. `3.0.100`)**: Major architecture or breaking release
+
+---
+
+## [2.0.110] - 2026-12-07
+
+### Fixed
+- **Single-Instance Window Focus (`tauri-plugin-single-instance`)**: Clicking the desktop or Start Menu shortcut while WorkBills is already running now restores (if minimized, preserving maximized state) and focuses the existing main window instead of opening a duplicate window.
+
+### Changed
+- **3-Digit Patch Versioning Policy**: Adopted the `MAJOR.MINOR.PPP` versioning convention (starting at `2.0.110`) with importance-based increments (`+1`, `+10`, `+100`, minor, major).
+- **README & Visual Showcase**: Redesigned `README.md` with a centered Fluent hero header, 3-step workflow overview, 2×3 highlights grid, comparison table, compact keyboard shortcuts, and a curated Dark/Light screenshots gallery (`docs/screenshots/`).
+- **Documentation**: Updated `docs/ADVANCED.md` and `docs/DEPENDENCIES.md` with single-instance architecture details, `tauri-plugin-single-instance`, and the new release versioning rules.
 
 ---
 

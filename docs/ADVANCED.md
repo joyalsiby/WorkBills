@@ -28,6 +28,7 @@ backendService (src/services/backend.ts)
   - `export_html_to_pdf` (invokes headless Microsoft Edge or Google Chrome with `CREATE_NO_WINDOW` to print vector PDFs cleanly without flashing a console window)
   - `force_close_window` (cooperates with `window-close-request` unsaved-changes guard)
 - **Permissions**: Scoped via `src-tauri/capabilities/default.json` (`core:default`, `dialog:default`, `fs:default`, `opener:default`).
+- **Single-Instance Enforcement**: Uses `tauri-plugin-single-instance` (registered first in `src-tauri/src/lib.rs`) so clicking a desktop or Start Menu shortcut while WorkBills is already running restores (if minimized) and focuses the existing main window instead of launching a duplicate window.
 
 ### Zero-Install Local Launcher (`Launch WorkBills.vbs`)
 - `Launch WorkBills.vbs` invokes `scripts/launch-workbills.ps1` silently (no terminal window).
@@ -148,11 +149,19 @@ Pushing a semantic version tag (`v*`, e.g., `v2.0.0`) automatically triggers Git
 5. Uploads the standalone **Portable `.exe`** (`Weekly Work Billing_<version>_x64-portable.exe`) to the same GitHub Release.
 
 ### Cutting a New Release
-1. Bump `"version"` in `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`.
+WorkBills uses `MAJOR.MINOR.PPP` (a 3-digit SemVer-compatible patch number starting from baseline `100`):
+- **`+1`** (`2.0.101`): Small fix, polish, or docs tweak
+- **`+10`** (`2.0.110`): Notable bugfix or focused UX improvement
+- **`+100`** (`2.0.200`): Significant multi-fix maintenance update
+- **`+0.1.0`** (`2.1.100`): New feature release
+- **`+1.0.0`** (`3.0.100`): Major architecture or breaking release
+
+Steps:
+1. Bump `"version"` in `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml` (plus installer filenames in `README.md` / `release-notes.md`).
 2. Update `CHANGELOG.md` and `release-notes.md`.
-3. Commit and push to `main`.
+3. Commit and merge into `main`.
 4. Tag and push:
    ```powershell
-   git tag v2.0.0
+   git tag v2.0.110
    git push origin main --tags
    ```

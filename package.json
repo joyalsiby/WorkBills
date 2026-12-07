@@ -1,7 +1,7 @@
 {
   "name": "weekly-work-billing",
   "productName": "Weekly Work Billing",
-  "version": "2.0.0",
+  "version": "2.0.110",
   "description": "Offline-first Weekly Work Billing desktop app with Orven UI and Tauri v2.",
   "author": "Joyal",
   "private": true,

@@ -1,27 +1,18 @@
-# WorkBills v2.0.0 — Orven Redesign & Tauri v2 Native Rewrite
+# WorkBills v2.0.110 — Single-Instance Window Switching & Visual Showcase
 
-A ground-up architectural and visual upgrade moving **WorkBills** from Electron (~100+ MB) to a fast, lightweight **Tauri v2 (Rust + WebView2)** Windows app (~4.6 MB installer) with the borderless **Orven Design System**.
+A focused quality-of-life update for **WorkBills v2** ensuring shortcut launches always switch back to your running window, paired with a refreshed documentation showcase and our new 3-digit patch versioning scheme.
 
 ---
 
 ## ✨ What's New
 
-### 🎨 Orven Design System & Windows 11 Fluent Identity
-- **Obsidian (Dark), Alabaster (Light) & System Themes**: Borderless tonal card hierarchy, Satin Pearl & Glass controls, and native right-click desktop context menus.
-- **UI Zoom (`75%–150%`) & Row Density**: Adjust zoom smoothly via **Settings**, `Ctrl++` / `Ctrl+-` / `Ctrl+0`, or `Ctrl + Scroll`; toggle Comfortable / Compact density anytime with `Ctrl+Shift+D`.
-- **Command Palette (`Ctrl+K` or `/`)**: Jump directly to any bill, task, view, or workspace action from the keyboard.
-- **Windows 11 Fluent Brand Icon**: Redesigned 5-layer Fluent icon across the taskbar, window title bar, and Windows installers.
+### 🪟 Single-Instance Window Focus
+- **No More Duplicate Windows**: Added `tauri-plugin-single-instance` (`v2.5.5`) to the native Tauri v2 backend.
+- **Smart Window Restore**: Clicking the desktop or Start Menu shortcut while WorkBills is open now unminimizes (only when minimized, preserving maximized state), shows, and brings the existing window cleanly to the foreground.
 
-### ⚡ Native Tauri v2 Runtime
-- **~95% Smaller Footprint**: Replaced Electron with native Tauri v2 (Rust + WebView2) for instant launch, minimal memory use, and clean shutdown.
-- **Embedded WebView2 Bootstrapper**: Both installers include Microsoft's Evergreen Bootstrapper so Windows 10/11 PCs without WebView2 install it automatically.
-- **Zero-Install Local Launcher**: Includes `Launch WorkBills.vbs` to run a standalone chromeless desktop window directly from source.
-
-### 📊 Upgraded Analytics & Task Editing
-- **Scrollable Earnings Trajectory**: Plots every bill chronologically with a sticky Y-axis, horizontal mouse-wheel scrolling, peak highlighting, and click-to-open navigation.
-- **Deliverables Mix Donut Ring**: Case-insensitive revenue share breakdown across recurring deliverables.
-- **Redesigned Task Editor**: Clean `OrvenDialog` modal, recessed subpanels, inline math in cost fields (`50 * 1.5`) with live `FormulaBadge` previews, drag-to-reorder tasks, saved task templates, and Undoable bill deletion.
-- **Invoice Export**: Choose between `Modern`, `Minimalist`, and `Corporate` HTML & PDF styles with inline logo embedding.
+### 📖 Documentation & Versioning
+- **Redesigned README & Screenshots Gallery**: Added Dark & Light dashboard, Bill Editor, Task Editor, Billing History, Command Palette, and Settings screenshots.
+- **3-Digit Patch Versioning (`MAJOR.MINOR.PPP`)**: Adopted importance-based increments (`+1`, `+10`, `+100`, minor, major) documented in `CHANGELOG.md` and `docs/ADVANCED.md`.
 
 ---
 
@@ -29,16 +20,9 @@ A ground-up architectural and visual upgrade moving **WorkBills** from Electron 
 
 | File | Description |
 | :--- | :--- |
-| **`Weekly Work Billing_2.0.0_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
-| **`Weekly Work Billing_2.0.0_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
-| **`Weekly Work Billing_2.0.0_x64-portable.exe`** | Standalone portable executable (zero installation required) |
-
----
-
-## 🔄 Upgrading from Electron v1.x
-
-1. Uninstall the old **Weekly Work Billing (v1.x)** from **Windows Settings → Apps → Installed apps** before running the v2.0.0 installer (Electron and Tauri use different install folders, so uninstalling v1.x prevents duplicate entries).
-2. **Your data is 100% safe**: `%APPDATA%\weekly-work-billing\settings.json` and any custom bill folders (e.g., Proton Drive / OneDrive) are untouched and automatically loaded by v2.0.0.
+| **`Weekly Work Billing_2.0.110_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
+| **`Weekly Work Billing_2.0.110_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
+| **`Weekly Work Billing_2.0.110_x64-portable.exe`** | Standalone portable executable (zero installation required) |
 
 ---
 
