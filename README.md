@@ -1,12 +1,10 @@
 <div align="center">
 
 <a href="https://github.com/joyalsiby/WorkBills">
-  <img src="public/logo.png" width="120" height="120" alt="WorkBills logo" />
+  <img src="docs/social-preview.png" width="100%" alt="WorkBills — Work billing &amp; invoicing. Zero clutter." />
 </a>
 
-# WorkBills
-
-### Work billing &amp; invoicing. Zero clutter.
+<br /><br />
 
 **An offline-first Windows desktop app for logging deliverables, calculating itemized rates, and exporting client-ready invoices.**<br />
 No accounts · No subscriptions · Plain JSON storage · ~4.6 MB native runtime
