@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **WorkBills — Weekly Work Billing** are documented in this file.
+All notable changes to **WorkBills** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
@@ -11,6 +11,17 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 - **`+100` (hundreds, e.g. `2.0.200`)**: Significant multi-fix or maintenance update
 - **`+0.1.0` (minor, e.g. `2.1.100`)**: New feature release
 - **`+1.0.0` (major, e.g. `3.0.100`)**: Major architecture or breaking release
+
+---
+
+## [2.0.200] - 2026-12-07
+
+### Added
+- **Automatic `%APPDATA%` Data Migration**: Both the Tauri v2 Rust backend (`src-tauri/src/lib.rs`) and local Node backend (`local-backend/server.mjs`) now store app data in `%APPDATA%\WorkBills` and automatically copy `settings.json` and default `bills/` from legacy `%APPDATA%\weekly-work-billing` on first launch.
+- **Pure-Vector GitHub Social Preview Pipeline**: Added borderless `1280×640` vector artwork (`docs/social-preview.svg`), standalone official GitHub Octocat mark (`docs/assets/github-mark-white.svg`), and `npm run social-preview` (`scripts/build-social-preview.mjs`) to render `docs/social-preview.png` via `sharp`.
+
+### Changed
+- **Full Rebrand to `WorkBills`**: Renamed repository, package (`workbills`), Rust crate & binary (`workbills.exe`), Tauri product name (`WorkBills`), bundle identifier (`com.joyal.workbills`), Windows installer artifacts (`WorkBills_<ver>_x64-*`), UI window/sidebar/about labels, and GitHub Actions release pipeline to support upcoming non-weekly billing workflows.
 
 ---
 

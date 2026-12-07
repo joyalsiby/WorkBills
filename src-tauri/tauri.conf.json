@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Weekly Work Billing",
-  "version": "2.0.110",
-  "identifier": "com.joyal.weeklyworkbilling.app",
+  "productName": "WorkBills",
+  "version": "2.0.200",
+  "identifier": "com.joyal.workbills",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1425",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "WorkBills — Weekly Work Billing",
+        "title": "WorkBills",
         "width": 1280,
         "height": 840,
         "minWidth": 960,

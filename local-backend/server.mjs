@@ -8,17 +8,53 @@ import { fileURLToPath } from "node:url";
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+function migrateLegacyAppData(legacyDir, newDir) {
+  if (!fs.existsSync(legacyDir)) return;
+
+  const legacySettings = path.join(legacyDir, "settings.json");
+  const newSettings = path.join(newDir, "settings.json");
+  if (fs.existsSync(legacySettings) && !fs.existsSync(newSettings)) {
+    try {
+      fs.copyFileSync(legacySettings, newSettings);
+    } catch {
+      // ignore migration errors
+    }
+  }
+
+  const legacyBills = path.join(legacyDir, "bills");
+  const newBills = path.join(newDir, "bills");
+  if (fs.existsSync(legacyBills)) {
+    const newHasBills =
+      fs.existsSync(newBills) && fs.readdirSync(newBills).length > 0;
+    if (!newHasBills) {
+      fs.mkdirSync(newBills, { recursive: true });
+      for (const file of fs.readdirSync(legacyBills)) {
+        const src = path.join(legacyBills, file);
+        const dst = path.join(newBills, file);
+        try {
+          if (fs.statSync(src).isFile() && !fs.existsSync(dst)) {
+            fs.copyFileSync(src, dst);
+          }
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+}
+
 function getAppDataDir() {
   const base =
     process.env.APPDATA ||
     (process.platform === "darwin"
       ? path.join(os.homedir(), "Library", "Application Support")
       : path.join(os.homedir(), ".config"));
-  // Same directory Electron used so existing settings.json carries over seamlessly
-  const dir = path.join(base, "weekly-work-billing");
+  const dir = path.join(base, "WorkBills");
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
+  // Seamlessly carry over settings and default bills from legacy weekly-work-billing folder
+  migrateLegacyAppData(path.join(base, "weekly-work-billing"), dir);
   return dir;
 }
 

@@ -40,10 +40,10 @@ backendService (src/services/backend.ts)
 
 ## 2. Storage & Data Continuity
 
-WorkBills preserves full backwards compatibility with the original Electron v1.x data layout:
+WorkBills stores app data cleanly under `%APPDATA%\WorkBills` and preserves full backwards compatibility with legacy `Weekly Work Billing` (Electron v1.x & early v2.0) installs:
 
-- **Settings file**: `%APPDATA%\weekly-work-billing\settings.json`
-- **Default bills folder**: `%APPDATA%\weekly-work-billing\bills\`
+- **Settings file**: `%APPDATA%\WorkBills\settings.json` *(auto-migrated from `%APPDATA%\weekly-work-billing\settings.json` on first launch if present)*
+- **Default bills folder**: `%APPDATA%\WorkBills\bills\` *(auto-migrated from `%APPDATA%\weekly-work-billing\bills\` when empty)*
 - **Custom storage folder**: Configurable in **Settings → Storage Folder** (works seamlessly with synced folders like Proton Drive, OneDrive, or Dropbox).
 - **Bill file format**: One JSON file per bill (`bill-YYYY-MM-DD-<id>.json`).
 
@@ -146,7 +146,7 @@ Pushing a semantic version tag (`v*`, e.g., `v2.0.0`) automatically triggers Git
 2. Runs `npm run lint` to guard code quality.
 3. Reads `release-notes.md` as the GitHub Release body.
 4. Builds and publishes the **NSIS `.exe`** and **`.msi`** installers via `tauri-apps/tauri-action@v0`.
-5. Uploads the standalone **Portable `.exe`** (`Weekly Work Billing_<version>_x64-portable.exe`) to the same GitHub Release.
+5. Uploads the standalone **Portable `.exe`** (`WorkBills_<version>_x64-portable.exe`) to the same GitHub Release.
 
 ### Cutting a New Release
 WorkBills uses `MAJOR.MINOR.PPP` (a 3-digit SemVer-compatible patch number starting from baseline `100`):

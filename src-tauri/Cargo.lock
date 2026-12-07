@@ -4316,8 +4316,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "weekly-work-billing"
-version = "2.0.110"
+name = "workbills"
+version = "2.0.200"
 dependencies = [
  "base64 0.22.1",
  "dirs 5.0.1",

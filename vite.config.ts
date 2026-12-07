@@ -17,7 +17,7 @@ async function loadFreshBackend() {
  * Vite Embedded Local Filesystem & Native Dialog Backend Plugin
  * Mirrors the Tauri v2 Rust commands so running `npm run dev` or the
  * 1-click Zero-Chrome Desktop Window Launcher reads/writes the exact same
- * `%APPDATA%\weekly-work-billing\settings.json` and `bill-*.json` files
+ * `%APPDATA%\WorkBills\settings.json` (auto-migrated from legacy `weekly-work-billing`) and `bill-*.json` files
  * and opens native Windows Explorer file/folder dialogs.
  */
 function workbillsLocalBackendPlugin(): Plugin {

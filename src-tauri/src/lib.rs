@@ -12,13 +12,51 @@ struct CloseGuardState {
     force_close: Arc<AtomicBool>,
 }
 
+fn migrate_legacy_app_data(legacy_dir: &Path, new_dir: &Path) {
+    if !legacy_dir.exists() {
+        return;
+    }
+
+    let legacy_settings = legacy_dir.join("settings.json");
+    let new_settings = new_dir.join("settings.json");
+    if legacy_settings.exists() && !new_settings.exists() {
+        let _ = fs::copy(&legacy_settings, &new_settings);
+    }
+
+    let legacy_bills = legacy_dir.join("bills");
+    let new_bills = new_dir.join("bills");
+    if legacy_bills.exists() {
+        let new_has_bills = new_bills.exists()
+            && fs::read_dir(&new_bills)
+                .map(|mut it| it.any(|e| e.ok().is_some()))
+                .unwrap_or(false);
+        if !new_has_bills {
+            let _ = fs::create_dir_all(&new_bills);
+            if let Ok(entries) = fs::read_dir(&legacy_bills) {
+                for entry in entries.flatten() {
+                    let src = entry.path();
+                    if src.is_file() {
+                        if let Some(file_name) = src.file_name() {
+                            let dst = new_bills.join(file_name);
+                            if !dst.exists() {
+                                let _ = fs::copy(&src, &dst);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn app_data_dir() -> PathBuf {
     let base = dirs::config_dir()
         .or_else(dirs::data_dir)
         .unwrap_or_else(|| PathBuf::from("."));
-    // Keep same folder name as the previous Electron userData directory for seamless data continuity
-    let dir = base.join("weekly-work-billing");
+    let dir = base.join("WorkBills");
     let _ = fs::create_dir_all(&dir);
+    // Seamlessly carry over settings and default bills from legacy %APPDATA%\weekly-work-billing
+    migrate_legacy_app_data(&base.join("weekly-work-billing"), &dir);
     dir
 }
 
@@ -336,5 +374,5 @@ pub fn run() {
             force_close_window,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Weekly Work Billing Tauri application");
+        .expect("error while running WorkBills Tauri application");
 }

@@ -1,14 +1,14 @@
 {
-  "name": "weekly-work-billing",
-  "productName": "Weekly Work Billing",
-  "version": "2.0.110",
-  "description": "Offline-first Weekly Work Billing desktop app with Orven UI and Tauri v2.",
+  "name": "workbills",
+  "productName": "WorkBills",
+  "version": "2.0.200",
+  "description": "Offline-first WorkBills desktop app with Orven UI and Tauri v2.",
   "author": "Joyal",
   "private": true,
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/joyalsiby/Weekly-Billing-App.git"
+    "url": "https://github.com/joyalsiby/WorkBills.git"
   },
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "icons": "node convertIcon.js",
+    "social-preview": "node scripts/build-social-preview.mjs",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
   },
   "dependencies": {

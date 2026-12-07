@@ -1,7 +1,7 @@
 {
-  "name": "WorkBills — Weekly Work Billing",
+  "name": "WorkBills",
   "short_name": "WorkBills",
-  "description": "Offline-first Weekly Work Billing desktop application",
+  "description": "Offline-first work billing and invoicing desktop application",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#050608",

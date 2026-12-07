@@ -579,7 +579,7 @@ export function App() {
                     </span>
                   </div>
                   <div className="mt-1 text-[11px] font-medium text-slate-500 dark:text-zinc-400 truncate">
-                    Weekly Work Billing
+                    Work Billing &amp; Invoicing
                   </div>
                 </div>
               </button>

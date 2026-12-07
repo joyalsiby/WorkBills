@@ -1,30 +1,30 @@
 <div align="center">
 
-<a href="https://github.com/joyalsiby/Weekly-Billing-App">
+<a href="https://github.com/joyalsiby/WorkBills">
   <img src="public/logo.png" width="120" height="120" alt="WorkBills logo" />
 </a>
 
 # WorkBills
 
-### Weekly work billing. Zero clutter.
+### Work billing &amp; invoicing. Zero clutter.
 
 **An offline-first Windows desktop app for logging deliverables, calculating itemized rates, and exporting client-ready invoices.**<br />
 No accounts · No subscriptions · Plain JSON storage · ~4.6 MB native runtime
 
 <br />
 
-[![Download for Windows](https://img.shields.io/github/v/release/joyalsiby/Weekly-Billing-App?style=for-the-badge&logo=windows11&logoColor=white&label=Download%20Windows&color=10B981)](https://github.com/joyalsiby/Weekly-Billing-App/releases/latest)
+[![Download for Windows](https://img.shields.io/github/v/release/joyalsiby/WorkBills?style=for-the-badge&logo=windows11&logoColor=white&label=Download%20Windows&color=10B981)](https://github.com/joyalsiby/WorkBills/releases/latest)
 &nbsp;
 [![Portable & Local Options](https://img.shields.io/badge/Portable%20%26-Zero--Install-0EA5E9?style=for-the-badge&logo=windows11&logoColor=white)](#-install)
 
 <br />
 
-[![Release](https://img.shields.io/github/actions/workflow/status/joyalsiby/Weekly-Billing-App/release.yml?style=flat-square&logo=githubactions&logoColor=white&label=release)](https://github.com/joyalsiby/Weekly-Billing-App/actions)
-[![Downloads](https://img.shields.io/github/downloads/joyalsiby/Weekly-Billing-App/total?style=flat-square&logo=github&label=downloads&color=111111)](https://github.com/joyalsiby/Weekly-Billing-App/releases)
-[![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0EA5E9?style=flat-square&logo=windows11&logoColor=white)](https://github.com/joyalsiby/Weekly-Billing-App/releases/latest)
+[![Release](https://img.shields.io/github/actions/workflow/status/joyalsiby/WorkBills/release.yml?style=flat-square&logo=githubactions&logoColor=white&label=release)](https://github.com/joyalsiby/WorkBills/actions)
+[![Downloads](https://img.shields.io/github/downloads/joyalsiby/WorkBills/total?style=flat-square&logo=github&label=downloads&color=111111)](https://github.com/joyalsiby/WorkBills/releases)
+[![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0EA5E9?style=flat-square&logo=windows11&logoColor=white)](https://github.com/joyalsiby/WorkBills/releases/latest)
 [![Runtime](https://img.shields.io/badge/Tauri%20v2-React%2018-6366F1?style=flat-square&logo=tauri&logoColor=white)](docs/ADVANCED.md)
 
-[**📖 Architecture & Guide**](docs/ADVANCED.md) &nbsp;·&nbsp; [**📦 Dependencies**](docs/DEPENDENCIES.md) &nbsp;·&nbsp; [**📝 Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**🚀 Release Notes**](release-notes.md) &nbsp;·&nbsp; [**🐞 Report an Issue**](https://github.com/joyalsiby/Weekly-Billing-App/issues) &nbsp;·&nbsp; [**🌐 joyalsiby.com**](https://joyalsiby.com)
+[**📖 Architecture & Guide**](docs/ADVANCED.md) &nbsp;·&nbsp; [**📦 Dependencies**](docs/DEPENDENCIES.md) &nbsp;·&nbsp; [**📝 Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**🚀 Release Notes**](release-notes.md) &nbsp;·&nbsp; [**🐞 Report an Issue**](https://github.com/joyalsiby/WorkBills/issues) &nbsp;·&nbsp; [**🌐 joyalsiby.com**](https://joyalsiby.com)
 
 </div>
 
@@ -32,13 +32,13 @@ No accounts · No subscriptions · Plain JSON storage · ~4.6 MB native runtime
 
 ## 💡 How It Works
 
-Spreadsheets get messy and invoicing SaaS tools lock your records behind monthly plans. **WorkBills keeps every weekly bill structured, local, and ready to send in seconds.**
+Spreadsheets get messy and invoicing SaaS tools lock your records behind monthly plans. **WorkBills keeps every bill structured, local, and ready to send in seconds.**
 
 <table>
 <tr>
 <td align="center" width="33%">
 <h3>🧾</h3>
-<b>Log weekly tasks</b><br />
+<b>Log deliverables</b><br />
 <sub>Add deliverables with rich notes, ClickUp links, and inline math like <code>50 * 1.5</code>.</sub>
 </td>
 <td align="center" width="33%">
@@ -154,13 +154,13 @@ Built on **Tauri v2 (Rust + WebView2)** (~4.6 MB installer vs ~100+ MB Electron)
 
 | Method | How |
 | :--- | :--- |
-| ⬇️ **Windows Installer *(Recommended)*** | Download `Weekly Work Billing_2.0.110_x64-setup.exe` from the [latest release](https://github.com/joyalsiby/Weekly-Billing-App/releases/latest) (bundles the WebView2 Evergreen Bootstrapper). |
-| 🏢 **MSI Package** | Download `Weekly Work Billing_2.0.110_x64_en-US.msi` for machine-wide or managed Windows installs. |
-| 🎒 **Standalone Portable** | Download `Weekly Work Billing_2.0.110_x64-portable.exe` and run it directly — zero installation required. |
+| ⬇️ **Windows Installer *(Recommended)*** | Download `WorkBills_2.0.200_x64-setup.exe` from the [latest release](https://github.com/joyalsiby/WorkBills/releases/latest) (bundles the WebView2 Evergreen Bootstrapper). |
+| 🏢 **MSI Package** | Download `WorkBills_2.0.200_x64_en-US.msi` for machine-wide or managed Windows installs. |
+| 🎒 **Standalone Portable** | Download `WorkBills_2.0.200_x64-portable.exe` and run it directly — zero installation required. |
 | ⚡ **Zero-Install Local Window** | Clone the repo, run `npm install` once, and double-click [`Launch WorkBills.vbs`](Launch%20WorkBills.vbs) for a chromeless desktop window. |
 
 > [!NOTE]
-> **Upgrading from Electron v1.x?** Uninstall the previous `Weekly Work Billing` from **Windows Settings → Apps → Installed apps** before installing v2.0.0 to avoid duplicate entries. Your settings (`%APPDATA%\weekly-work-billing\settings.json`) and custom bill folders (Proton Drive, OneDrive, etc.) are untouched and loaded automatically.
+> **Upgrading from older `Weekly Work Billing` builds?** Uninstall the previous `Weekly Work Billing` entry from **Windows Settings → Apps → Installed apps** before installing **WorkBills** to avoid duplicate entries. Your settings and default bills are automatically migrated from `%APPDATA%\weekly-work-billing` to `%APPDATA%\WorkBills`, and any custom synced bill folders (Proton Drive, OneDrive, etc.) are preserved untouched.
 
 ---
 
@@ -208,6 +208,6 @@ See the [Architecture & Advanced Guide](docs/ADVANCED.md) and [Dependencies](doc
 [![Website](https://img.shields.io/badge/joyalsiby.com-10B981?style=for-the-badge&logo=googlechrome&logoColor=white)](https://joyalsiby.com)
 [![GitHub](https://img.shields.io/badge/@joyalsiby-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/joyalsiby)
 
-<sub>Built for fast, distraction-free weekly invoicing · If WorkBills saves you time, consider giving it a ⭐</sub>
+<sub>Built for fast, distraction-free work invoicing · If WorkBills saves you time, consider giving it a ⭐</sub>
 
 </div>

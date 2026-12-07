@@ -1,0 +1,249 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" fill="none">
+  <defs>
+    <!-- Borderless Orven Obsidian Ambient Glow -->
+    <radialGradient id="spAmbientEmerald" cx="640" cy="255" r="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.14" />
+      <stop offset="46%" stop-color="#0EA5E9" stop-opacity="0.055" />
+      <stop offset="100%" stop-color="#050608" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="spIconHalo" cx="383" cy="241" r="145" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18E29E" stop-opacity="0.22" />
+      <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050608" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Subtle Dot Grid (fades cleanly to zero before edges) -->
+    <pattern id="spDots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1" fill="#FFFFFF" fill-opacity="0.07" />
+    </pattern>
+
+    <radialGradient id="spGridMaskGrad" cx="640" cy="300" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1" />
+      <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    <mask id="spGridMask">
+      <rect width="1280" height="640" fill="url(#spGridMaskGrad)" />
+    </mask>
+
+    <!-- Wordmark Gradient -->
+    <linearGradient id="spWordmarkGrad" x1="720" y1="220" x2="970" y2="275" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="55%" stop-color="#2DD4BF" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+
+    <!-- WorkBills 5-Layer Fluent Icon Gradients & Filters (verbatim from public/logo.svg) -->
+    <linearGradient id="wbBackCardBg" x1="92" y1="24" x2="412" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18E29E" />
+      <stop offset="50%" stop-color="#12C9BF" />
+      <stop offset="100%" stop-color="#1DB4F6" />
+    </linearGradient>
+
+    <linearGradient id="wbBackCardRim" x1="252" y1="20" x2="252" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D1FAE5" stop-opacity="0.95" />
+      <stop offset="55%" stop-color="#A5F3FC" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="wbDocBg" x1="42" y1="74" x2="394" y2="482" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#169977" />
+      <stop offset="36%" stop-color="#0F7463" />
+      <stop offset="72%" stop-color="#0D4F54" />
+      <stop offset="100%" stop-color="#0C3847" />
+    </linearGradient>
+
+    <radialGradient id="wbDocSheen" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(114 146) rotate(38) scale(340 270)">
+      <stop offset="0%" stop-color="#5EEAD4" stop-opacity="0.3" />
+      <stop offset="55%" stop-color="#14B8A6" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0C3847" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="wbDocRim" x1="42" y1="74" x2="394" y2="482" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A7F3D0" stop-opacity="0.85" />
+      <stop offset="38%" stop-color="#5EEAD4" stop-opacity="0.44" />
+      <stop offset="75%" stop-color="#38BDF8" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#67E8F9" stop-opacity="0.48" />
+    </linearGradient>
+
+    <linearGradient id="wbBarFill" x1="98" y1="142" x2="328" y2="398" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6FAF5" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#A7E0DF" stop-opacity="0.44" />
+    </linearGradient>
+
+    <linearGradient id="wbBarRim" x1="98" y1="142" x2="98" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.78" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.16" />
+    </linearGradient>
+
+    <linearGradient id="wbGlassFill" x1="274" y1="266" x2="480" y2="474" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EEF9FD" stop-opacity="0.66" />
+      <stop offset="46%" stop-color="#BCDCE6" stop-opacity="0.54" />
+      <stop offset="82%" stop-color="#DEF2F9" stop-opacity="0.68" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.84" />
+    </linearGradient>
+
+    <linearGradient id="wbGlassTopFrost" x1="376" y1="266" x2="376" y2="368" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.36" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="wbGlassRightFrost" x1="432" y1="370" x2="480" y2="370" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+      <stop offset="60%" stop-color="#F8FAFC" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.68" />
+    </linearGradient>
+
+    <linearGradient id="wbGlassRim" x1="274" y1="266" x2="480" y2="474" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98" />
+      <stop offset="45%" stop-color="#E2F4FA" stop-opacity="0.6" />
+      <stop offset="78%" stop-color="#CBD5E1" stop-opacity="0.64" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.94" />
+    </linearGradient>
+
+    <radialGradient id="wbOrbGlow" cx="377" cy="370" r="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5CFAC0" stop-opacity="0.72" />
+      <stop offset="52%" stop-color="#1CE39B" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="wbOrbCore" x1="327" y1="316" x2="427" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34F0AB" />
+      <stop offset="55%" stop-color="#10C886" />
+      <stop offset="100%" stop-color="#0A9B6D" />
+    </linearGradient>
+
+    <linearGradient id="wbOrbRim" x1="327" y1="316" x2="427" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D1FAE5" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#6EE7B7" stop-opacity="0.35" />
+    </linearGradient>
+
+    <filter id="wbBackShadow" x="78" y="10" width="346" height="162" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#042F2E" flood-opacity="0.24" />
+    </filter>
+
+    <filter id="wbDocShadow" x="24" y="60" width="388" height="446" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#020810" flood-opacity="0.34" />
+    </filter>
+
+    <filter id="wbBarShadow" x="86" y="138" width="256" height="284" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#042029" flood-opacity="0.32" />
+    </filter>
+
+    <filter id="wbGlassShadow" x="248" y="246" width="256" height="252" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="-6" dy="9" stdDeviation="10" flood-color="#02131A" flood-opacity="0.44" />
+    </filter>
+
+    <filter id="wbCheckShadow" x="322" y="324" width="110" height="96" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#043B2B" flood-opacity="0.35" />
+    </filter>
+
+    <clipPath id="wbGlassClip">
+      <rect x="274" y="266" width="206" height="208" rx="58" />
+    </clipPath>
+  </defs>
+
+  <!-- 1. Borderless Orven Obsidian Canvas -->
+  <rect width="1280" height="640" fill="#050608" />
+  <rect width="1280" height="640" fill="url(#spAmbientEmerald)" />
+  <rect width="1280" height="640" fill="url(#spDots)" mask="url(#spGridMask)" />
+  <circle cx="383" cy="241" r="145" fill="url(#spIconHalo)" />
+
+  <!-- 2. Centered Brand Lockup: Official WorkBills Icon + Wordmark -->
+  <g transform="translate(306, 168) scale(0.285)">
+    <g filter="url(#wbBackShadow)">
+      <rect x="92" y="22" width="318" height="132" rx="34" fill="url(#wbBackCardBg)" />
+      <rect x="93.75" y="23.75" width="314.5" height="128.5" rx="32.25" stroke="url(#wbBackCardRim)" stroke-width="3.5" />
+    </g>
+    <g filter="url(#wbDocShadow)">
+      <rect x="42" y="74" width="352" height="408" rx="58" fill="url(#wbDocBg)" />
+      <rect x="42" y="74" width="352" height="408" rx="58" fill="url(#wbDocSheen)" />
+      <rect x="43.75" y="75.75" width="348.5" height="404.5" rx="56.25" stroke="url(#wbDocRim)" stroke-width="3.5" />
+    </g>
+    <g filter="url(#wbBarShadow)">
+      <rect x="98" y="146" width="164" height="28" rx="14" fill="url(#wbBarFill)" />
+      <rect x="99" y="147" width="162" height="26" rx="13" stroke="url(#wbBarRim)" stroke-width="2" />
+      <circle cx="318" cy="160" r="14" fill="url(#wbBarFill)" />
+      <circle cx="318" cy="160" r="13" stroke="url(#wbBarRim)" stroke-width="2" />
+      <rect x="98" y="218" width="234" height="24" rx="12" fill="url(#wbBarFill)" />
+      <rect x="99" y="219" width="232" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+      <rect x="98" y="274" width="194" height="24" rx="12" fill="url(#wbBarFill)" />
+      <rect x="99" y="275" width="192" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+      <rect x="98" y="330" width="142" height="24" rx="12" fill="url(#wbBarFill)" />
+      <rect x="99" y="331" width="140" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+      <rect x="98" y="394" width="122" height="24" rx="12" fill="url(#wbBarFill)" />
+      <rect x="99" y="395" width="120" height="22" rx="11" stroke="url(#wbBarRim)" stroke-width="2" />
+    </g>
+    <g filter="url(#wbGlassShadow)">
+      <rect x="274" y="266" width="206" height="208" rx="58" fill="url(#wbGlassFill)" />
+      <g clip-path="url(#wbGlassClip)">
+        <rect x="432" y="266" width="48" height="208" fill="url(#wbGlassRightFrost)" />
+        <rect x="274" y="266" width="206" height="102" fill="url(#wbGlassTopFrost)" />
+      </g>
+      <rect x="275.75" y="267.75" width="202.5" height="204.5" rx="56.25" stroke="url(#wbGlassRim)" stroke-width="3.5" />
+    </g>
+    <circle cx="377" cy="370" r="82" fill="url(#wbOrbGlow)" />
+    <circle cx="377" cy="370" r="56" fill="url(#wbOrbCore)" />
+    <circle cx="377" cy="370" r="54.25" stroke="url(#wbOrbRim)" stroke-width="3.5" />
+    <g filter="url(#wbCheckShadow)">
+      <path d="M350 371.5 L368.5 390 L405 351" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+  </g>
+
+  <text
+    x="484"
+    y="278"
+    font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    font-size="108"
+    font-weight="700"
+    letter-spacing="-3"
+  >
+    <tspan fill="#F8FAFC">Work</tspan><tspan fill="url(#spWordmarkGrad)">Bills</tspan>
+  </text>
+
+  <!-- 3. Clean Tagline & Minimal Metadata (zero borders, zero clutter) -->
+  <text
+    x="640"
+    y="386"
+    text-anchor="middle"
+    font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    font-size="31"
+    font-weight="500"
+    letter-spacing="-0.4"
+    fill="#E2E8F0"
+  >
+    Work billing &amp; invoicing. Zero clutter.
+  </text>
+
+  <text
+    x="640"
+    y="436"
+    text-anchor="middle"
+    font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    font-size="20"
+    font-weight="400"
+    fill="#8B95A5"
+  >
+    Offline-first Windows desktop app<tspan fill="#10B981">&#160;&#160;&#160;·&#160;&#160;&#160;</tspan>Instant HTML &amp; PDF<tspan fill="#10B981">&#160;&#160;&#160;·&#160;&#160;&#160;</tspan>Tauri v2
+  </text>
+
+  <!-- 4. Minimal Official GitHub Mark + Repo Slug -->
+  <g transform="translate(508, 514)">
+    <g transform="scale(0.245)">
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z" fill="#CBD5E1" />
+    </g>
+    <text
+      x="38"
+      y="19"
+      font-family="Consolas, Cascadia Code, ui-monospace, monospace"
+      font-size="20"
+      font-weight="500"
+      letter-spacing="0.2"
+      fill="#CBD5E1"
+    >
+      joyalsiby/WorkBills
+    </text>
+  </g>
+</svg>

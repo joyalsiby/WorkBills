@@ -173,7 +173,7 @@ export const SettingsPanel: React.FC = () => {
         <SectionHeader
           icon={<HardDrive className="w-4 h-4" />}
           title="Storage Folder"
-          description="Directory where your weekly bill JSON files are stored and loaded."
+          description="Directory where your bill JSON files are stored and loaded."
         />
 
         <form
@@ -545,9 +545,9 @@ export const SettingsPanel: React.FC = () => {
           <span className="font-semibold text-slate-700 dark:text-zinc-200">
             WorkBills
           </span>
-          <span className="font-mono">v2.0.0</span>
+          <span className="font-mono">v2.0.200</span>
           <span>·</span>
-          <span>Offline-first Weekly Work Billing</span>
+          <span>Offline-first Work Billing &amp; Invoicing</span>
         </div>
         <span className="font-mono text-[11px] text-slate-400 dark:text-zinc-500">
           Orven UI · Tauri v2 + React
