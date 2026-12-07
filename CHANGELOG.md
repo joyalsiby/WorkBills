@@ -14,6 +14,19 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 
 ---
 
+## [2.1.100] - 2026-12-07
+
+### Added
+- **In-App Software Updates Tracker & Downloader**: Added a **Software Updates** card in Settings (`src/components/SettingsPanel.tsx`) powered by GitHub Releases (`src/utils/updater.ts`) with SemVer version comparison, silent background checks on startup (`autoCheckUpdates` toggle in `settings.json`), subtle sidebar `Update` / `Ready` badges, and a Command Palette (`Ctrl+K`) **Check for Updates** action.
+- **Native Windows Update Downloads & Installer Launch**: Added `download_update_asset`, `launch_downloaded_update`, and `reveal_in_folder` commands in both Tauri v2 Rust (`src-tauri/src/lib.rs`) and the local Node backend (`local-backend/server.mjs`) with live `SegmentedMeter` download progress, package format selection (NSIS `.exe`, `.msi`, Portable `.exe`), atomic `.part` downloads into `Downloads`, and unsaved-changes protection before running the installer.
+- **Dynamic Build Version Injection**: Injected `__APP_VERSION__` from `package.json` in `vite.config.ts` so Settings and the updater always stay in sync with the packaged version.
+
+### Changed
+- **Orven Obsidian Social Preview & README Banner**: Redesigned `docs/assets/social-preview.svg` / `.png` to authentically mirror WorkBills' Orven Obsidian dashboard UI and set it as the full-width `README.md` header banner.
+- **Project Structure Organization**: Moved `convertIcon.js` → `scripts/build-icons.mjs`, `release-notes.md` → `docs/RELEASE_NOTES.md`, `docs/social-preview.*` → `docs/assets/`, and consolidated `src/lib/utils.ts` → `src/utils/cn.ts`.
+
+---
+
 ## [2.0.200] - 2026-12-07
 
 ### Added

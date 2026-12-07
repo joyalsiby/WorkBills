@@ -1,12 +1,43 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+let currentDownloadProgress = { downloaded: 0, total: 0, percent: 0 };
+
+function getDownloadsDir() {
+  const dir = path.join(os.homedir(), "Downloads");
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  return dir;
+}
+
+function isAllowedUpdateUrl(url) {
+  const str = String(url || "");
+  return (
+    str.startsWith("https://github.com/joyalsiby/WorkBills/releases/download/") ||
+    str.startsWith("https://objects.githubusercontent.com/")
+  );
+}
+
+function sanitizeAssetFilename(fileName) {
+  const trimmed = String(fileName || "").trim();
+  if (
+    !trimmed ||
+    trimmed.includes("..") ||
+    trimmed.includes("/") ||
+    trimmed.includes("\\")
+  ) {
+    throw new Error("Invalid update filename");
+  }
+  return path.basename(trimmed);
+}
 
 function migrateLegacyAppData(legacyDir, newDir) {
   if (!fs.existsSync(legacyDir)) return;
@@ -311,6 +342,104 @@ export async function executeCommand(cmd, args = {}) {
           // ignore
         }
       }
+    }
+
+    case "get_download_progress":
+      return currentDownloadProgress;
+
+    case "download_update_asset": {
+      const url = String(args.url || "");
+      if (!isAllowedUpdateUrl(url)) {
+        throw new Error("Refused to download from untrusted update URL");
+      }
+      const safeName = sanitizeAssetFilename(args.fileName);
+      const expectedTotal = Number(args.totalSize) || 0;
+      const dir = getDownloadsDir();
+      const finalPath = path.join(dir, safeName);
+      const partPath = path.join(dir, `${safeName}.part`);
+
+      currentDownloadProgress = {
+        downloaded: 0,
+        total: expectedTotal,
+        percent: 0,
+      };
+
+      const res = await fetch(url, { redirect: "follow" });
+      if (!res.ok || !res.body) {
+        throw new Error(`Download failed with HTTP ${res.status}`);
+      }
+
+      const headerTotal = Number(res.headers.get("content-length")) || 0;
+      const total = headerTotal || expectedTotal;
+      const fileStream = fs.createWriteStream(partPath);
+      const reader = res.body.getReader();
+      let downloaded = 0;
+
+      try {
+        // eslint-disable-next-line no-constant-condition
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            fileStream.write(Buffer.from(value));
+            downloaded += value.byteLength;
+            const percent =
+              total > 0 ? Math.min(99, Math.floor((downloaded * 100) / total)) : 0;
+            currentDownloadProgress = { downloaded, total, percent };
+          }
+        }
+        await new Promise((resolve, reject) => {
+          fileStream.end(() => resolve(undefined));
+          fileStream.on("error", reject);
+        });
+      } catch (err) {
+        fileStream.destroy();
+        if (fs.existsSync(partPath)) fs.unlinkSync(partPath);
+        throw err;
+      }
+
+      if (fs.existsSync(finalPath)) {
+        fs.unlinkSync(finalPath);
+      }
+      fs.renameSync(partPath, finalPath);
+      currentDownloadProgress = {
+        downloaded,
+        total: total || downloaded,
+        percent: 100,
+      };
+      return finalPath;
+    }
+
+    case "launch_downloaded_update": {
+      const target = path.resolve(String(args.filePath || "").trim());
+      const downloadsDir = path.resolve(getDownloadsDir());
+      const ext = path.extname(target).toLowerCase();
+      if (!fs.existsSync(target) || (ext !== ".exe" && ext !== ".msi")) {
+        throw new Error("Downloaded installer not found");
+      }
+      if (!target.toLowerCase().startsWith(downloadsDir.toLowerCase())) {
+        throw new Error("Installer must reside in the Downloads folder");
+      }
+      const child = spawn("cmd", ["/c", "start", "", target], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+      });
+      child.unref();
+      return true;
+    }
+
+    case "reveal_in_folder": {
+      const target = path.resolve(String(args.filePath || "").trim());
+      if (!fs.existsSync(target)) {
+        throw new Error("File not found");
+      }
+      const child = spawn("explorer.exe", [`/select,${target}`], {
+        detached: true,
+        stdio: "ignore",
+      });
+      child.unref();
+      return true;
     }
 
     default:

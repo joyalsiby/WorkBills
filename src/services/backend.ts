@@ -1,4 +1,10 @@
-import { Bill, DensityMode, Settings, ThemeMode } from "../types";
+import {
+  Bill,
+  DensityMode,
+  Settings,
+  ThemeMode,
+  UpdateDownloadProgress,
+} from "../types";
 import { exportBillToJsPdf, generateBillHtml } from "../utils/exportHtml";
 
 const UI_PREFS_KEY = "workbills_ui_prefs_v2";
@@ -342,6 +348,93 @@ export const backendService = {
       }
     }
     window.open(url, "_blank", "noopener,noreferrer");
+  },
+
+  async downloadUpdateAsset(
+    url: string,
+    fileName: string,
+    totalSize: number,
+    onProgress?: (progress: UpdateDownloadProgress) => void
+  ): Promise<{ mode: "native"; path: string } | { mode: "browser" }> {
+    if (isTauriRuntime()) {
+      let unlisten: (() => void) | undefined;
+      try {
+        if (onProgress) {
+          const { listen } = await import("@tauri-apps/api/event");
+          unlisten = await listen<UpdateDownloadProgress>(
+            "update-download-progress",
+            (event) => {
+              if (event.payload) onProgress(event.payload);
+            }
+          );
+        }
+        const savedPath = await tauriInvoke<string>("download_update_asset", {
+          url,
+          fileName,
+          totalSize,
+        });
+        return { mode: "native", path: savedPath };
+      } finally {
+        unlisten?.();
+      }
+    }
+
+    let pollTimer: number | undefined;
+    try {
+      if (onProgress) {
+        pollTimer = window.setInterval(async () => {
+          const prog = await viteRpc<UpdateDownloadProgress>(
+            "get_download_progress",
+            {},
+            3000
+          );
+          if (prog.ok && prog.data) {
+            onProgress(prog.data);
+          }
+        }, 200);
+      }
+      const res = await viteRpc<string>(
+        "download_update_asset",
+        { url, fileName, totalSize },
+        600000
+      );
+      if (res.ok && res.data) {
+        onProgress?.({
+          downloaded: totalSize || 1,
+          total: totalSize || 1,
+          percent: 100,
+        });
+        return { mode: "native", path: res.data };
+      }
+    } finally {
+      if (pollTimer !== undefined) {
+        window.clearInterval(pollTimer);
+      }
+    }
+
+    await this.openExternalUrl(url);
+    return { mode: "browser" };
+  },
+
+  async launchDownloadedUpdate(filePath: string): Promise<void> {
+    if (!filePath) return;
+    if (isTauriRuntime()) {
+      await tauriInvoke("launch_downloaded_update", { filePath });
+      return;
+    }
+    const res = await viteRpc("launch_downloaded_update", { filePath });
+    if (!res.ok) {
+      throw new Error("Unable to launch downloaded installer.");
+    }
+  },
+
+  async revealInFolder(filePath: string): Promise<void> {
+    if (!filePath) return;
+    if (isTauriRuntime()) {
+      await tauriInvoke("reveal_in_folder", { filePath });
+      return;
+    }
+    await viteRpc("reveal_in_folder", { filePath });
   },
 
   async forceCloseWindow(): Promise<void> {

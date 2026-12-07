@@ -26,6 +26,7 @@ backendService (src/services/backend.ts)
   - `read_logo_data_uri` (reads PNG/JPG/SVG/WebP as base64 `data:` URI for preview & inline export embedding)
   - `write_text_file` (writes exported HTML safely)
   - `export_html_to_pdf` (invokes headless Microsoft Edge or Google Chrome with `CREATE_NO_WINDOW` to print vector PDFs cleanly without flashing a console window)
+  - `download_update_asset`, `launch_downloaded_update`, `reveal_in_folder` (downloads verified GitHub Release installers into `Downloads` with live `update-download-progress` events, opens Explorer to the file, or launches the installer)
   - `force_close_window` (cooperates with `window-close-request` unsaved-changes guard)
 - **Permissions**: Scoped via `src-tauri/capabilities/default.json` (`core:default`, `dialog:default`, `fs:default`, `opener:default`).
 - **Single-Instance Enforcement**: Uses `tauri-plugin-single-instance` (registered first in `src-tauri/src/lib.rs`) so clicking a desktop or Start Menu shortcut while WorkBills is already running restores (if minimized) and focuses the existing main window instead of launching a duplicate window.
@@ -56,6 +57,7 @@ WorkBills stores app data cleanly under `%APPDATA%\WorkBills` and preserves full
   "theme": "dark",
   "density": "comfortable",
   "uiScale": 105,
+  "autoCheckUpdates": true,
   "exportOptions": {
     "showTaskLinks": true,
     "showCostBreakdown": true,

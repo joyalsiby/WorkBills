@@ -3,9 +3,10 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
 struct CloseGuardState {
@@ -316,6 +317,211 @@ fn export_html_to_pdf(html: String, output_pdf_path: String) -> Result<bool, Str
     }
 }
 
+fn downloads_dir() -> PathBuf {
+    let dir = dirs::download_dir().unwrap_or_else(|| app_data_dir().join("updates"));
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
+fn is_allowed_update_url(url: &str) -> bool {
+    url.starts_with("https://github.com/joyalsiby/WorkBills/releases/download/")
+        || url.starts_with("https://objects.githubusercontent.com/")
+}
+
+fn sanitize_asset_filename(file_name: &str) -> Result<String, String> {
+    let trimmed = file_name.trim();
+    if trimmed.is_empty() || trimmed.contains("..") || trimmed.contains('/') || trimmed.contains('\\') {
+        return Err("Invalid update filename".to_string());
+    }
+    let name = Path::new(trimmed)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| "Invalid update filename".to_string())?;
+    Ok(name.to_string())
+}
+
+#[tauri::command]
+async fn download_update_asset(
+    app: AppHandle,
+    url: String,
+    file_name: String,
+    total_size: u64,
+) -> Result<String, String> {
+    if !is_allowed_update_url(&url) {
+        return Err("Refused to download from untrusted update URL".to_string());
+    }
+    let safe_name = sanitize_asset_filename(&file_name)?;
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = downloads_dir();
+        let final_path = dir.join(&safe_name);
+        let part_path = dir.join(format!("{}.part", safe_name));
+        let _ = fs::remove_file(&part_path);
+
+        let _ = app.emit(
+            "update-download-progress",
+            serde_json::json!({
+                "downloaded": 0u64,
+                "total": total_size,
+                "percent": 0u64
+            }),
+        );
+
+        #[cfg(target_os = "windows")]
+        let curl_bin = "curl.exe";
+        #[cfg(not(target_os = "windows"))]
+        let curl_bin = "curl";
+
+        let mut cmd = Command::new(curl_bin);
+        cmd.arg("-f")
+            .arg("-S")
+            .arg("-L")
+            .arg("-s")
+            .arg("--connect-timeout")
+            .arg("15")
+            .arg("-o")
+            .arg(&part_path)
+            .arg(&url)
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        }
+
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| format!("Failed to start download: {}", e))?;
+
+        loop {
+            match child.try_wait() {
+                Ok(Some(status)) => {
+                    if status.success() && part_path.exists() {
+                        let final_bytes = fs::metadata(&part_path).map(|m| m.len()).unwrap_or(0);
+                        if final_bytes == 0 {
+                            let _ = fs::remove_file(&part_path);
+                            return Err("Downloaded update file was empty".to_string());
+                        }
+                        if final_path.exists() {
+                            let _ = fs::remove_file(&final_path);
+                        }
+                        if fs::rename(&part_path, &final_path).is_err() {
+                            fs::copy(&part_path, &final_path)
+                                .map_err(|e| format!("Failed to save downloaded update: {}", e))?;
+                            let _ = fs::remove_file(&part_path);
+                        }
+                        let effective_total = if total_size > 0 { total_size } else { final_bytes };
+                        let _ = app.emit(
+                            "update-download-progress",
+                            serde_json::json!({
+                                "downloaded": final_bytes,
+                                "total": effective_total,
+                                "percent": 100u64
+                            }),
+                        );
+                        return Ok(final_path.to_string_lossy().to_string());
+                    } else {
+                        let mut err_buf = String::new();
+                        if let Some(mut stderr) = child.stderr.take() {
+                            use std::io::Read;
+                            let _ = stderr.read_to_string(&mut err_buf);
+                        }
+                        let _ = fs::remove_file(&part_path);
+                        let msg = err_buf.trim();
+                        return Err(if msg.is_empty() {
+                            "Update download failed".to_string()
+                        } else {
+                            format!("Download failed: {}", msg)
+                        });
+                    }
+                }
+                Ok(None) => {
+                    let downloaded = fs::metadata(&part_path).map(|m| m.len()).unwrap_or(0);
+                    let percent = if total_size > 0 {
+                        ((downloaded.saturating_mul(100)) / total_size).min(99)
+                    } else {
+                        0
+                    };
+                    let _ = app.emit(
+                        "update-download-progress",
+                        serde_json::json!({
+                            "downloaded": downloaded,
+                            "total": total_size,
+                            "percent": percent
+                        }),
+                    );
+                    std::thread::sleep(Duration::from_millis(120));
+                }
+                Err(e) => {
+                    let _ = fs::remove_file(&part_path);
+                    return Err(format!("Download interrupted: {}", e));
+                }
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("Download task error: {}", e))?
+}
+
+#[tauri::command]
+fn launch_downloaded_update(file_path: String) -> Result<(), String> {
+    let target = PathBuf::from(file_path.trim());
+    if !target.exists() || !target.is_file() {
+        return Err("Downloaded installer was not found on disk".to_string());
+    }
+    let ext = target
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if ext != "exe" && ext != "msi" {
+        return Err("Only .exe and .msi installers can be launched".to_string());
+    }
+    let canon_dir = fs::canonicalize(downloads_dir()).map_err(|e| e.to_string())?;
+    let canon_target = fs::canonicalize(&target).map_err(|e| e.to_string())?;
+    if !canon_target.starts_with(&canon_dir) {
+        return Err("Installer must reside in the Downloads folder".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut cmd = Command::new("cmd");
+        cmd.args(["/C", "start", ""])
+            .arg(&target)
+            .creation_flags(0x08000000);
+        cmd.spawn()
+            .map_err(|e| format!("Failed to launch installer: {}", e))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("Installer launch is only supported on Windows".to_string())
+    }
+}
+
+#[tauri::command]
+fn reveal_in_folder(file_path: String) -> Result<(), String> {
+    let target = PathBuf::from(file_path.trim());
+    if !target.exists() {
+        return Err("File not found".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("explorer.exe")
+            .arg(format!("/select,{}", target.to_string_lossy()))
+            .spawn()
+            .map_err(|e| format!("Failed to open Explorer: {}", e))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(())
+    }
+}
+
 #[tauri::command]
 fn force_close_window(app: AppHandle, state: State<'_, CloseGuardState>) {
     state.force_close.store(true, Ordering::SeqCst);
@@ -371,6 +577,9 @@ pub fn run() {
             read_logo_data_uri,
             write_text_file,
             export_html_to_pdf,
+            download_update_asset,
+            launch_downloaded_update,
+            reveal_in_folder,
             force_close_window,
         ])
         .run(tauri::generate_context!())

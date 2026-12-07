@@ -4,6 +4,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+const pkg = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), "package.json"), "utf8")
+) as { version?: string };
+const appVersion = pkg.version || "0.0.0";
+
 const host = process.env.TAURI_DEV_HOST;
 
 async function loadFreshBackend() {
@@ -60,6 +65,9 @@ function workbillsLocalBackendPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), workbillsLocalBackendPlugin()],
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
   clearScreen: false,
   build: {
     chunkSizeWarningLimit: 800,

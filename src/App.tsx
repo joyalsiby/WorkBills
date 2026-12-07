@@ -80,6 +80,7 @@ export function App() {
     duplicateBill,
     deleteBill,
     undoDeleteBill,
+    updateStatus,
   } = useAppContext();
 
   const { openContextMenu } = useContextMenu();
@@ -507,6 +508,12 @@ export function App() {
       id: "settings",
       label: "Settings",
       icon: <Settings className="w-4 h-4" />,
+      badge:
+        updateStatus === "downloaded"
+          ? "Ready"
+          : updateStatus === "available" || updateStatus === "downloading"
+          ? "Update"
+          : undefined,
       onClick: () => requestNavigation("settings"),
     },
   ];
@@ -642,8 +649,10 @@ export function App() {
                         className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums font-medium ${
                           item.badge === "Unsaved"
                             ? "bg-amber-500/15 text-amber-500 dark:text-amber-300 font-semibold"
-                            : item.badge === "Open"
-                            ? "bg-emerald-500/15 text-emerald-500 dark:text-emerald-300"
+                            : item.badge === "Open" ||
+                              item.badge === "Update" ||
+                              item.badge === "Ready"
+                            ? "bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 font-semibold"
                             : active
                             ? "bg-white/15 text-white"
                             : "bg-slate-200/70 dark:bg-white/[0.05] text-slate-500 dark:text-zinc-400"

@@ -45,12 +45,49 @@ export interface Settings {
   theme?: ThemeMode;
   density?: DensityMode;
   uiScale?: number;
+  autoCheckUpdates?: boolean;
   exportOptions: {
     showTaskLinks: boolean;
     showCostBreakdown: boolean;
     themeStyle: ExportThemeStyle;
   };
   taskTemplates: TaskTemplate[];
+}
+
+export type ReleaseAssetKind = "installer" | "msi" | "portable" | "other";
+
+export interface ReleaseAsset {
+  name: string;
+  downloadUrl: string;
+  size: number;
+  kind: ReleaseAssetKind;
+}
+
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  releaseName: string;
+  releaseUrl: string;
+  publishedAt: string;
+  releaseNotes: string;
+  recommendedAsset: ReleaseAsset | null;
+  assets: ReleaseAsset[];
+}
+
+export type UpdateStatus =
+  | "idle"
+  | "checking"
+  | "up-to-date"
+  | "available"
+  | "downloading"
+  | "downloaded"
+  | "error";
+
+export interface UpdateDownloadProgress {
+  downloaded: number;
+  total: number;
+  percent: number;
 }
 
 export function computeTaskTotal(task: Task): number {

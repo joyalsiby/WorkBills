@@ -1,6 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  ArrowUpRight,
   Bookmark,
+  CheckCircle2,
+  Download,
+  ExternalLink,
   FileText,
   FolderOpen,
   HardDrive,
@@ -8,6 +12,7 @@ import {
   Info,
   Keyboard,
   Layout,
+  RefreshCw,
   RotateCcw,
   Trash2,
   X,
@@ -23,12 +28,20 @@ import {
 import { DensityMode, ExportThemeStyle, ThemeMode } from "../types";
 import { backendService } from "../services/backend";
 import {
+  RELEASES_PAGE_URL,
+  extractReleaseHighlights,
+  formatBytes,
+  getAssetDisplayLabel,
+} from "../utils/updater";
+import {
   ActionButton,
   IconActionButton,
   OrvenInput,
   OrvenSelect,
+  OrvenSubpanel,
   OrvenSwitch,
   SectionHeader,
+  SegmentedMeter,
   StatusPill,
   SurfaceCard,
 } from "./ui/OrvenUI";
@@ -88,12 +101,70 @@ export const SettingsPanel: React.FC = () => {
     resetZoom,
     updateSettings,
     showToast,
+    appVersion,
+    updateStatus,
+    updateInfo,
+    updateError,
+    lastCheckedAt,
+    downloadProgress,
+    downloadedPath,
+    downloadedAssetName,
+    checkForUpdates,
+    downloadUpdate,
+    installDownloadedUpdate,
+    revealDownloadedUpdate,
   } = useAppContext();
 
   const [folderInput, setFolderInput] = useState(settings.storagePath || "");
   const [pickingFolder, setPickingFolder] = useState(false);
   const [pickingLogo, setPickingLogo] = useState(false);
   const [logoPreviewUri, setLogoPreviewUri] = useState<string | null>(null);
+  const [selectedAssetName, setSelectedAssetName] = useState<string>("");
+
+  useEffect(() => {
+    if (updateInfo?.recommendedAsset) {
+      setSelectedAssetName(updateInfo.recommendedAsset.name);
+    } else if (updateInfo?.assets?.[0]) {
+      setSelectedAssetName(updateInfo.assets[0].name);
+    }
+  }, [updateInfo]);
+
+  const selectedAsset = useMemo(() => {
+    if (!updateInfo?.assets?.length) return null;
+    return (
+      updateInfo.assets.find((a) => a.name === selectedAssetName) ||
+      updateInfo.recommendedAsset ||
+      updateInfo.assets[0]
+    );
+  }, [updateInfo, selectedAssetName]);
+
+  const releaseHighlights = useMemo(
+    () => extractReleaseHighlights(updateInfo?.releaseNotes || "", 5),
+    [updateInfo?.releaseNotes]
+  );
+
+  const formattedLastChecked = useMemo(() => {
+    if (!lastCheckedAt) return "Not checked yet";
+    const dt = new Date(lastCheckedAt);
+    if (Number.isNaN(dt.getTime())) return "Not checked yet";
+    return dt.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }, [lastCheckedAt]);
+
+  const formattedPublishedAt = useMemo(() => {
+    if (!updateInfo?.publishedAt) return "";
+    const dt = new Date(updateInfo.publishedAt);
+    if (Number.isNaN(dt.getTime())) return "";
+    return dt.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  }, [updateInfo?.publishedAt]);
 
   useEffect(() => {
     setFolderInput(settings.storagePath || "");
@@ -538,14 +609,297 @@ export const SettingsPanel: React.FC = () => {
         </div>
       </SurfaceCard>
 
-      {/* 6. About Card */}
+      {/* 6. Software Updates */}
+      <SurfaceCard
+        glow={
+          updateStatus === "available" || updateStatus === "downloaded"
+            ? "emerald"
+            : "none"
+        }
+        className="space-y-3"
+      >
+        <SectionHeader
+          icon={<Download className="w-4 h-4" />}
+          title="Software Updates"
+          description={`Installed: v${appVersion} · Last checked: ${formattedLastChecked}`}
+          badge={
+            updateStatus === "available" && updateInfo ? (
+              <StatusPill tone="emerald" dot>
+                v{updateInfo.latestVersion} available
+              </StatusPill>
+            ) : updateStatus === "downloaded" ? (
+              <StatusPill tone="emerald" dot>
+                Ready to install
+              </StatusPill>
+            ) : updateStatus === "downloading" ? (
+              <StatusPill tone="sky" dot>
+                Downloading {downloadProgress?.percent ?? 0}%
+              </StatusPill>
+            ) : updateStatus === "up-to-date" ? (
+              <StatusPill tone="neutral">Up to date</StatusPill>
+            ) : updateStatus === "checking" ? (
+              <StatusPill tone="neutral">Checking...</StatusPill>
+            ) : updateStatus === "error" ? (
+              <StatusPill tone="rose">Check failed</StatusPill>
+            ) : undefined
+          }
+          actions={
+            <ActionButton
+              variant="glass"
+              size="md"
+              disabled={
+                updateStatus === "checking" || updateStatus === "downloading"
+              }
+              onClick={() => checkForUpdates(true)}
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${
+                  updateStatus === "checking" ? "animate-spin" : ""
+                }`}
+              />
+              <span>
+                {updateStatus === "checking"
+                  ? "Checking..."
+                  : "Check for Updates"}
+              </span>
+            </ActionButton>
+          }
+        />
+
+        {/* Available / Downloading / Downloaded Update Panel */}
+        {updateInfo?.hasUpdate &&
+          (updateStatus === "available" ||
+            updateStatus === "downloading" ||
+            updateStatus === "downloaded") && (
+            <OrvenSubpanel className="space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {updateInfo.releaseName ||
+                        `WorkBills v${updateInfo.latestVersion}`}
+                    </span>
+                    <StatusPill tone="emerald">
+                      <span className="font-mono text-[10px]">
+                        v{updateInfo.latestVersion}
+                      </span>
+                    </StatusPill>
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
+                    {formattedPublishedAt && (
+                      <span>Released {formattedPublishedAt}</span>
+                    )}
+                    {selectedAsset && (
+                      <span>
+                        {formattedPublishedAt ? " · " : ""}
+                        <span className="font-mono text-[11px] text-slate-600 dark:text-zinc-300">
+                          {selectedAsset.name}
+                        </span>
+                        {selectedAsset.size > 0
+                          ? ` (${formatBytes(selectedAsset.size)})`
+                          : ""}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {updateStatus === "downloaded" && downloadedPath ? (
+                    <>
+                      <ActionButton
+                        variant="glass"
+                        size="md"
+                        onClick={revealDownloadedUpdate}
+                      >
+                        <FolderOpen className="w-3.5 h-3.5" />
+                        <span>Show in Folder</span>
+                      </ActionButton>
+                      <ActionButton
+                        variant="pearl"
+                        size="md"
+                        onClick={installDownloadedUpdate}
+                      >
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                        <span>Run Installer</span>
+                      </ActionButton>
+                    </>
+                  ) : (
+                    <>
+                      <ActionButton
+                        variant="glass"
+                        size="md"
+                        onClick={() =>
+                          backendService.openExternalUrl(updateInfo.releaseUrl)
+                        }
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Release Notes</span>
+                      </ActionButton>
+                      <ActionButton
+                        variant="pearl"
+                        size="md"
+                        disabled={updateStatus === "downloading"}
+                        onClick={() =>
+                          downloadUpdate(selectedAsset || undefined)
+                        }
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>
+                          {updateStatus === "downloading"
+                            ? "Downloading..."
+                            : "Download Update"}
+                        </span>
+                      </ActionButton>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Package Selector when multiple Windows assets exist */}
+              {updateInfo.assets.length > 1 &&
+                updateStatus === "available" && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                    <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                      Download package
+                    </span>
+                    <div className="w-full sm:w-72">
+                      <OrvenSelect
+                        value={selectedAsset?.name || ""}
+                        onChange={(val) => setSelectedAssetName(val)}
+                        options={updateInfo.assets.map((asset) => ({
+                          value: asset.name,
+                          label: `${getAssetDisplayLabel(asset)}${
+                            asset.size > 0
+                              ? ` · ${formatBytes(asset.size)}`
+                              : ""
+                          }`,
+                        }))}
+                      />
+                    </div>
+                  </div>
+                )}
+
+              {/* Live Download Progress Meter */}
+              {updateStatus === "downloading" && downloadProgress && (
+                <div className="space-y-1.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-zinc-300 tabular-nums">
+                    <span className="truncate font-mono text-[11px]">
+                      {downloadedAssetName || selectedAsset?.name}
+                    </span>
+                    <span className="shrink-0 text-slate-500 dark:text-zinc-400">
+                      {formatBytes(downloadProgress.downloaded)}
+                      {downloadProgress.total > 0
+                        ? ` / ${formatBytes(downloadProgress.total)}`
+                        : ""}
+                    </span>
+                  </div>
+                  <SegmentedMeter
+                    percent={downloadProgress.percent}
+                    segments={32}
+                    tone="emerald"
+                    label={`${downloadProgress.percent}%`}
+                  />
+                </div>
+              )}
+
+              {/* Downloaded Confirmation */}
+              {updateStatus === "downloaded" && downloadedPath && (
+                <div className="flex items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06] text-xs text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span className="truncate">
+                    Saved to{" "}
+                    <span className="font-mono text-[11px]">
+                      {downloadedPath}
+                    </span>
+                  </span>
+                </div>
+              )}
+
+              {/* Clean Release Highlights */}
+              {releaseHighlights.length > 0 && (
+                <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] space-y-1">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                    What&apos;s New
+                  </div>
+                  <ul className="space-y-1 text-xs text-slate-600 dark:text-zinc-300 list-disc pl-4">
+                    {releaseHighlights.map((item, idx) => (
+                      <li key={idx} className="leading-relaxed">
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </OrvenSubpanel>
+          )}
+
+        {/* Up-to-date note */}
+        {updateStatus === "up-to-date" && (
+          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-slate-100/75 dark:bg-white/[0.03] text-xs text-slate-600 dark:text-zinc-300">
+            <span className="flex items-center gap-2 min-w-0">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+              <span>
+                You&apos;re running the latest release of WorkBills (
+                <span className="font-mono">v{appVersion}</span>).
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                backendService.openExternalUrl(
+                  updateInfo?.releaseUrl || RELEASES_PAGE_URL
+                )
+              }
+              className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer shrink-0"
+            >
+              View Releases
+            </button>
+          </div>
+        )}
+
+        {/* Error banner (manual check or download failure) */}
+        {updateError && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-rose-500/10 text-xs text-rose-600 dark:text-rose-300">
+            <span className="min-w-0">{updateError}</span>
+            <button
+              type="button"
+              onClick={() => backendService.openExternalUrl(RELEASES_PAGE_URL)}
+              className="font-medium underline cursor-pointer shrink-0"
+            >
+              Open GitHub Releases
+            </button>
+          </div>
+        )}
+
+        {/* Auto-check toggle */}
+        <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-slate-900 dark:text-white">
+              Check for Updates Automatically
+            </div>
+            <div className="text-xs text-slate-500 dark:text-zinc-400">
+              Silently check GitHub Releases on launch when online without
+              interrupting offline work
+            </div>
+          </div>
+          <OrvenSwitch
+            checked={settings.autoCheckUpdates !== false}
+            ariaLabel="Toggle automatic update checks"
+            onCheckedChange={(checked) =>
+              updateSettings({ autoCheckUpdates: checked })
+            }
+          />
+        </div>
+      </SurfaceCard>
+
+      {/* 7. About Card */}
       <SurfaceCard className="!py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-zinc-400">
         <div className="flex items-center gap-2">
           <Info className="w-4 h-4 text-slate-400 dark:text-zinc-500 shrink-0" />
           <span className="font-semibold text-slate-700 dark:text-zinc-200">
             WorkBills
           </span>
-          <span className="font-mono">v2.0.200</span>
+          <span className="font-mono">v{appVersion}</span>
           <span>·</span>
           <span>Offline-first Work Billing &amp; Invoicing</span>
         </div>

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import {
   CheckSquare,
   CornerDownLeft,
+  Download,
   FileText,
   History,
   LayoutDashboard,
@@ -60,6 +61,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     resetZoom,
     refreshHistory,
     showToast,
+    appVersion,
+    updateStatus,
+    updateInfo,
+    checkForUpdates,
   } = useAppContext();
 
   const [query, setQuery] = useState("");
@@ -218,6 +223,26 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         onRun: toggleTheme,
       },
       {
+        id: "act-check-updates",
+        group: "Workspace",
+        label:
+          updateStatus === "available" && updateInfo
+            ? `Install Update v${updateInfo.latestVersion}`
+            : "Check for Updates",
+        sublabel:
+          updateStatus === "available" && updateInfo
+            ? `Current v${appVersion} → v${updateInfo.latestVersion}`
+            : `Current v${appVersion}`,
+        icon: <Download className="w-4 h-4 text-emerald-500" />,
+        keywords: "update upgrade version release download check github",
+        onRun: () => {
+          requestNavigation("settings");
+          if (updateStatus !== "available" && updateStatus !== "downloaded") {
+            checkForUpdates(true);
+          }
+        },
+      },
+      {
         id: "act-zoom-in",
         group: "Workspace",
         label: `Zoom In (Currently ${uiScale}%)`,
@@ -291,6 +316,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     resetZoom,
     refreshHistory,
     showToast,
+    appVersion,
+    updateStatus,
+    updateInfo,
+    checkForUpdates,
   ]);
 
   useEffect(() => {

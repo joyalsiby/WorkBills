@@ -11,14 +11,25 @@ import {
   ActiveView,
   Bill,
   DensityMode,
+  ReleaseAsset,
   Settings,
   ThemeMode,
+  UpdateDownloadProgress,
+  UpdateInfo,
+  UpdateStatus,
 } from "../types";
 import {
   backendService,
   loadUiPrefs,
   saveUiPrefs,
 } from "../services/backend";
+import {
+  APP_VERSION,
+  RELEASES_PAGE_URL,
+  fetchLatestRelease,
+} from "../utils/updater";
+
+const UPDATE_LAST_CHECKED_KEY = "workbills_update_last_checked_v2";
 
 export const UI_ZOOM_MIN = 75;
 export const UI_ZOOM_MAX = 150;
@@ -76,6 +87,18 @@ interface AppContextType {
   duplicateBill: (bill: Bill) => void;
   deleteBill: (id: string) => Promise<void>;
   undoDeleteBill: () => Promise<void>;
+  appVersion: string;
+  updateStatus: UpdateStatus;
+  updateInfo: UpdateInfo | null;
+  updateError: string | null;
+  lastCheckedAt: string | null;
+  downloadProgress: UpdateDownloadProgress | null;
+  downloadedPath: string | null;
+  downloadedAssetName: string | null;
+  checkForUpdates: (manual?: boolean) => Promise<void>;
+  downloadUpdate: (asset?: ReleaseAsset) => Promise<void>;
+  installDownloadedUpdate: () => Promise<void>;
+  revealDownloadedUpdate: () => Promise<void>;
 }
 
 const defaultSettings: Settings = {
@@ -84,6 +107,7 @@ const defaultSettings: Settings = {
   logoPath: "",
   theme: "dark",
   density: "comfortable",
+  autoCheckUpdates: true,
   exportOptions: {
     showTaskLinks: true,
     showCostBreakdown: true,
@@ -127,6 +151,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [deletedUndoBill, setDeletedUndoBill] = useState<Bill | null>(null);
+
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(UPDATE_LAST_CHECKED_KEY);
+    } catch {
+      return null;
+    }
+  });
+  const [downloadProgress, setDownloadProgress] =
+    useState<UpdateDownloadProgress | null>(null);
+  const [downloadedPath, setDownloadedPath] = useState<string | null>(null);
+  const [downloadedAssetName, setDownloadedAssetName] = useState<string | null>(
+    null
+  );
+  const updateStatusRef = useRef<UpdateStatus>(updateStatus);
+  useEffect(() => {
+    updateStatusRef.current = updateStatus;
+  }, [updateStatus]);
 
   const savedSnapshot = useRef<string>("");
   const toastTimerRef = useRef<number | null>(null);
@@ -208,8 +253,135 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     [settings.storagePath]
   );
 
+  const checkForUpdates = useCallback(
+    async (manual = true) => {
+      if (
+        updateStatusRef.current === "checking" ||
+        updateStatusRef.current === "downloading"
+      ) {
+        return;
+      }
+      setUpdateStatus("checking");
+      setUpdateError(null);
+      try {
+        const info = await fetchLatestRelease(APP_VERSION);
+        const nowIso = new Date().toISOString();
+        setLastCheckedAt(nowIso);
+        try {
+          localStorage.setItem(UPDATE_LAST_CHECKED_KEY, nowIso);
+        } catch {
+          // ignore
+        }
+        setUpdateInfo(info);
+        if (info.hasUpdate) {
+          setUpdateStatus((prev) =>
+            prev === "downloaded" ? "downloaded" : "available"
+          );
+          if (manual) {
+            showToast(`WorkBills v${info.latestVersion} is available.`);
+          }
+        } else {
+          setUpdateStatus("up-to-date");
+          setDownloadedPath(null);
+          setDownloadedAssetName(null);
+          setDownloadProgress(null);
+          if (manual) {
+            showToast(`WorkBills v${APP_VERSION} is up to date.`);
+          }
+        }
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error ? err.message : "Unable to check for updates.";
+        if (manual) {
+          setUpdateStatus("error");
+          setUpdateError(msg);
+          showToast(msg);
+        } else {
+          setUpdateStatus("idle");
+        }
+      }
+    },
+    [showToast]
+  );
+
+  const downloadUpdate = useCallback(
+    async (asset?: ReleaseAsset) => {
+      const target = asset || updateInfo?.recommendedAsset || null;
+      if (!target) {
+        await backendService.openExternalUrl(
+          updateInfo?.releaseUrl || RELEASES_PAGE_URL
+        );
+        return;
+      }
+      if (updateStatusRef.current === "downloading") return;
+
+      setUpdateError(null);
+      setUpdateStatus("downloading");
+      setDownloadedPath(null);
+      setDownloadedAssetName(target.name);
+      setDownloadProgress({
+        downloaded: 0,
+        total: target.size,
+        percent: 0,
+      });
+
+      try {
+        const res = await backendService.downloadUpdateAsset(
+          target.downloadUrl,
+          target.name,
+          target.size,
+          (progress) => setDownloadProgress(progress)
+        );
+        if (res.mode === "native") {
+          setDownloadedPath(res.path);
+          setUpdateStatus("downloaded");
+          showToast(`Downloaded ${target.name}`);
+        } else {
+          setUpdateStatus("available");
+          setDownloadProgress(null);
+          showToast(`Started browser download for ${target.name}`);
+        }
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error ? err.message : "Failed to download update.";
+        setUpdateError(msg);
+        setUpdateStatus("available");
+        setDownloadProgress(null);
+        showToast(msg);
+      }
+    },
+    [updateInfo, showToast]
+  );
+
+  const installDownloadedUpdate = useCallback(async () => {
+    if (!downloadedPath) return;
+    if (hasUnsavedChanges) {
+      showToast("Save or discard your active bill before running the installer.");
+      return;
+    }
+    try {
+      await backendService.launchDownloadedUpdate(downloadedPath);
+      showToast("Launching WorkBills installer...");
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to launch installer.";
+      setUpdateError(msg);
+      showToast(msg);
+    }
+  }, [downloadedPath, hasUnsavedChanges, showToast]);
+
+  const revealDownloadedUpdate = useCallback(async () => {
+    if (!downloadedPath) return;
+    try {
+      await backendService.revealInFolder(downloadedPath);
+    } catch {
+      showToast("Could not open Downloads folder.");
+    }
+  }, [downloadedPath, showToast]);
+
   // Load settings & history on mount
   useEffect(() => {
+    let autoCheckTimer: number | undefined;
     const loadAppData = async () => {
       const [defPath, savedSettings] = await Promise.all([
         backendService.getDefaultStoragePath(),
@@ -258,9 +430,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         loadedSettings.storagePath
       );
       setHistory(savedHistory || []);
+
+      if (loadedSettings.autoCheckUpdates !== false) {
+        autoCheckTimer = window.setTimeout(() => {
+          checkForUpdates(false);
+        }, 2500);
+      }
     };
     loadAppData();
-  }, []);
+    return () => {
+      if (autoCheckTimer !== undefined) {
+        window.clearTimeout(autoCheckTimer);
+      }
+    };
+  }, [checkForUpdates]);
 
   const updateSettings = useCallback(
     async (newSettings: Partial<Settings>, silent = false) => {
@@ -619,6 +802,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         duplicateBill,
         deleteBill,
         undoDeleteBill,
+        appVersion: APP_VERSION,
+        updateStatus,
+        updateInfo,
+        updateError,
+        lastCheckedAt,
+        downloadProgress,
+        downloadedPath,
+        downloadedAssetName,
+        checkForUpdates,
+        downloadUpdate,
+        installDownloadedUpdate,
+        revealDownloadedUpdate,
       }}
     >
       <SetDirtyContext.Provider value={setCurrentBillDirty}>

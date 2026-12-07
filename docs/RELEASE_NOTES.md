@@ -1,17 +1,20 @@
-# WorkBills v2.0.200 — WorkBills Rebrand & Seamless Data Migration
+# WorkBills v2.1.100 — In-App Software Updates & Installer Downloader
 
-The repository, desktop executable, Windows installers, and app metadata are now unified under **WorkBills** (`workbills.exe`, `com.joyal.workbills`) to prepare for upcoming non-weekly billing workflows — with zero-touch data migration from earlier `Weekly Work Billing` installs.
+WorkBills now checks GitHub Releases automatically, notifies you quietly when a new version arrives, and lets you download and launch the Windows installer directly from **Settings** with live progress — without leaving the app or disrupting offline work.
 
 ---
 
 ## ✨ What's New
 
-### 🏷️ Unified `WorkBills` Brand & Packaging
-- **Clean Product Identity**: Updated app name, window title, binary (`workbills.exe`), bundle identifier (`com.joyal.workbills`), and Windows installer packages (`WorkBills_2.0.200_x64-*`).
-- **GitHub Repository & Social Preview**: Updated all repo links/badges to [`joyalsiby/WorkBills`](https://github.com/joyalsiby/WorkBills) and added a borderless pure-vector `1280×640` social preview generator (`npm run social-preview`).
+### 🔄 Software Updates Tracker & In-App Downloader
+- **Settings → Software Updates**: View your installed version, last-checked timestamp, and check for updates on demand with one click.
+- **Silent Startup Checks**: Automatically checks GitHub Releases on launch when online (toggleable via **Check for Updates Automatically** in Settings; fails silently when offline).
+- **Direct Download & Live Progress**: Pick your preferred Windows package (**NSIS Installer**, **MSI**, or **Standalone Portable**), download directly into your `Downloads` folder with a live Orven `SegmentedMeter` progress bar, inspect release highlights, reveal the file in Explorer, or click **Run Installer** (with unsaved-bill protection).
+- **Subtle Navigation Awareness**: Shows a quiet emerald `Update` / `Ready` badge on **Settings** in the sidebar and adds **Check for Updates** to the Command Palette (`Ctrl+K`).
 
-### 🔄 Seamless Data Continuity
-- **Automatic `%APPDATA%` Migration**: On first launch, WorkBills automatically copies `settings.json` and default `bills/` from `%APPDATA%\weekly-work-billing` into `%APPDATA%\WorkBills`. Custom synced bill folders (Proton Drive, OneDrive, etc.) continue working without any changes.
+### 🎨 Brand & Repository Polish
+- **Orven Obsidian Social Preview & README Banner**: Redesigned the pure-vector `1280×640` social preview to mirror the exact Orven Obsidian dashboard UI and promoted it to the `README.md` hero banner.
+- **Cleaner Project Layout**: Consolidated build scripts under `scripts/`, release notes and media assets under `docs/`, and frontend helpers under `src/utils/`.
 
 ---
 
@@ -19,15 +22,10 @@ The repository, desktop executable, Windows installers, and app metadata are now
 
 | File | Description |
 | :--- | :--- |
-| **`WorkBills_2.0.200_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
-| **`WorkBills_2.0.200_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
-| **`WorkBills_2.0.200_x64-portable.exe`** | Standalone portable executable (zero installation required) |
+| **`WorkBills_2.1.100_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
+| **`WorkBills_2.1.100_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
+| **`WorkBills_2.1.100_x64-portable.exe`** | Standalone portable executable (zero installation required) |
 
 ---
-
-## 🔄 Upgrading from `Weekly Work Billing`
-
-1. Uninstall the older **`Weekly Work Billing`** entry from **Windows Settings → Apps → Installed apps** before running the **WorkBills** installer so you don't have duplicate Start Menu entries.
-2. Your settings and bill folders migrate automatically on first launch.
 
 Full details in [CHANGELOG.md](../CHANGELOG.md) and [docs/ADVANCED.md](ADVANCED.md).
