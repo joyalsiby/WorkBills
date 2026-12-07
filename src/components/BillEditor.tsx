@@ -55,6 +55,7 @@ import {
   toClientSnapshot,
 } from "../utils/invoiceMeta";
 import { backendService } from "../services/backend";
+import { sanitizeRichHtml } from "../utils/sanitize";
 import { TaskForm } from "./TaskForm";
 import { ClientModal } from "./ClientModal";
 import { InvoicePreviewModal } from "./InvoicePreviewModal";
@@ -275,8 +276,25 @@ export const BillEditor: React.FC = () => {
 
   const handleDateChange = (dateYmd: string) => {
     const cycle = currentBill.billingCycle;
+    let shouldUpdatePeriod = false;
+    if (cycle === "weekly" || cycle === "monthly" || cycle === "daily") {
+      if (!currentBill.periodStart || !currentBill.periodEnd) {
+        shouldUpdatePeriod = true;
+      } else {
+        const prevAuto = computePeriodForBillingDate(
+          cycle,
+          billingDateYmd,
+          schedule
+        );
+        // Only overwrite the Service Period if the user hadn't manually customized it
+        shouldUpdatePeriod =
+          extractYmd(currentBill.periodStart) === prevAuto.periodStart &&
+          extractYmd(currentBill.periodEnd) === prevAuto.periodEnd;
+      }
+    }
     const updatedPeriod =
-      cycle === "weekly" || cycle === "monthly" || cycle === "daily"
+      shouldUpdatePeriod &&
+      (cycle === "weekly" || cycle === "monthly" || cycle === "daily")
         ? computePeriodForBillingDate(cycle, dateYmd, schedule)
         : null;
 
@@ -1045,7 +1063,7 @@ export const BillEditor: React.FC = () => {
                               <div
                                 className="text-xs sm:text-[13px] text-slate-600 dark:text-zinc-300 leading-relaxed [&>p]:mb-1.5 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4 [&_a]:text-emerald-600 dark:[&_a]:text-emerald-400 [&_a]:underline"
                                 dangerouslySetInnerHTML={{
-                                  __html: task.description,
+                                  __html: sanitizeRichHtml(task.description),
                                 }}
                               />
                             )}

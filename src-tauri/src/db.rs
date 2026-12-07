@@ -530,6 +530,41 @@ pub fn write_workspace_prefs_conn(conn: &mut Connection, workspace: &Map<String,
     Ok(())
 }
 
+/// Merge-safe workspace preference writer for JSON backup imports:
+/// upserts imported clients without wiping unrelated existing clients.
+pub fn merge_workspace_prefs_conn(
+    conn: &mut Connection,
+    workspace: &Map<String, Value>,
+) -> Result<(), String> {
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+
+    for (json_key, meta_key) in WORKSPACE_META_KEYS {
+        if let Some(val) = workspace.get(*json_key) {
+            if val.is_null() {
+                continue;
+            }
+            let serialized = serde_json::to_string(val).map_err(|e| e.to_string())?;
+            set_meta(&tx, meta_key, &serialized)?;
+        }
+    }
+
+    if let Some(Value::Array(clients)) = workspace.get("clients") {
+        let base_order: i64 = tx
+            .query_row(
+                "SELECT COALESCE(MAX(sort_order), -1) + 1 FROM clients",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap_or(0);
+        for (idx, client) in clients.iter().enumerate() {
+            upsert_client_conn(&tx, client, base_order + idx as i64)?;
+        }
+    }
+
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 pub struct MigrationReport {
     pub migrated_bill_count: usize,
     pub backup_dir: Option<String>,
@@ -624,10 +659,11 @@ pub fn ensure_migrated(
                 for (src, _) in legacy_bill_files {
                     if let Some(name) = src.file_name() {
                         let dst = backup_dir.join(name);
-                        if !dst.exists() {
-                            if fs::rename(&src, &dst).is_err() && fs::copy(&src, &dst).is_ok() {
-                                let _ = fs::remove_file(&src);
-                            }
+                        if !dst.exists()
+                            && fs::rename(&src, &dst).is_err()
+                            && fs::copy(&src, &dst).is_ok()
+                        {
+                            let _ = fs::remove_file(&src);
                         }
                     }
                 }
@@ -701,7 +737,7 @@ pub fn import_backup_json(storage_dir: &Path, raw_json: &str) -> Result<Value, S
             || obj.get("bills").and_then(|v| v.as_array()).is_some()
         {
             if let Some(Value::Object(ws)) = obj.get("workspace") {
-                write_workspace_prefs_conn(&mut conn, ws)?;
+                merge_workspace_prefs_conn(&mut conn, ws)?;
                 imported_workspace = true;
             }
             if let Some(Value::Array(bills)) = obj.get("bills") {
@@ -742,4 +778,92 @@ pub fn import_backup_json(storage_dir: &Path, raw_json: &str) -> Result<Value, S
         "importedBills": imported_bills,
         "importedWorkspace": imported_workspace,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_test_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "workbills-rust-test-{}-{}",
+            tag,
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let _ = fs::create_dir_all(&dir);
+        dir
+    }
+
+    #[test]
+    fn migrates_legacy_json_and_uses_delete_journal_mode() {
+        let dir = temp_test_dir("migrate");
+        let legacy_bill = json!({
+            "id": "legacy-1",
+            "invoiceNumber": "INV-2026-0001",
+            "date": "2026-01-25T12:00:00.000Z",
+            "title": "Work Bill - January 25, 2026",
+            "tasks": []
+        });
+        fs::write(
+            dir.join("bill-2026-01-25-legacy.json"),
+            serde_json::to_string(&legacy_bill).unwrap(),
+        )
+        .unwrap();
+
+        let legacy_settings = json!({
+            "currencySymbol": "$",
+            "clients": [{ "id": "cli-1", "name": "Daniel Jeong", "code": "DJ" }]
+        });
+
+        let bundle = load_workspace_bundle(&dir, Some(&legacy_settings)).unwrap();
+        assert_eq!(bundle["migratedBillCount"].as_u64(), Some(1));
+        assert_eq!(bundle["history"].as_array().unwrap().len(), 1);
+        assert_eq!(bundle["workspace"]["clients"].as_array().unwrap().len(), 1);
+        assert!(dir.join("legacy-json-backup").join("bill-2026-01-25-legacy.json").exists());
+        assert!(!dir.join("workbills.db-wal").exists());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn import_backup_merges_clients_without_wiping_existing() {
+        let dir = temp_test_dir("merge");
+        {
+            let mut conn = open_db(&dir).unwrap();
+            let ws = json!({
+                "currencySymbol": "$",
+                "clients": [{ "id": "cli-existing", "name": "Existing Client", "code": "EX" }]
+            });
+            write_workspace_prefs_conn(&mut conn, ws.as_object().unwrap()).unwrap();
+        }
+
+        let partial_backup = json!({
+            "format": "workbills-backup",
+            "version": 1,
+            "workspace": {
+                "clients": []
+            },
+            "bills": [{
+                "id": "b-imported",
+                "invoiceNumber": "INV-2026-0099",
+                "date": "2026-12-08T12:00:00.000Z",
+                "title": "Invoice INV-2026-0099",
+                "tasks": []
+            }]
+        });
+
+        let res = import_backup_json(&dir, &serde_json::to_string(&partial_backup).unwrap()).unwrap();
+        assert_eq!(res["importedBills"].as_u64(), Some(1));
+
+        let bundle = load_workspace_bundle(&dir, None).unwrap();
+        let clients = bundle["workspace"]["clients"].as_array().unwrap();
+        assert_eq!(clients.len(), 1);
+        assert_eq!(clients[0]["id"].as_str(), Some("cli-existing"));
+        assert_eq!(bundle["history"].as_array().unwrap().len(), 1);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

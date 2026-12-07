@@ -34,6 +34,28 @@ function workbillsLocalBackendPlugin(): Plugin {
           return next();
         }
 
+        // Guard local RPC against cross-origin browser CSRF
+        const origin = String(req.headers.origin || "");
+        const allowedOrigins = new Set([
+          "http://localhost:1425",
+          "http://127.0.0.1:1425",
+        ]);
+        if (origin && !allowedOrigins.has(origin)) {
+          res.setHeader("Content-Type", "application/json");
+          res.writeHead(403);
+          res.end(JSON.stringify({ ok: false, message: "Forbidden origin" }));
+          return;
+        }
+        const contentType = String(req.headers["content-type"] || "").toLowerCase();
+        if (req.method === "POST" && !contentType.includes("application/json")) {
+          res.setHeader("Content-Type", "application/json");
+          res.writeHead(415);
+          res.end(
+            JSON.stringify({ ok: false, message: "Content-Type must be application/json" })
+          );
+          return;
+        }
+
         res.setHeader("Content-Type", "application/json");
         let body = "";
         req.on("data", (chunk) => (body += chunk));

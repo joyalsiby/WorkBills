@@ -389,6 +389,33 @@ export function writeWorkspacePrefsConn(db, workspace) {
   }
 }
 
+export function mergeWorkspacePrefsConn(db, workspace) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    for (const [jsonKey, metaKey] of WORKSPACE_META_KEYS) {
+      if (workspace && Object.prototype.hasOwnProperty.call(workspace, jsonKey)) {
+        const val = workspace[jsonKey];
+        if (val !== undefined && val !== null) {
+          setMeta(db, metaKey, JSON.stringify(val));
+        }
+      }
+    }
+    if (Array.isArray(workspace?.clients) && workspace.clients.length > 0) {
+      const row = db
+        .prepare("SELECT COALESCE(MAX(sort_order), -1) + 1 AS nextOrder FROM clients")
+        .get();
+      const baseOrder = Number(row?.nextOrder) || 0;
+      workspace.clients.forEach((client, idx) => {
+        upsertClientConn(db, client, baseOrder + idx);
+      });
+    }
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+}
+
 export function ensureMigrated(db, storageDir, legacySettings = null) {
   let migratedBillCount = 0;
   let backupDir = null;
@@ -568,7 +595,7 @@ export function importBackupJson(storageDir, rawJson) {
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       if (parsed.format === "workbills-backup" || Array.isArray(parsed.bills)) {
         if (parsed.workspace && typeof parsed.workspace === "object") {
-          writeWorkspacePrefsConn(db, parsed.workspace);
+          mergeWorkspacePrefsConn(db, parsed.workspace);
           importedWorkspace = true;
         }
         if (Array.isArray(parsed.bills)) {

@@ -9,6 +9,7 @@ import {
 } from "../types";
 import { exportBillToJsPdf, generateBillHtml } from "../utils/exportHtml";
 import { buildSmartExportFilename } from "../utils/invoiceMeta";
+import { sanitizeExternalUrl } from "../utils/sanitize";
 
 const UI_PREFS_KEY = "workbills_ui_prefs_v2";
 const FALLBACK_SETTINGS_KEY = "workbills_fallback_settings_v2";
@@ -539,17 +540,18 @@ export const backendService = {
   },
 
   async openExternalUrl(url: string): Promise<void> {
-    if (!url) return;
+    const safeUrl = sanitizeExternalUrl(url);
+    if (!safeUrl) return;
     if (isTauriRuntime()) {
       try {
         const { openUrl } = await import("@tauri-apps/plugin-opener");
-        await openUrl(url);
+        await openUrl(safeUrl);
         return;
       } catch {
         // fallback below
       }
     }
-    window.open(url, "_blank", "noopener,noreferrer");
+    window.open(safeUrl, "_blank", "noopener,noreferrer");
   },
 
   async downloadUpdateAsset(

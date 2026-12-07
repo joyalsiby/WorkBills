@@ -1,6 +1,6 @@
 # Dependencies
 
-Complete breakdown of runtime packages, development tooling, Rust crates, system requirements, and CI actions used by **WorkBills v2.2.100**.
+Complete breakdown of runtime packages, development tooling, Rust crates, system requirements, and CI actions used by **WorkBills v2.2.110**.
 
 ---
 
@@ -78,7 +78,7 @@ Complete breakdown of runtime packages, development tooling, Rust crates, system
 | Action | Version | Role |
 | :--- | :--- | :--- |
 | `actions/checkout` | `@v4` | Checks out the repository source at the pushed tag |
-| `actions/setup-node` | `@v4` | Provisions Node.js 20 with npm cache |
+| `actions/setup-node` | `@v4` | Provisions Node.js 22 LTS with npm cache |
 | `dtolnay/rust-toolchain` | `@stable` | Installs stable Rust toolchain on `windows-latest` |
 | `swatinem/rust-cache` | `@v2` | Caches compiled Rust crates under `src-tauri/target` |
 | `tauri-apps/tauri-action` | `@v0` | Builds Tauri v2 bundles (`.msi`, NSIS `.exe`) and publishes the GitHub Release |

@@ -104,10 +104,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     });
   }, [history, searchQuery, sortOrder, statusFilter]);
 
-  const filteredTotal = useMemo(
-    () => sorted.reduce((acc, b) => acc + computeBillTotal(b), 0),
-    [sorted]
-  );
+  const currencyTotals = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const bill of sorted) {
+      const bSym = getBillCurrencySymbol(bill, settings);
+      map.set(bSym, (map.get(bSym) || 0) + computeBillTotal(bill));
+    }
+    return Array.from(map.entries()).map(([c, amt]) =>
+      formatCurrencyAmount(amt, c)
+    );
+  }, [sorted, settings]);
 
   const handleQuickExport = async (bill: Bill, format: "html" | "pdf") => {
     try {
@@ -139,11 +145,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           badge={
             <StatusPill tone="emerald">
               <span className="tabular-nums">
-                {sorted.length} {sorted.length === 1 ? "bill" : "bills"} | {sym}
-                {filteredTotal.toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
+                {sorted.length} {sorted.length === 1 ? "bill" : "bills"} |{" "}
+                {currencyTotals.length > 0
+                  ? currencyTotals.join(" + ")
+                  : formatCurrencyAmount(0, sym)}
               </span>
             </StatusPill>
           }

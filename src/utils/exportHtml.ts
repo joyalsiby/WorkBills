@@ -24,6 +24,7 @@ import {
   normalizeExportOptions,
   normalizeSenderProfile,
 } from "./invoiceMeta";
+import { sanitizeExternalUrl, sanitizeRichHtml } from "./sanitize";
 
 function escapeHtml(text: string): string {
   return text
@@ -521,21 +522,23 @@ export function generateBillHtml(
         opts.showTaskAssets && (task.assets || []).length > 0
           ? `<div class="assets"><strong>Assets</strong>` +
             task.assets
-              .map(
-                (a) =>
-                  `<a href="${escapeHtml(a.url)}">${escapeHtml(
-                    a.name || a.url
-                  )}</a>`
-              )
+              .map((a) => {
+                const safeHref = sanitizeExternalUrl(a.url);
+                const label = escapeHtml(a.name || a.url);
+                return safeHref
+                  ? `<a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer">${label}</a>`
+                  : `<span>${label}</span>`;
+              })
               .join("<br/>") +
             `</div>`
           : "";
 
+      const safeClickupHref = sanitizeExternalUrl(task.clickupLink);
       const clickupHtml =
-        opts.showTaskLinks && task.clickupLink
+        opts.showTaskLinks && safeClickupHref
           ? `<div class="clickup"><a href="${escapeHtml(
-              task.clickupLink
-            )}">View ClickUp Task</a></div>`
+              safeClickupHref
+            )}" target="_blank" rel="noopener noreferrer">View ClickUp Task</a></div>`
           : "";
 
       const costBreakdownHtml =
@@ -558,7 +561,7 @@ export function generateBillHtml(
           <h3>${escapeHtml(task.name || "Untitled Task")}</h3>
           ${
             task.description
-              ? `<div class="description">${task.description}</div>`
+              ? `<div class="description">${sanitizeRichHtml(task.description)}</div>`
               : ""
           }
           ${clickupHtml}
@@ -946,6 +949,15 @@ export function exportBillToJsPdf(
   nextY += 12;
 
   if (opts.showPaymentDetails && bill.paymentInstructions?.trim()) {
+    const payLines = doc.splitTextToSize(
+      bill.paymentInstructions.trim(),
+      180
+    ) as string[];
+    const neededHeight = 8 + payLines.length * 4.5;
+    if (nextY + neededHeight > 282) {
+      doc.addPage();
+      nextY = 20;
+    }
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9.5);
     doc.setTextColor(100, 116, 139);
@@ -954,15 +966,17 @@ export function exportBillToJsPdf(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(30, 41, 59);
-    const payLines = doc.splitTextToSize(
-      bill.paymentInstructions.trim(),
-      180
-    ) as string[];
     doc.text(payLines, 14, nextY);
     nextY += payLines.length * 4.5 + 4;
   }
 
   if (opts.showNotes && bill.notes?.trim()) {
+    const noteLines = doc.splitTextToSize(bill.notes.trim(), 180) as string[];
+    const neededHeight = 8 + noteLines.length * 4.5;
+    if (nextY + neededHeight > 282) {
+      doc.addPage();
+      nextY = 20;
+    }
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9.5);
     doc.setTextColor(100, 116, 139);
@@ -971,7 +985,6 @@ export function exportBillToJsPdf(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(30, 41, 59);
-    const noteLines = doc.splitTextToSize(bill.notes.trim(), 180) as string[];
     doc.text(noteLines, 14, nextY);
   }
 

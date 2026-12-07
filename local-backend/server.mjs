@@ -457,11 +457,19 @@ export async function executeCommand(cmd, args = {}) {
       if (!target.toLowerCase().startsWith(downloadsDir.toLowerCase())) {
         throw new Error("Installer must reside in the Downloads folder");
       }
-      const child = spawn("cmd", ["/c", "start", "", target], {
-        detached: true,
-        stdio: "ignore",
-        windowsHide: true,
-      });
+      // Launch directly without cmd.exe shell parsing
+      const child =
+        ext === ".msi"
+          ? spawn("msiexec.exe", ["/i", target], {
+              detached: true,
+              stdio: "ignore",
+              windowsHide: false,
+            })
+          : spawn(target, [], {
+              detached: true,
+              stdio: "ignore",
+              windowsHide: false,
+            });
       child.unref();
       return true;
     }

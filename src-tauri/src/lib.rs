@@ -218,7 +218,16 @@ fn read_logo_data_uri(logo_path: String) -> Result<Option<String>, String> {
 
 #[tauri::command]
 fn write_text_file(file_path: String, content: String) -> Result<(), String> {
-    fs::write(&file_path, content).map_err(|e| e.to_string())
+    let target = Path::new(file_path.trim());
+    let ext = target
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if ext != "html" && ext != "htm" {
+        return Err("Only .html export files can be written via write_text_file".to_string());
+    }
+    fs::write(target, content).map_err(|e| e.to_string())
 }
 
 fn find_headless_browser() -> Option<PathBuf> {
@@ -236,7 +245,7 @@ fn find_headless_browser() -> Option<PathBuf> {
                 PathBuf::from(local).join(r"Google\Chrome\Application\chrome.exe"),
             );
         }
-        return candidates.into_iter().find(|p| p.exists());
+        candidates.into_iter().find(|p| p.exists())
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -246,7 +255,7 @@ fn find_headless_browser() -> Option<PathBuf> {
             "/usr/bin/chromium",
             "/usr/bin/chromium-browser",
         ];
-        return candidates.iter().map(PathBuf::from).find(|p| p.exists());
+        candidates.iter().map(PathBuf::from).find(|p| p.exists())
     }
 }
 
@@ -415,11 +424,11 @@ async fn download_update_asset(
                 }
                 Ok(None) => {
                     let downloaded = fs::metadata(&part_path).map(|m| m.len()).unwrap_or(0);
-                    let percent = if total_size > 0 {
-                        ((downloaded.saturating_mul(100)) / total_size).min(99)
-                    } else {
-                        0
-                    };
+                    let percent = downloaded
+                        .saturating_mul(100)
+                        .checked_div(total_size)
+                        .map(|p| p.min(99))
+                        .unwrap_or(0);
                     let _ = app.emit(
                         "update-download-progress",
                         serde_json::json!({
@@ -463,13 +472,18 @@ fn launch_downloaded_update(file_path: String) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
-        use std::os::windows::process::CommandExt;
-        let mut cmd = Command::new("cmd");
-        cmd.args(["/C", "start", ""])
-            .arg(&target)
-            .creation_flags(0x08000000);
-        cmd.spawn()
-            .map_err(|e| format!("Failed to launch installer: {}", e))?;
+        // Launch directly without cmd.exe shell parsing to avoid metacharacter injection
+        if ext == "msi" {
+            Command::new("msiexec.exe")
+                .arg("/i")
+                .arg(&canon_target)
+                .spawn()
+                .map_err(|e| format!("Failed to launch MSI installer: {}", e))?;
+        } else {
+            Command::new(&canon_target)
+                .spawn()
+                .map_err(|e| format!("Failed to launch installer: {}", e))?;
+        }
         Ok(())
     }
     #[cfg(not(target_os = "windows"))]

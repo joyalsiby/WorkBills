@@ -330,6 +330,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [theme]);
 
+  // Keep dbPath & dbSizeBytes fresh whenever the user opens Settings
+  useEffect(() => {
+    if (activeView !== "settings") return;
+    let active = true;
+    backendService
+      .getWorkspaceData(settingsRef.current.storagePath)
+      .then((bundle) => {
+        if (!active) return;
+        setDbPath(bundle.dbPath || "");
+        setDbSizeBytes(bundle.dbSizeBytes || 0);
+      })
+      .catch(() => {
+        // ignore transient refresh failure
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeView]);
+
   const setCurrentBill = useCallback((bill: Bill | null) => {
     _setCurrentBill(bill);
     savedSnapshot.current = bill ? JSON.stringify(bill) : "";

@@ -1170,7 +1170,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-3 max-w-[min(32rem,calc(100vw-2.5rem))] pl-4 pr-2 py-2 rounded-2xl orven-card text-sm font-medium shadow-2xl border border-slate-200/80 dark:border-white/[0.08]"
+          className="fixed bottom-5 right-5 z-[10010] flex items-center gap-3 max-w-[min(32rem,calc(100vw-2.5rem))] pl-4 pr-2 py-2 rounded-2xl orven-card text-sm font-medium shadow-2xl border border-slate-200/80 dark:border-white/[0.08]"
         >
           <span className="min-w-0 break-words text-slate-800 dark:text-zinc-100">
             {deletedUndoBill

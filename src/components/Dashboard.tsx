@@ -131,16 +131,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
     let unpaidTotal = 0;
     let overdueCount = 0;
     let hasStatusTracking = false;
+    const totalsByCurrency = new Map<string, number>();
     for (const bill of filteredHistory) {
       const eff = getEffectiveInvoiceStatus(bill);
       if (bill.status && bill.status !== "draft") hasStatusTracking = true;
       const amt = computeBillTotal(bill);
+      const bSym = getBillCurrencySymbol(bill, settings);
+      totalsByCurrency.set(bSym, (totalsByCurrency.get(bSym) || 0) + amt);
       if (eff === "paid") paidTotal += amt;
       else if (eff === "sent" || eff === "overdue") {
         unpaidTotal += amt;
         if (eff === "overdue") overdueCount += 1;
       }
     }
+
+    const currencyBreakdown = Array.from(totalsByCurrency.entries()).map(
+      ([c, amount]) => formatCurrencyAmount(amount, c)
+    );
+    const hasMixedCurrencies = totalsByCurrency.size > 1;
 
     return {
       totalEarnings,
@@ -154,8 +162,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
       unpaidTotal,
       overdueCount,
       hasStatusTracking,
+      hasMixedCurrencies,
+      currencyBreakdown,
     };
-  }, [filteredHistory, history]);
+  }, [filteredHistory, history, settings]);
 
   const { buckets, maxVal, latestTotal } = useMemo(() => {
     const chronological = [...filteredHistory].reverse();
@@ -279,34 +289,50 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
         <SurfaceCard className="flex flex-col justify-between gap-2">
           <KpiCardHeader
             title={`Revenue (${RANGE_LABELS[timeRange]})`}
-            tooltip={`Total billed in ${RANGE_LABELS[timeRange]}`}
+            tooltip={
+              metrics.hasMixedCurrencies
+                ? `Mixed currencies: ${metrics.currencyBreakdown.join(" + ")}`
+                : `Total billed in ${RANGE_LABELS[timeRange]}`
+            }
           />
           <div
             className="fl-metric font-bold tabular-nums text-slate-900 dark:text-white truncate"
-            title={formatMoney(metrics.totalEarnings)}
+            title={
+              metrics.hasMixedCurrencies
+                ? metrics.currencyBreakdown.join(" + ")
+                : formatMoney(metrics.totalEarnings)
+            }
           >
-            {formatMoney(metrics.totalEarnings, true)}
+            {metrics.hasMixedCurrencies
+              ? metrics.currencyBreakdown[0]
+              : formatMoney(metrics.totalEarnings, true)}
           </div>
-          <TrendBadge
-            direction={metrics.overdueCount > 0 ? "down" : metrics.totalEarnings > 0 ? "up" : "neutral"}
-            positiveIsGood={true}
-            text={
-              metrics.hasStatusTracking
-                ? `${formatMoney(metrics.paidTotal, true)} paid`
-                : `${filteredHistory.length} ${
-                    filteredHistory.length === 1 ? "bill" : "bills"
-                  }`
-            }
-            subtext={
-              metrics.hasStatusTracking
-                ? metrics.overdueCount > 0
-                  ? `${metrics.overdueCount} overdue, ${formatMoney(metrics.unpaidTotal, true)} open`
-                  : metrics.unpaidTotal > 0
-                  ? `${formatMoney(metrics.unpaidTotal, true)} pending`
+          {metrics.hasMixedCurrencies ? (
+            <StatusPill tone="amber">
+              Mixed currencies ({metrics.currencyBreakdown.join(" + ")})
+            </StatusPill>
+          ) : (
+            <TrendBadge
+              direction={metrics.overdueCount > 0 ? "down" : metrics.totalEarnings > 0 ? "up" : "neutral"}
+              positiveIsGood={true}
+              text={
+                metrics.hasStatusTracking
+                  ? `${formatMoney(metrics.paidTotal, true)} paid`
+                  : `${filteredHistory.length} ${
+                      filteredHistory.length === 1 ? "bill" : "bills"
+                    }`
+              }
+              subtext={
+                metrics.hasStatusTracking
+                  ? metrics.overdueCount > 0
+                    ? `${metrics.overdueCount} overdue, ${formatMoney(metrics.unpaidTotal, true)} open`
+                    : metrics.unpaidTotal > 0
+                    ? `${formatMoney(metrics.unpaidTotal, true)} pending`
+                    : RANGE_LABELS[timeRange].toLowerCase()
                   : RANGE_LABELS[timeRange].toLowerCase()
-                : RANGE_LABELS[timeRange].toLowerCase()
-            }
-          />
+              }
+            />
+          )}
         </SurfaceCard>
 
         <SurfaceCard className="flex flex-col justify-between gap-2">

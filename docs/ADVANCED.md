@@ -156,9 +156,9 @@ npm run icons
 - **Windows Sandbox Note**: Windows Sandbox clones the host's WebView2 registry key without exposing runnable binaries to `WDAGUtilityAccount`. If testing inside Windows Sandbox, install Microsoft's **Evergreen Standalone Installer (x64)** inside the sandbox once before launching.
 
 ### Automated GitHub Releases (`.github/workflows/release.yml`)
-Pushing a semantic version tag (`v*`, e.g., `v2.0.0`) automatically triggers GitHub Actions on `windows-latest`:
-1. Installs Node 20 dependencies (`npm ci`) and Rust stable (with `swatinem/rust-cache@v2`).
-2. Runs `npm run lint` to guard code quality.
+Pushing a semantic version tag (`v*`, e.g., `v2.2.100`) automatically triggers GitHub Actions on `windows-latest`:
+1. Installs Node 22 LTS dependencies (`npm ci`) and Rust stable (with `swatinem/rust-cache@v2`).
+2. Runs `npm run lint`, `npm test` (Node SQLite unit tests), `cargo clippy -- -D warnings`, and `cargo test` (Rust SQLite unit tests).
 3. Reads `docs/RELEASE_NOTES.md` as the GitHub Release body.
 4. Builds and publishes the **NSIS `.exe`** and **`.msi`** installers via `tauri-apps/tauri-action@v0`.
 5. Uploads the standalone **Portable `.exe`** (`WorkBills_<version>_x64-portable.exe`) to the same GitHub Release.

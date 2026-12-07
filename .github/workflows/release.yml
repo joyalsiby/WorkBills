@@ -19,7 +19,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install Rust Stable
@@ -35,6 +35,12 @@ jobs:
 
       - name: Lint Frontend
         run: npm run lint
+
+      - name: Run Backend SQLite Unit Tests (Node & Rust)
+        run: |
+          npm test
+          cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+          cargo test --manifest-path src-tauri/Cargo.toml
 
       - name: Load Release Notes
         id: release_notes

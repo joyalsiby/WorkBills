@@ -187,7 +187,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
             title="Invoice Preview"
             srcDoc={html}
             className="w-full h-[64vh] bg-white"
-            sandbox="allow-same-origin"
+            sandbox=""
           />
         </div>
       </div>

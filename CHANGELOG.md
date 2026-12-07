@@ -14,6 +14,25 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 
 ---
 
+## [2.2.110] - 2026-12-08
+
+### Security
+- **Strict Rich-Text HTML & URL Sanitization (`src/utils/sanitize.ts`)**: Added an allowlist DOM sanitizer for task descriptions (`BillEditor` and `exportHtml`) and `http:` / `https:` / `mailto:` protocol enforcement for external ClickUp/asset links (`backendService.openExternalUrl` and exported HTML).
+- **Tauri CSP & Sandboxed Preview Iframe**: Enabled a strict Content Security Policy in `src-tauri/tauri.conf.json` (replacing `csp: null`) and locked `InvoicePreviewModal`’s `<iframe>` to `sandbox=""`.
+- **Backend & Local RPC Hardening**: Added `Origin` and `Content-Type: application/json` CSRF guards to `/__workbills/rpc` (`vite.config.ts`), restricted `write_text_file` in `src-tauri/src/lib.rs` to `.html` / `.htm` files, and replaced `cmd /c start` installer launching with direct `.exe` / `msiexec.exe /i` execution in both Rust and Node backends.
+- **Dependency Patching**: Applied safe `npm audit fix` updates (patching `lodash`, `source-map-js`, and transitive packages).
+
+### Fixed
+- **`NewBillModal` Client Edit Reset & Nested Escape**: Prevented creating/editing a client inside `NewBillModal` from wiping custom dates, cycle, or PO #, and guarded nested `Esc` handling so pressing Escape in `ClientModal` only closes the child dialog.
+- **Merge-Safe JSON Backup Import**: Updated `import_backup_json` in both `src-tauri/src/db.rs` and `local-backend/db.mjs` to upsert clients instead of wiping existing clients when importing partial backups.
+- **Custom Service Period Preservation**: Changing `Invoice Date` in `BillEditor` now preserves manually edited Service Periods instead of silently overwriting them.
+- **Mixed-Currency Totals & `jsPDF` Pagination**: Surfaced clear per-currency breakdowns in `Dashboard` and `HistoryView` when bills span multiple currencies, added page-break checks before Payment Instructions & Notes in `exportBillToJsPdf`, refreshed `dbSizeBytes` when opening Settings, and raised floating Toasts to `z-[10010]` so they appear above open modals.
+
+### Added
+- **Automated SQLite Unit Tests & CI Quality Gates**: Added Node (`tests/db.test.mjs`, `npm test`) and Rust (`src-tauri/src/db.rs` `#[cfg(test)]`) SQLite migration & backup merge tests, upgraded `.github/workflows/release.yml` to Node 22 LTS, and enabled `npm test`, `cargo clippy -- -D warnings`, and `cargo test` in CI.
+
+---
+
 ## [2.2.100] - 2026-12-07
 
 ### Added

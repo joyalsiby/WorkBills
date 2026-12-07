@@ -1,7 +1,7 @@
 {
   "name": "workbills",
   "productName": "WorkBills",
-  "version": "2.2.100",
+  "version": "2.2.110",
   "description": "Offline-first WorkBills desktop app with Orven UI and Tauri v2.",
   "author": "Joyal",
   "private": true,
@@ -17,6 +17,7 @@
     "tauri": "tauri",
     "icons": "node scripts/build-icons.mjs",
     "social-preview": "node scripts/build-social-preview.mjs",
+    "test": "node --test tests/*.test.mjs",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
   },
   "dependencies": {

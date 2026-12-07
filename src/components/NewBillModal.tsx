@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Building2,
   Calendar,
@@ -77,10 +77,15 @@ export const NewBillModal: React.FC = () => {
   const [clientModalMode, setClientModalMode] = useState<"create" | "edit" | null>(
     null
   );
+  const wasOpenRef = useRef(false);
 
-  // Re-initialize from Settings defaults (including default client) whenever the modal opens
+  // Initialize from Settings defaults ONLY on the false -> true transition so creating/editing
+  // a client inside the modal never resets the user's selected dates, cycle, or PO #.
   useEffect(() => {
-    if (!newBillModalOpen) return;
+    const justOpened = newBillModalOpen && !wasOpenRef.current;
+    wasOpenRef.current = newBillModalOpen;
+    if (!justOpened) return;
+
     const defaultClient = settings.defaultClientId
       ? clients.find((c) => c.id === settings.defaultClientId) || null
       : null;
@@ -312,6 +317,7 @@ export const NewBillModal: React.FC = () => {
     <>
       <OrvenDialog
         open={newBillModalOpen}
+        closeOnEscape={clientModalMode === null}
         onClose={closeNewBillModal}
         title="New Invoice / Work Bill"
         subtitle="Pre-filled from your Billing Schedule & Client defaults. Customize the client, cycle, or dates if needed."

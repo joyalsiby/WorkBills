@@ -144,7 +144,7 @@ Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbil
 | Invoice styling | ❌ Manual formatting every week | ✅ **3 styles, Live Preview, 15 field toggles & custom logo** |
 | Task notes & rate math | ❌ Scattered across docs & spreadsheets | ✅ **Rich notes, inline math & ClickUp links together** |
 | Revenue analytics | ❌ Hand-built formulas & pivot tables | ✅ **Live KPIs, full earnings chart & deliverables mix** |
-| App footprint | ❌ Heavy browser tabs or ~100+ MB Electron | ✅ **~4.6 MB native Tauri v2 desktop app** |
+| App footprint | ❌ Heavy browser tabs or ~100+ MB Electron | ✅ **~5 MB native Tauri v2 desktop app** |
 
 ---
 
@@ -152,9 +152,9 @@ Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbil
 
 | Method | How |
 | :--- | :--- |
-| ⬇️ **Windows Installer *(Recommended)*** | Download `WorkBills_2.2.100_x64-setup.exe` from the [latest release](https://github.com/joyalsiby/WorkBills/releases/latest) (bundles the WebView2 Evergreen Bootstrapper). |
-| 🏢 **MSI Package** | Download `WorkBills_2.2.100_x64_en-US.msi` for machine-wide or managed Windows installs. |
-| 🎒 **Standalone Portable** | Download `WorkBills_2.2.100_x64-portable.exe` and run it directly — zero installation required. |
+| ⬇️ **Windows Installer *(Recommended)*** | Download `WorkBills_2.2.110_x64-setup.exe` from the [latest release](https://github.com/joyalsiby/WorkBills/releases/latest) (bundles the WebView2 Evergreen Bootstrapper). |
+| 🏢 **MSI Package** | Download `WorkBills_2.2.110_x64_en-US.msi` for machine-wide or managed Windows installs. |
+| 🎒 **Standalone Portable** | Download `WorkBills_2.2.110_x64-portable.exe` and run it directly — zero installation required. |
 | ⚡ **Zero-Install Local Window** | Clone the repo, run `npm install` once, and double-click [`Launch WorkBills.vbs`](Launch%20WorkBills.vbs) for a chromeless desktop window. |
 
 > [!NOTE]
