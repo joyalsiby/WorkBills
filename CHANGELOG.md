@@ -14,6 +14,21 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 
 ---
 
+## [2.2.120] - 2026-12-08
+
+### Changed
+- **Professional Invoice Layout (all 3 export styles)**: Rebuilt `generateBillHtml` (`src/utils/exportHtml.ts`) around a standard invoice structure — sender (`From`) details under the logo in the header with a large `Invoice` title and invoice number on the right, followed by a `Bill To` block paired with the invoice details table (dates, service period, billing cycle, PO #). This replaces the side-by-side `From` / `Bill To` boxes that looked unbalanced when client details were sparse.
+- **Single Grouped Line-Items Table**: Tasks now render as groups inside one items table (task name, description and links as a group heading, indented cost lines, and a subtotal only when a task has multiple lines) instead of a separate bordered card, table and `Task Total` divider per task.
+- **Modern Style Redesign**: Removed the stacked cards, boxed metadata, dashed dividers and extra borders in favor of a clean emerald accent bar, soft table header, hairline group separators and a tinted `Amount Due` panel.
+- **Corporate Style Redesign**: Replaced the Times New Roman boxed layout with a professional navy-and-slate design — spaced uppercase `INVOICE` title, navy rule, labeled details grid, navy table header, shaded task groups and a solid navy `Amount Due` bar.
+- **Minimalist Refresh**: Kept the existing editorial look while adopting the new header, `Bill To` placement and grouped items table.
+- **Print & PDF Polish**: A4 `@page` sizing, no double margins in PDF output, repeating table headers across pages, redundant auto-generated titles hidden (custom titles show as a `Subject` line), duplicate `Attn:` hidden when it matches the client name, and the `jsPDF` fallback now mirrors the new layout.
+
+### Fixed
+- **Empty `Bill To` After Updating Client Details**: Invoices keep a frozen client snapshot, so details added to a saved client in Settings never reached existing invoices. The editor now detects outdated snapshots and shows a **Client details changed · Update** action, and Live Preview offers **Use latest client details**. The editor client strip also shows phone and address.
+
+---
+
 ## [2.2.110] - 2026-12-08
 
 ### Security

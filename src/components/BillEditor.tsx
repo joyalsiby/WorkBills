@@ -16,6 +16,7 @@ import {
   GripVertical,
   Inbox,
   Plus,
+  RefreshCw,
   RotateCcw,
   Save,
   Search,
@@ -51,6 +52,7 @@ import {
   getBillCurrencySymbol,
   getEffectiveInvoiceStatus,
   getInvoiceStatusMeta,
+  isClientSnapshotOutdated,
   normalizeInvoiceNumbering,
   toClientSnapshot,
 } from "../utils/invoiceMeta";
@@ -219,6 +221,11 @@ export const BillEditor: React.FC = () => {
   const linkedClientFromSettings = currentBill.clientId
     ? clients.find((c) => c.id === currentBill.clientId) || null
     : null;
+
+  const clientSnapshotOutdated = isClientSnapshotOutdated(
+    linkedClientFromSettings,
+    currentBill.client
+  );
 
   const selectedClientDropdownValue = linkedClientFromSettings
     ? linkedClientFromSettings.id
@@ -420,6 +427,15 @@ export const BillEditor: React.FC = () => {
       });
       showToast("Updated client details for this invoice only.");
     }
+  };
+
+  /** Refreshes this invoice's frozen Bill To snapshot from the saved client in Settings. */
+  const handleSyncClientFromSettings = () => {
+    if (!linkedClientFromSettings) return;
+    updateBillWithAutoTitle({
+      client: toClientSnapshot(linkedClientFromSettings),
+    });
+    showToast("Bill To updated with the latest saved client details.");
   };
 
   const hasPeriod = Boolean(currentBill.periodStart && currentBill.periodEnd);
@@ -712,8 +728,27 @@ export const BillEditor: React.FC = () => {
               {currentBill.client.email && (
                 <span className="truncate">{currentBill.client.email}</span>
               )}
+              {currentBill.client.phone && (
+                <span className="tabular-nums">{currentBill.client.phone}</span>
+              )}
+              {currentBill.client.address && (
+                <span className="truncate max-w-[260px]">
+                  {currentBill.client.address.replace(/\s*\r?\n\s*/g, ", ")}
+                </span>
+              )}
               {currentBill.client.taxId && (
                 <span className="tabular-nums">Tax ID: {currentBill.client.taxId}</span>
+              )}
+              {clientSnapshotOutdated && (
+                <button
+                  type="button"
+                  onClick={handleSyncClientFromSettings}
+                  title="The saved client in Settings has newer details than this invoice"
+                  className="ml-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium text-amber-700 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-400/10 hover:bg-amber-200/80 dark:hover:bg-amber-400/20 transition-colors"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Client details changed · Update</span>
+                </button>
               )}
             </div>
           )}
@@ -1433,6 +1468,8 @@ export const BillEditor: React.FC = () => {
         onClose={() => setPreviewOpen(false)}
         bill={currentBill}
         settings={settings}
+        clientSnapshotOutdated={clientSnapshotOutdated}
+        onSyncClient={handleSyncClientFromSettings}
         onUpdateExportOptions={(partial) =>
           updateSettings(
             {

@@ -291,6 +291,31 @@ export function toClientSnapshot(client: Client): ClientSnapshot {
   };
 }
 
+/**
+ * True when a bill's frozen client snapshot no longer matches the saved client
+ * in Settings (e.g. address, email or phone were added after the bill was created).
+ */
+export function isClientSnapshotOutdated(
+  client: Client | null | undefined,
+  snapshot: ClientSnapshot | null | undefined
+): boolean {
+  if (!client) return false;
+  const latest = toClientSnapshot(client);
+  const current: ClientSnapshot = snapshot || { name: "" };
+  const keys: (keyof ClientSnapshot)[] = [
+    "name",
+    "code",
+    "contactName",
+    "email",
+    "phone",
+    "address",
+    "taxId",
+  ];
+  return keys.some(
+    (k) => (latest[k] || "").trim() !== (current[k] || "").trim()
+  );
+}
+
 export function deriveClientCode(name: string, explicitCode?: string): string {
   const cleanExplicit = (explicitCode || "")
     .toUpperCase()

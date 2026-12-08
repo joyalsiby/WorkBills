@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Eye, FileCode2, FileDown, SlidersHorizontal } from "lucide-react";
+import { Eye, FileCode2, FileDown, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { Bill, ExportOptions, ExportThemeStyle, Settings } from "../types";
 import { generateBillHtml } from "../utils/exportHtml";
 import {
@@ -20,6 +20,9 @@ interface InvoicePreviewModalProps {
   onClose: () => void;
   bill: Bill;
   settings: Settings;
+  /** True when the linked saved client has newer details than this bill's Bill To snapshot. */
+  clientSnapshotOutdated?: boolean;
+  onSyncClient?: () => void;
   onUpdateExportOptions: (partial: Partial<ExportOptions>) => void;
   onExport: (format: "html" | "pdf") => void;
   exporting: "html" | "pdf" | null;
@@ -51,6 +54,8 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
   onClose,
   bill,
   settings,
+  clientSnapshotOutdated = false,
+  onSyncClient,
   onUpdateExportOptions,
   onExport,
   exporting,
@@ -147,6 +152,18 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
       }
     >
       <div className="space-y-3">
+        {clientSnapshotOutdated && onSyncClient && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-400/[0.08] text-xs text-amber-800 dark:text-amber-200">
+            <span>
+              This invoice uses an older snapshot of {bill.client?.name || "the client"}. Newer
+              details (address, email, phone, etc.) are saved in Settings.
+            </span>
+            <ActionButton variant="glass" size="sm" onClick={onSyncClient}>
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Use latest client details</span>
+            </ActionButton>
+          </div>
+        )}
         {showControls && (
           <div className="orven-subpanel rounded-xl p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">

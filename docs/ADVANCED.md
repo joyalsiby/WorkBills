@@ -106,10 +106,11 @@ WorkBills cleanly separates machine-local app preferences from portable workspac
 
 Implemented in `src/utils/exportHtml.ts` and `src/components/InvoicePreviewModal.tsx`:
 - **3 Invoice Styles**:
-  - `modern` — Clean contemporary cards & subtle accents
-  - `minimalist` — Editorial high-contrast typography
-  - `corporate` — Classic structured serif layout
-- **Standard Header & 15 Granular Visibility Toggles**: Multi-line metadata table (`Invoice #`, `Invoice Date`, `Due Date`, `Service Period`, `Billing Cycle`, `PO / Ref #`), side-by-side `From` and `Bill To` blocks, structured `Subtotal / Discount / Tax / Amount Due` summary, Payment Instructions & Footer Notes, `@page` print guards, and live in-app preview.
+  - `modern` — Clean emerald accent bar, soft table header & tinted `Amount Due` panel
+  - `minimalist` — Editorial high-contrast typography with hairline rules
+  - `corporate` — Professional navy layout with details grid & solid total bar
+- **Standard Invoice Layout & 15 Granular Visibility Toggles**: Header with logo + sender (`From`) on the left and `Invoice` title + number on the right; `Bill To` paired with the invoice details table (`Invoice Date`, `Due Date`, `Service Period`, `Billing Cycle`, `PO / Ref #`); a single line-items table grouped by task (subtotal only for multi-line tasks); structured `Subtotal / Discount / Tax / Amount Due` summary; Payment Details & Notes; A4 `@page` sizing, repeating table headers and print guards; and live in-app preview.
+- **Client Snapshot Refresh**: Bills keep a frozen `Bill To` snapshot; `isClientSnapshotOutdated` (`src/utils/invoiceMeta.ts`) detects when the saved client has newer details so the editor and Live Preview can offer a one-click update.
 - **Smart Export Filenames**: Automatically names exported files from the invoice number and client (e.g., `INV-2026-0048_Acme-Corp.pdf`).
 - **Logo Embedding**: Custom logos are converted into inline base64 `data:` URIs so exported HTML files remain 100% self-contained.
 - **PDF Rendering**:

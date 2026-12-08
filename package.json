@@ -1,7 +1,7 @@
 {
   "name": "workbills",
   "productName": "WorkBills",
-  "version": "2.2.110",
+  "version": "2.2.120",
   "description": "Offline-first WorkBills desktop app with Orven UI and Tauri v2.",
   "author": "Joyal",
   "private": true,
