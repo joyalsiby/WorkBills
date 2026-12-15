@@ -1,6 +1,6 @@
 # Dependencies
 
-Complete breakdown of runtime packages, development tooling, Rust crates, system requirements, and CI actions used by **WorkBills v2.2.110**.
+Complete breakdown of runtime packages, development tooling, Rust crates, system requirements, and CI actions used by **WorkBills v2.2.130**.
 
 ---
 

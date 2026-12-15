@@ -227,7 +227,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70 dark:border-white/[0.06]">
           <div className="flex items-center gap-2 min-w-0">
             <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
+            <span className="text-[0.8125rem] font-semibold text-slate-900 dark:text-white">
               Cost Breakdown
             </span>
             <StatusPill tone="neutral">
@@ -421,7 +421,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70 dark:border-white/[0.06]">
           <div className="flex items-center gap-2">
             <Paperclip className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
+            <span className="text-[0.8125rem] font-semibold text-slate-900 dark:text-white">
               Deliverable Assets
             </span>
           </div>

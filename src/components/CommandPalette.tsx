@@ -405,7 +405,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             placeholder="Search bills, tasks, or run a command..."
             className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none"
           />
-          <kbd className="px-1.5 py-0.5 rounded-md text-[11px] font-sans font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400">
+          <kbd className="px-1.5 py-0.5 rounded-md text-[0.6875rem] font-sans font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400">
             Esc
           </kbd>
         </div>
@@ -453,7 +453,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                       )}
                     </span>
                     {item.shortcut ? (
-                      <kbd className="px-1.5 py-0.5 rounded-md text-[11px] font-sans font-medium bg-slate-200/70 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400 shrink-0">
+                      <kbd className="px-1.5 py-0.5 rounded-md text-[0.6875rem] font-sans font-medium bg-slate-200/70 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400 shrink-0">
                         {item.shortcut}
                       </kbd>
                     ) : active ? (

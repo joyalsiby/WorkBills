@@ -592,7 +592,7 @@ export const BillEditor: React.FC = () => {
                   type="button"
                   onClick={handleResetTitleToAuto}
                   title={`Sync title to "${autoTitle}"`}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[0.6875rem] font-medium text-slate-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors shrink-0 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Sync Title</span>
@@ -732,7 +732,7 @@ export const BillEditor: React.FC = () => {
                 <span className="tabular-nums">{currentBill.client.phone}</span>
               )}
               {currentBill.client.address && (
-                <span className="truncate max-w-[260px]">
+                <span className="truncate max-w-[16.25rem]">
                   {currentBill.client.address.replace(/\s*\r?\n\s*/g, ", ")}
                 </span>
               )}
@@ -1096,7 +1096,7 @@ export const BillEditor: React.FC = () => {
                           {task.description &&
                             !isDescriptionEmpty(task.description) && (
                               <div
-                                className="text-xs sm:text-[13px] text-slate-600 dark:text-zinc-300 leading-relaxed [&>p]:mb-1.5 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4 [&_a]:text-emerald-600 dark:[&_a]:text-emerald-400 [&_a]:underline"
+                                className="text-xs sm:text-[0.8125rem] text-slate-600 dark:text-zinc-300 leading-relaxed [&>p]:mb-1.5 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4 [&_a]:text-emerald-600 dark:[&_a]:text-emerald-400 [&_a]:underline"
                                 dangerouslySetInnerHTML={{
                                   __html: sanitizeRichHtml(task.description),
                                 }}
@@ -1195,7 +1195,7 @@ export const BillEditor: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setNotesExpanded((v) => !v)}
-                className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                className="text-[0.6875rem] font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
               >
                 {notesExpanded ? "Collapse" : "Edit Payment & Notes"}
               </button>

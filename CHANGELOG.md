@@ -14,6 +14,17 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 
 ---
 
+## [2.2.130] - 2026-12-15
+
+### Fixed
+- **Consistent UI Zoom Scaling (`75%–150%`) Across All Views**: Replaced every hardcoded `px` typography, icon, and component sizing rule across the app with `rem`-based units so all elements scale proportionally with UI Zoom (`document.documentElement.style.fontSize`).
+  - **Task Descriptions & Rich-Text Editor**: Fixed task description text (`BillEditor.tsx`), task form subpanel headings (`TaskForm.tsx`), and all Quill toolbar/picker/editor/tooltip rules (`src/index.css`) staying frozen in `px` at non-100% zoom levels.
+  - **Top Bar & Sidebar**: Fixed `7D / 30D / 90D / All` segmented tabs, `Ctrl+K` shortcut label, bill counter pill, sidebar brand lockup (`WorkBillsLogo` & title/subtitle), navigation items, badges, and recent bill metadata scaling out of sync with neighboring controls (`App.tsx`, `OrvenUI.tsx`).
+  - **Shared Orven Components & Modals**: Converted `SectionHeader` (e.g. `Deliverables & Tasks`), `OrvenDialog` titles, `StatusPill` badges, `SegmentedMeter`, `OrvenDonutRing`, `OrvenSelect`, `OrvenDatePicker`, right-click context menus, and secondary labels across `Dashboard`, `HistoryView`, `SettingsPanel`, `CommandPalette`, `NewBillModal`, `ClientModal`, and `InvoicePreviewModal` to `rem`.
+  - **Dynamic SVG Chart & Popover Scaling**: Added a `useRootFontScale` observer in `src/components/ui/OrvenUI.tsx` so `OrvenTrajectoryChart` (bars, sticky Y-axis, hover pill, X-axis labels) and `FloatingPortalPopover` (`preferredMaxHeight` for selects and calendars) scale cleanly with UI Zoom without clipping.
+
+---
+
 ## [2.2.120] - 2026-12-08
 
 ### Changed

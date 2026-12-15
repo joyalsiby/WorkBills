@@ -285,7 +285,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       )}
                       {bill.invoiceNumber && (
                         <StatusPill tone="neutral">
-                          <span className="tabular-nums text-[11px]">
+                          <span className="tabular-nums text-[0.6875rem]">
                             {bill.invoiceNumber}
                           </span>
                         </StatusPill>

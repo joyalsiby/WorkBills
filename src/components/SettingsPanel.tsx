@@ -668,7 +668,7 @@ export const SettingsPanel: React.FC = () => {
           </div>
 
           <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+            <span className="text-[0.6875rem] text-slate-500 dark:text-zinc-400">
               Portable human-readable backups (exports all bills, clients &amp; business preferences, or imports a backup / legacy bill JSON).
             </span>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1032,7 +1032,7 @@ export const SettingsPanel: React.FC = () => {
                       </span>
                       {client.code && (
                         <StatusPill tone="neutral">
-                          <span className="tabular-nums text-[11px]">
+                          <span className="tabular-nums text-[0.6875rem]">
                             {client.code}
                           </span>
                         </StatusPill>
@@ -1049,7 +1049,7 @@ export const SettingsPanel: React.FC = () => {
                     {(client.defaultCurrencySymbol ||
                       client.defaultBillingCycle ||
                       client.defaultPaymentTermsDays !== undefined) && (
-                      <div className="text-[11px] text-slate-400 dark:text-zinc-500 pt-0.5">
+                      <div className="text-[0.6875rem] text-slate-400 dark:text-zinc-500 pt-0.5">
                         {[
                           client.defaultCurrencySymbol
                             ? `Currency: ${client.defaultCurrencySymbol}`
@@ -1733,7 +1733,7 @@ export const SettingsPanel: React.FC = () => {
                       <div className="text-xs font-medium text-slate-900 dark:text-white truncate">
                         {item.label}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-zinc-400 line-clamp-1">
+                      <div className="text-[0.6875rem] text-slate-500 dark:text-zinc-400 line-clamp-1">
                         {item.description}
                       </div>
                     </div>
@@ -1904,7 +1904,7 @@ export const SettingsPanel: React.FC = () => {
                         `WorkBills v${updateInfo.latestVersion}`}
                     </span>
                     <StatusPill tone="emerald">
-                      <span className="tabular-nums text-[11px]">
+                      <span className="tabular-nums text-[0.6875rem]">
                         v{updateInfo.latestVersion}
                       </span>
                     </StatusPill>

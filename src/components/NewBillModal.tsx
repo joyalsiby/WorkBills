@@ -329,7 +329,7 @@ export const NewBillModal: React.FC = () => {
           </StatusPill>
         }
         footerLeft={
-          <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+          <span className="text-[0.6875rem] text-slate-500 dark:text-zinc-400">
             Defaults can be changed anytime in Settings
           </span>
         }
@@ -412,7 +412,7 @@ export const NewBillModal: React.FC = () => {
               ariaLabel="Select billing cycle"
               className="w-full !grid grid-cols-4"
             />
-            <p className="text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">
+            <p className="text-[0.6875rem] text-slate-500 dark:text-zinc-400 leading-relaxed">
               {scheduleHint}
             </p>
           </div>
@@ -472,7 +472,7 @@ export const NewBillModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleResetRange}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[0.6875rem] font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Reset to {getBillingCycleLabel(cycle)} range</span>

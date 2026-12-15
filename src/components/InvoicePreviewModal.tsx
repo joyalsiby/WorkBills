@@ -182,7 +182,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                     key={item.key}
                     className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/70 dark:bg-white/[0.03]"
                   >
-                    <span className="text-[11px] font-medium text-slate-700 dark:text-zinc-300 truncate">
+                    <span className="text-[0.6875rem] font-medium text-slate-700 dark:text-zinc-300 truncate">
                       {item.label}
                     </span>
                     <OrvenSwitch

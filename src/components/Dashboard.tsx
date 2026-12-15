@@ -526,7 +526,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
                       )}
                       {bill.invoiceNumber && (
                         <StatusPill tone="neutral">
-                          <span className="tabular-nums text-[11px]">
+                          <span className="tabular-nums text-[0.6875rem]">
                             {bill.invoiceNumber}
                           </span>
                         </StatusPill>

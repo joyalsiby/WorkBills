@@ -338,7 +338,7 @@ export const ClientModal: React.FC<ClientModalProps> = ({
               <div className="text-xs font-medium text-slate-900 dark:text-white">
                 Also update saved client in Settings
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+              <div className="text-[0.6875rem] text-slate-500 dark:text-zinc-400">
                 Turn off to edit the client snapshot on this invoice only
               </div>
             </div>

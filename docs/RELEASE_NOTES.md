@@ -1,23 +1,15 @@
-# WorkBills v2.2.120 — Professional Invoice Export Redesign
+# WorkBills v2.2.130 — Consistent UI Zoom Scaling
 
-A focused export update that makes every invoice style look clean and client-ready, and fixes `Bill To` details not appearing on existing invoices.
+A focused UI polish release ensuring every component, text block, chart, and editor control scales cleanly and proportionally across the full `75%–150%` UI Zoom range.
 
 ---
 
-## ✨ What's New
+## 🐛 Fixes & Polish
 
-### 🧾 Standard, Professional Invoice Layout
-- **Sender in the header, Bill To beside the details**: Your `From` details now sit under your logo, with a large `Invoice` title and number on the right. `Bill To` is paired with the invoice details (dates, service period, billing cycle, PO #), so sparse client info no longer leaves an empty box.
-- **One grouped items table**: Tasks render as groups inside a single table (name, description, links, indented cost lines, subtotal only when needed) instead of separate boxed cards with repeated dividers.
-- **Cleaner totals, payment details & notes**, repeating table headers across PDF pages, A4 sizing without double margins, and custom bill titles shown as a `Subject` line.
-
-### 🎨 Export Styles
-- **Modern**: Rebuilt without stacked cards, boxes and dashed lines — emerald accent bar, soft table header, hairline separators and a tinted `Amount Due` panel.
-- **Corporate**: Replaced the boxed Times New Roman look with a professional navy design — spaced `INVOICE` title, details grid, navy table header and a solid `Amount Due` bar.
-- **Minimalist**: Same editorial style, now with the new layout.
-
-### 🐛 Fixes
-- **Bill To stays empty after editing a client**: Invoices store a snapshot of the client. When the saved client in Settings has newer details, the editor now shows **Client details changed · Update**, and Live Preview offers **Use latest client details**.
+### 🔍 Full-App UI Scaling Consistency
+- **Task Descriptions & Editor**: Fixed rich-text task descriptions, `Deliverables & Tasks` section headers, status pills, task form subpanels, and the Quill rich-text editor (toolbar, header picker, editor area, and link tooltip) staying stuck at fixed `px` sizes when zooming in or out.
+- **Top Bar & Sidebar Alignment**: Converted the `7D / 30D / 90D / All` time range control, `Ctrl+K` badge, bill counter pill, `WorkBillsLogo`, sidebar brand lockup, nav links, and recent bills metadata to `rem` units so top-bar controls stay evenly aligned at every zoom level.
+- **Shared Components, Charts & Popovers**: Converted all remaining fixed-pixel labels and widths across `OrvenUI` (`SectionHeader`, `OrvenDialog`, `StatusPill`, `SegmentedMeter`, `OrvenDonutRing`, context menus) and all modals/views to `rem`, and made the **Earnings Trajectory** SVG chart and floating select/date-picker popovers adapt dynamically to the active zoom scale without clipping.
 
 ---
 
@@ -25,9 +17,9 @@ A focused export update that makes every invoice style look clean and client-rea
 
 | File | Description |
 | :--- | :--- |
-| **`WorkBills_2.2.120_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
-| **`WorkBills_2.2.120_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
-| **`WorkBills_2.2.120_x64-portable.exe`** | Standalone portable executable (zero installation required) |
+| **`WorkBills_2.2.130_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
+| **`WorkBills_2.2.130_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
+| **`WorkBills_2.2.130_x64-portable.exe`** | Standalone portable executable (zero installation required) |
 
 ---
 

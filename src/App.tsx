@@ -689,14 +689,14 @@ export function App() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 leading-none">
-                    <span className="text-[18px] font-bold tracking-[-0.025em] text-slate-900 dark:text-white truncate">
+                    <span className="text-[1.125rem] font-bold tracking-[-0.025em] text-slate-900 dark:text-white truncate">
                       Work
                       <span className="bg-gradient-to-r from-emerald-600 to-cyan-600 dark:from-emerald-300 dark:to-cyan-300 bg-clip-text text-transparent">
                         Bills
                       </span>
                     </span>
                   </div>
-                  <div className="mt-1 text-[11px] font-medium text-slate-500 dark:text-zinc-400 truncate">
+                  <div className="mt-1 text-[0.6875rem] font-medium text-slate-500 dark:text-zinc-400 truncate">
                     Work Billing &amp; Invoicing
                   </div>
                 </div>
@@ -741,7 +741,7 @@ export function App() {
                         : `justify-between ${
                             isCompact
                               ? "px-2.5 py-2 text-xs"
-                              : "px-3 py-2 text-[13px]"
+                              : "px-3 py-2 text-[0.8125rem]"
                           }`
                     } rounded-xl font-medium transition-all ${
                       active
@@ -772,7 +772,7 @@ export function App() {
 
                     {!effectiveSidebarCollapsed && item.badge !== undefined && (
                       <span
-                        className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums font-medium ${
+                        className={`px-1.5 py-0.5 rounded-md text-[0.625rem] tabular-nums font-medium ${
                           item.badge === "Unsaved"
                             ? "bg-amber-500/15 text-amber-500 dark:text-amber-300 font-semibold"
                             : item.badge === "Open" ||
@@ -916,7 +916,7 @@ export function App() {
                         </div>
                         <div className="pl-3.5 flex items-center justify-between gap-2 min-w-0">
                           <span
-                            className={`text-[11px] leading-tight truncate tabular-nums ${
+                            className={`text-[0.6875rem] leading-tight truncate tabular-nums ${
                               isActive
                                 ? "text-slate-300 dark:text-zinc-400"
                                 : "text-slate-400 dark:text-zinc-500 group-hover:text-slate-500 dark:group-hover:text-zinc-400"
@@ -926,7 +926,7 @@ export function App() {
                           </span>
                           {effStatus !== "paid" && effStatus !== "draft" && (
                             <span
-                              className={`text-[11px] font-medium shrink-0 ${
+                              className={`text-[0.6875rem] font-medium shrink-0 ${
                                 effStatus === "overdue"
                                   ? "text-rose-500 dark:text-rose-400"
                                   : effStatus === "sent"
@@ -970,7 +970,7 @@ export function App() {
                   <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
                     Quick Billing
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate tabular-nums">
+                  <div className="text-[0.6875rem] text-slate-500 dark:text-zinc-400 truncate tabular-nums">
                     {history.length} {history.length === 1 ? "bill" : "bills"}{" "}
                     archived
                   </div>
@@ -1049,7 +1049,7 @@ export function App() {
                   showToast("Reloaded bills from storage.");
                 }}
                 title="Click to reload bills from disk"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap tabular-nums bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-slate-600 dark:text-zinc-300 cursor-pointer transition-colors shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[0.6875rem] font-medium whitespace-nowrap tabular-nums bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-slate-600 dark:text-zinc-300 cursor-pointer transition-colors shrink-0"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 {history.length} {history.length === 1 ? "bill" : "bills"}
@@ -1078,7 +1078,7 @@ export function App() {
             >
               <Search className="w-3.5 h-3.5" />
               <span className="hidden xl:inline">Command</span>
-              <kbd className="hidden sm:inline text-[11px] font-sans font-medium text-slate-400 dark:text-zinc-500">
+              <kbd className="hidden sm:inline text-[0.6875rem] font-sans font-medium text-slate-400 dark:text-zinc-500">
                 Ctrl+K
               </kbd>
             </button>

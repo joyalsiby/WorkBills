@@ -183,7 +183,7 @@ export function SegmentedTabs<T extends string = string>({
 }: SegmentedTabsProps<T>) {
   const itemPad =
     size === "xs"
-      ? "px-2.5 py-1 rounded-md text-[11px]"
+      ? "px-2.5 py-1 rounded-md text-[0.6875rem] leading-tight"
       : size === "md"
       ? "px-3 py-1.5 rounded-lg text-xs"
       : "px-2.5 py-1 rounded-lg text-xs";
@@ -221,7 +221,7 @@ export function SegmentedTabs<T extends string = string>({
             )}
             <span>{opt.label}</span>
             {opt.badge !== undefined && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] leading-none tabular-nums bg-black/5 dark:bg-white/[0.08]">
+              <span className="px-1.5 py-0.5 rounded text-[0.625rem] leading-none tabular-nums bg-black/5 dark:bg-white/[0.08]">
                 {opt.badge}
               </span>
             )}
@@ -365,7 +365,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
             {icon}
           </span>
         )}
-        <h3 className="text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
+        <h3 className="text-[0.9375rem] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
           {title}
         </h3>
         {badge}
@@ -516,13 +516,13 @@ export const SegmentedMeter: React.FC<SegmentedMeterProps> = ({
   return (
     <div className="flex items-center gap-2.5">
       <div
-        className="flex items-center gap-[2px] flex-1"
+        className="flex items-center gap-[0.125rem] flex-1"
         title={`${Math.round(percent)}%`}
       >
         {Array.from({ length: segments }).map((_, idx) => (
           <div
             key={idx}
-            className={`h-2 flex-1 min-w-[2px] max-w-[4px] rounded-[1.5px] transition-colors ${getSegmentColor(
+            className={`h-2 flex-1 min-w-[0.125rem] max-w-[0.25rem] rounded-[0.09375rem] transition-colors ${getSegmentColor(
               idx
             )}`}
           />
@@ -530,7 +530,7 @@ export const SegmentedMeter: React.FC<SegmentedMeterProps> = ({
       </div>
       {label && (
         <span
-          className={`shrink-0 whitespace-nowrap tabular-nums text-[11px] font-semibold leading-none ${labelToneCls}`}
+          className={`shrink-0 whitespace-nowrap tabular-nums text-[0.6875rem] font-semibold leading-none ${labelToneCls}`}
         >
           {label}
         </span>
@@ -666,7 +666,7 @@ export const OrvenDonutRing: React.FC<OrvenDonutRingProps> = ({
             >
               {formatValue(activeItem ? activeItem.amount : total, true)}
             </span>
-            <span className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 max-w-full truncate">
+            <span className="text-[0.6875rem] text-slate-500 dark:text-zinc-400 mt-0.5 max-w-full truncate">
               {activeItem
                 ? `${activeItem.name} (${activeItem.pct}%)`
                 : centerLabel}
@@ -709,7 +709,7 @@ export const OrvenDonutRing: React.FC<OrvenDonutRingProps> = ({
                     {item.count}x
                   </span>
                 </div>
-                <div className="flex-1 min-w-[12px] border-b border-dotted border-slate-200 dark:border-white/[0.07] mx-1.5 translate-y-[-3px]" />
+                <div className="flex-1 min-w-[0.75rem] border-b border-dotted border-slate-200 dark:border-white/[0.07] mx-1.5 -translate-y-[0.1875rem]" />
                 <span className="tabular-nums whitespace-nowrap shrink-0 text-slate-700 dark:text-zinc-200 font-semibold">
                   {formatValue(item.amount)}{" "}
                   <span className="text-slate-400 dark:text-zinc-500 font-normal">
@@ -760,7 +760,7 @@ export const StatusPill: React.FC<StatusPillProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 ${styles}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[0.6875rem] font-medium whitespace-nowrap shrink-0 ${styles}`}
     >
       {dot && <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />}
       {children}
@@ -811,6 +811,26 @@ interface OrvenTrajectoryChartProps {
   formatAxisLabel: (val: number) => string;
 }
 
+function useRootFontScale(): number {
+  const getScale = () => {
+    if (typeof window === "undefined") return 1;
+    const fs = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return Number.isFinite(fs) && fs > 0 ? fs / 16 : 1;
+  };
+  const [scale, setScale] = useState<number>(getScale);
+  useEffect(() => {
+    const update = () => setScale(getScale());
+    update();
+    const mo = new MutationObserver(update);
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["style", "class"],
+    });
+    return () => mo.disconnect();
+  }, []);
+  return scale;
+}
+
 export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
   buckets,
   maxVal,
@@ -818,6 +838,7 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
   formatValue,
   formatAxisLabel,
 }) => {
+  const rootScale = useRootFontScale();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [viewportW, setViewportW] = useState<number>(580);
@@ -835,11 +856,12 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
   }, []);
 
   const count = Math.max(1, buckets.length);
-  const MIN_SLOT_W = 50;
-  const chartH = 224;
-  const baselineY = 186;
-  const plotH = 144;
-  const padX = 8;
+  const yAxisW = Math.round(52 * rootScale);
+  const MIN_SLOT_W = Math.round(50 * rootScale);
+  const chartH = Math.round(224 * rootScale);
+  const baselineY = Math.round(186 * rootScale);
+  const plotH = Math.round(144 * rootScale);
+  const padX = Math.round(8 * rootScale);
 
   const contentW = Math.max(viewportW, count * MIN_SLOT_W + padX * 2);
   const isScrollable = contentW > viewportW + 2;
@@ -890,7 +912,7 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
                 {activeBucket.fullLabel}
               </span>
               {activeBucket.isHighlight && activeBucket.primaryValue > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-medium">
+                <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[0.625rem] font-medium">
                   Peak bill
                 </span>
               )}
@@ -926,9 +948,9 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
       <div className="flex items-start w-full pt-1">
         {/* Sticky Left Y-Axis */}
         <svg
-          width={50}
+          width={yAxisW}
           height={chartH}
-          viewBox={`0 0 50 ${chartH}`}
+          viewBox={`0 0 ${yAxisW} ${chartH}`}
           className="shrink-0 select-none"
           aria-hidden="true"
         >
@@ -937,10 +959,10 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
             return (
               <text
                 key={t}
-                x={44}
-                y={y + 3.5}
+                x={yAxisW - 6 * rootScale}
+                y={y + 3.5 * rootScale}
                 textAnchor="end"
-                className="fill-slate-400 dark:fill-zinc-500 text-[10px] tabular-nums"
+                className="fill-slate-400 dark:fill-zinc-500 text-[0.625rem] tabular-nums"
               >
                 {formatAxisLabel(safeMax * t)}
               </text>
@@ -1000,9 +1022,9 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
               const centerX = padX + idx * slotW + slotW / 2;
               const isHovered = hoveredIdx === idx;
               const hasPri = b.primaryValue > 0;
-              const barW = Math.min(28, Math.max(14, slotW * 0.48));
+              const barW = Math.min(28 * rootScale, Math.max(14 * rootScale, slotW * 0.48));
               const priH = hasPri
-                ? Math.max(6, (b.primaryValue / safeMax) * plotH)
+                ? Math.max(6 * rootScale, (b.primaryValue / safeMax) * plotH)
                 : 0;
               const priY = baselineY - priH;
               const priX = centerX - barW / 2;
@@ -1016,11 +1038,11 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
                   className="cursor-pointer"
                 >
                   <rect
-                    x={padX + idx * slotW + 2}
-                    y={16}
-                    width={Math.max(4, slotW - 4)}
-                    height={baselineY - 12}
-                    rx={6}
+                    x={padX + idx * slotW + 2 * rootScale}
+                    y={16 * rootScale}
+                    width={Math.max(4 * rootScale, slotW - 4 * rootScale)}
+                    height={baselineY - 12 * rootScale}
+                    rx={6 * rootScale}
                     className={`transition-opacity ${
                       isHovered
                         ? "fill-slate-400/10 dark:fill-white/[0.04]"
@@ -1030,11 +1052,11 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
 
                   {!hasPri && (
                     <rect
-                      x={centerX - Math.min(8, barW / 2)}
-                      y={baselineY - 1.5}
-                      width={Math.min(16, barW)}
-                      height={1.5}
-                      rx={0.75}
+                      x={centerX - Math.min(8 * rootScale, barW / 2)}
+                      y={baselineY - 1.5 * rootScale}
+                      width={Math.min(16 * rootScale, barW)}
+                      height={1.5 * rootScale}
+                      rx={0.75 * rootScale}
                       className="fill-slate-300/60 dark:fill-white/[0.08]"
                     />
                   )}
@@ -1045,7 +1067,7 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
                       y={priY}
                       width={barW}
                       height={priH}
-                      rx={Math.min(5, barW / 2)}
+                      rx={Math.min(5 * rootScale, barW / 2)}
                       fill={
                         b.isHighlight || isHovered
                           ? "url(#orvenEmeraldBar)"
@@ -1058,27 +1080,31 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
                     <g className="pointer-events-none">
                       {(() => {
                         const valStr = formatValue(b.primaryValue);
-                        const pillW = Math.max(54, valStr.length * 6.1 + 14);
-                        const clampedCenterX = Math.max(
-                          padX + pillW / 2 + 2,
-                          Math.min(contentW - padX - pillW / 2 - 2, centerX)
+                        const pillW = Math.max(
+                          54 * rootScale,
+                          (valStr.length * 6.1 + 14) * rootScale
                         );
-                        const pillY = Math.max(4, priY - 23);
+                        const pillH = Math.round(18 * rootScale);
+                        const clampedCenterX = Math.max(
+                          padX + pillW / 2 + 2 * rootScale,
+                          Math.min(contentW - padX - pillW / 2 - 2 * rootScale, centerX)
+                        );
+                        const pillY = Math.max(4 * rootScale, priY - 23 * rootScale);
                         return (
                           <>
                             <rect
                               x={clampedCenterX - pillW / 2}
                               y={pillY}
                               width={pillW}
-                              height={18}
-                              rx={5}
+                              height={pillH}
+                              rx={5 * rootScale}
                               className="fill-slate-900 dark:fill-[#1e222b]"
                             />
                             <text
                               x={clampedCenterX}
-                              y={pillY + 12}
+                              y={pillY + 12.5 * rootScale}
                               textAnchor="middle"
-                              className="fill-white text-[10px] font-semibold tabular-nums"
+                              className="fill-white text-[0.625rem] font-semibold tabular-nums"
                             >
                               {valStr}
                             </text>
@@ -1090,9 +1116,9 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
 
                   <text
                     x={centerX}
-                    y={206}
+                    y={Math.round(206 * rootScale)}
                     textAnchor="middle"
-                    className={`text-[10px] tabular-nums transition-colors ${
+                    className={`text-[0.625rem] tabular-nums transition-colors ${
                       isHovered || (b.isHighlight && hasPri)
                         ? "fill-slate-900 dark:fill-white font-semibold"
                         : "fill-slate-400 dark:fill-zinc-500"
@@ -1140,6 +1166,8 @@ export const FloatingPortalPopover: React.FC<FloatingPortalPopoverProps> = ({
   ariaLabel,
   children,
 }) => {
+  const rootScale = useRootFontScale();
+  const scaledPreferredMaxHeight = Math.round(preferredMaxHeight * rootScale);
   const popupRef = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState<{
     top?: number;
@@ -1152,7 +1180,7 @@ export const FloatingPortalPopover: React.FC<FloatingPortalPopoverProps> = ({
     top: 0,
     left: 0,
     minWidth: 0,
-    maxHeight: preferredMaxHeight,
+    maxHeight: scaledPreferredMaxHeight,
     ready: false,
   });
 
@@ -1183,10 +1211,10 @@ export const FloatingPortalPopover: React.FC<FloatingPortalPopoverProps> = ({
       const spaceBelow = boundBottom - (rect.bottom + gap);
       const spaceAbove = rect.top - gap - boundTop;
 
-      const measuredHeight = popup ? popup.scrollHeight : preferredMaxHeight;
+      const measuredHeight = popup ? popup.scrollHeight : scaledPreferredMaxHeight;
       const targetHeight = Math.min(
-        preferredMaxHeight,
-        measuredHeight || preferredMaxHeight
+        scaledPreferredMaxHeight,
+        measuredHeight || scaledPreferredMaxHeight
       );
 
       const openUpward = spaceBelow < targetHeight && spaceAbove > spaceBelow;
@@ -1194,7 +1222,7 @@ export const FloatingPortalPopover: React.FC<FloatingPortalPopoverProps> = ({
         130,
         openUpward ? spaceAbove : spaceBelow
       );
-      const maxHeight = Math.min(preferredMaxHeight, availableVertical);
+      const maxHeight = Math.min(scaledPreferredMaxHeight, availableVertical);
 
       const popupWidth = popup
         ? Math.max(popup.offsetWidth, matchAnchorWidth ? rect.width : 0)
@@ -1238,7 +1266,7 @@ export const FloatingPortalPopover: React.FC<FloatingPortalPopoverProps> = ({
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
     };
-  }, [open, align, matchAnchorWidth, preferredMaxHeight, anchorRef]);
+  }, [open, align, matchAnchorWidth, scaledPreferredMaxHeight, anchorRef]);
 
   useEffect(() => {
     if (!open) return;
@@ -1384,7 +1412,7 @@ export const OrvenSelect: React.FC<OrvenSelectProps> = ({
         matchAnchorWidth={true}
         preferredMaxHeight={260}
         role="listbox"
-        className="w-max max-w-[min(22rem,calc(100vw-24px))] overflow-y-auto rounded-xl p-1 orven-card shadow-2xl border border-slate-200/90 dark:border-white/[0.1] backdrop-blur-xl"
+        className="w-max max-w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl p-1 orven-card shadow-2xl border border-slate-200/90 dark:border-white/[0.1] backdrop-blur-xl"
       >
         {options.map((opt) => {
           const isSelected = opt.value === value;
@@ -1413,7 +1441,7 @@ export const OrvenSelect: React.FC<OrvenSelectProps> = ({
                 )}
                 <span className="truncate">{opt.label}</span>
                 {opt.sublabel && (
-                  <span className="text-[11px] text-slate-400 dark:text-zinc-500 truncate">
+                  <span className="text-[0.6875rem] text-slate-400 dark:text-zinc-500 truncate">
                     {opt.sublabel}
                   </span>
                 )}
@@ -1499,7 +1527,7 @@ export const OrvenDialog: React.FC<OrvenDialogProps> = ({
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
+                <h3 className="text-[0.9375rem] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
                   {title}
                 </h3>
                 {headerBadge}
@@ -1889,7 +1917,7 @@ export const OrvenDatePicker: React.FC<{
         preferredMaxHeight={380}
         role="dialog"
         ariaLabel="Calendar picker"
-        className="w-[min(17.5rem,calc(100vw-24px))] rounded-2xl p-3.5 orven-card shadow-2xl border border-slate-200/90 dark:border-white/[0.1] backdrop-blur-xl select-none overflow-y-auto"
+        className="w-[min(17.5rem,calc(100vw-1.5rem))] rounded-2xl p-3.5 orven-card shadow-2xl border border-slate-200/90 dark:border-white/[0.1] backdrop-blur-xl select-none overflow-y-auto"
       >
         <div className="flex items-center justify-between gap-1 mb-2.5">
           <div className="flex items-center gap-1 min-w-0">
@@ -2106,17 +2134,20 @@ export const OrvenDatePicker: React.FC<{
 export const WorkBillsLogo: React.FC<{ size?: number; className?: string }> = ({
   size = 32,
   className = "",
-}) => (
-  <img
-    src="/logo.svg?v=3"
-    alt="WorkBills"
-    width={size}
-    height={size}
-    draggable={false}
-    className={`select-none shrink-0 object-contain ${className}`}
-    style={{ width: size, height: size }}
-  />
-);
+}) => {
+  const remSize = `${size / 16}rem`;
+  return (
+    <img
+      src="/logo.svg?v=3"
+      alt="WorkBills"
+      width={size}
+      height={size}
+      draggable={false}
+      className={`select-none shrink-0 object-contain ${className}`}
+      style={{ width: remSize, height: remSize }}
+    />
+  );
+};
 
 /**
  * ============================================================================
@@ -2383,11 +2414,11 @@ export const OrvenContextMenuProvider: React.FC<{
       return (
         <div
           key={entry.id || `hdr-${idx}`}
-          className="px-2.5 py-1.5 mb-0.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-zinc-400 border-b border-slate-200/70 dark:border-white/[0.06]"
+          className="px-2.5 py-1.5 mb-0.5 flex items-center justify-between gap-2 text-[0.6875rem] font-semibold text-slate-500 dark:text-zinc-400 border-b border-slate-200/70 dark:border-white/[0.06]"
         >
           <span className="truncate">{entry.label}</span>
           {entry.sublabel && (
-            <span className="tabular-nums text-[11px] text-slate-400 dark:text-zinc-500 shrink-0">
+            <span className="tabular-nums text-[0.6875rem] text-slate-400 dark:text-zinc-500 shrink-0">
               {entry.sublabel}
             </span>
           )}
@@ -2486,11 +2517,11 @@ export const OrvenContextMenuProvider: React.FC<{
         {hasSubmenu ? (
           <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 shrink-0" />
         ) : entry.shortcut ? (
-          <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500 shrink-0">
+          <span className="text-[0.6875rem] font-medium text-slate-400 dark:text-zinc-500 shrink-0">
             {entry.shortcut}
           </span>
         ) : entry.sublabel ? (
-          <span className="text-[10px] tabular-nums text-slate-400 dark:text-zinc-500 shrink-0">
+          <span className="text-[0.625rem] tabular-nums text-slate-400 dark:text-zinc-500 shrink-0">
             {entry.sublabel}
           </span>
         ) : null}
@@ -2517,7 +2548,7 @@ export const OrvenContextMenuProvider: React.FC<{
                 top: `${coords.top}px`,
                 visibility: coords.ready ? "visible" : "hidden",
               }}
-              className="z-[9999] min-w-[205px] max-w-[270px] max-h-[82vh] overflow-y-auto rounded-xl p-1.5 bg-white/95 dark:bg-[#14171e]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.45)] select-none"
+              className="z-[9999] min-w-[12.8125rem] max-w-[16.875rem] max-h-[82vh] overflow-y-auto rounded-xl p-1.5 bg-white/95 dark:bg-[#14171e]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.45)] select-none"
             >
               {menu.entries.map((entry, idx) =>
                 renderEntryRow(entry, idx, false)
@@ -2542,7 +2573,7 @@ export const OrvenContextMenuProvider: React.FC<{
                   top: `${submenuCoords.top}px`,
                   visibility: submenuCoords.ready ? "visible" : "hidden",
                 }}
-                className="z-[10000] min-w-[190px] max-w-[260px] max-h-[75vh] overflow-y-auto rounded-xl p-1.5 bg-white/95 dark:bg-[#14171e]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.45)] select-none"
+                className="z-[10000] min-w-[11.875rem] max-w-[16.25rem] max-h-[75vh] overflow-y-auto rounded-xl p-1.5 bg-white/95 dark:bg-[#14171e]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.45)] select-none"
               >
                 {submenuState.entries.map((entry, idx) =>
                   renderEntryRow(entry, idx, true)
