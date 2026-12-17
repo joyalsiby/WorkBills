@@ -161,9 +161,23 @@ const handbookChapters = [
             <p class="wb-eyebrow-dark">WorkBills Documentation</p>
             <p class="wb-eyebrow-sub">Offline-first Windows billing &amp; invoicing</p>
           </div>
-          <p class="wb-hero-note">
-            No accounts, no monthly subscriptions, and one local SQLite file you own outright.
-          </p>
+          <a
+            href="https://joyalsiby.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="wb-creator-pill chrome-glass"
+          >
+            <span class="wb-creator-pill-meta">
+              <span class="wb-creator-pill-label">Made by Joyal Siby</span>
+              <span class="wb-creator-pill-url">joyalsiby.com</span>
+            </span>
+            <span class="wb-creator-pill-orb" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17L17 7" />
+                <path d="M7 7h10v10" />
+              </svg>
+            </span>
+          </a>
         </div>
 
         <div class="wb-hero-headline-wrap">
@@ -321,6 +335,53 @@ const handbookChapters = [
             </div>
           </a>
         </div>
+
+        <!-- Prominent Creator Showcase Card -->
+        <div
+          class="wb-creator-card depth-card-light"
+          style="--card-glow: rgba(46, 123, 255, 0.12)"
+          @pointermove="onCardMove"
+        >
+          <div class="wb-creator-copy">
+            <p class="wb-eyebrow-light">Designed &amp; built by</p>
+            <h2 class="wb-creator-heading">
+              <span>JOYAL SIBY</span>
+              <span class="wb-title-grad-light">PRODUCT DESIGNER &amp; DEVELOPER</span>
+            </h2>
+            <p class="wb-creator-desc">
+              WorkBills is an independent tool created by Joyal Siby. Explore more products,
+              case studies, design systems, and writing on joyalsiby.com.
+            </p>
+          </div>
+
+          <div class="wb-creator-actions">
+            <a
+              href="https://joyalsiby.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="wb-pill-btn wb-pill-btn--dark"
+            >
+              <span class="slot-roll" data-label="Visit joyalsiby.com">
+                <span class="slot-roll-inner">Visit joyalsiby.com</span>
+              </span>
+              <span class="wb-pill-orb" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 17L17 7" />
+                  <path d="M7 7h10v10" />
+                </svg>
+              </span>
+            </a>
+
+            <a
+              href="https://github.com/joyalsiby"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="wb-creator-gh-link"
+            >
+              GitHub @joyalsiby →
+            </a>
+          </div>
+        </div>
       </div>
 
       <!-- ====================================================================
@@ -411,6 +472,23 @@ const handbookChapters = [
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M5 12h14" />
                 <path d="m12 5 7 7-7 7" />
+              </svg>
+            </span>
+          </a>
+
+          <a
+            href="https://joyalsiby.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="wb-pill-btn wb-pill-btn--glass"
+          >
+            <span class="slot-roll" data-label="Visit joyalsiby.com">
+              <span class="slot-roll-inner">Visit joyalsiby.com</span>
+            </span>
+            <span class="wb-pill-orb" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17L17 7" />
+                <path d="M7 7h10v10" />
               </svg>
             </span>
           </a>
@@ -505,13 +583,119 @@ const handbookChapters = [
   color: #8d9ab5;
 }
 
-.wb-hero-note {
-  margin: 0;
-  max-width: 340px;
-  font-size: 0.9375rem;
-  line-height: 1.6;
-  color: #9aa6c0;
+.wb-creator-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 8px 7px 18px;
+  border-radius: 9999px;
+  text-decoration: none !important;
+  color: #f6f8fd !important;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wb-creator-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    0 20px 50px -14px rgba(16, 185, 129, 0.38);
+}
+
+.wb-creator-pill-meta {
+  display: flex;
+  flex-direction: column;
   text-align: right;
+  line-height: 1.25;
+}
+
+.wb-creator-pill-label {
+  font-size: 0.78rem;
+  color: #9aa6c0;
+  font-weight: 500;
+}
+
+.wb-creator-pill-url {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #f6f8fd;
+  letter-spacing: -0.015em;
+}
+
+.wb-creator-pill-orb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: #10b981;
+  color: #ffffff;
+  transition: background-color 280ms ease, transform 280ms ease;
+}
+
+.wb-creator-pill:hover .wb-creator-pill-orb {
+  background: #ff542e;
+  transform: translate(1px, -1px);
+}
+
+.wb-creator-card {
+  margin-top: 56px;
+  padding: 40px 44px;
+  border-radius: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.wb-creator-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.wb-creator-copy {
+  max-width: 640px;
+}
+
+.wb-creator-heading {
+  margin: 0;
+  font-family: var(--font-hero);
+  font-weight: 800;
+  font-size: clamp(1.55rem, 2.8vw, 2.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+  color: #111319;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wb-creator-desc {
+  margin: 14px 0 0;
+  font-size: 0.98rem;
+  line-height: 1.7;
+  color: #545b6b;
+}
+
+.wb-creator-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.wb-creator-gh-link {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #545b6b !important;
+  text-decoration: none !important;
+  padding-left: 6px;
+  transition: color 180ms ease;
+}
+
+.wb-creator-gh-link:hover {
+  color: #111319 !important;
 }
 
 .wb-hero-headline-wrap {
@@ -993,8 +1177,12 @@ const handbookChapters = [
   .wb-hero {
     padding: calc(var(--vp-nav-height, 64px) + 32px) 0 84px;
   }
-  .wb-hero-note {
+  .wb-creator-pill-meta {
     text-align: left;
+  }
+  .wb-creator-card {
+    padding: 28px 24px;
+    border-radius: 24px;
   }
   .wb-alabaster-chapter {
     border-radius: 30px 30px 0 0;

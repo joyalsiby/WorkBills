@@ -43,6 +43,10 @@ export default defineConfig({
         text: "Releases",
         link: "https://github.com/joyalsiby/WorkBills/releases/latest",
       },
+      {
+        text: "joyalsiby.com",
+        link: "https://joyalsiby.com",
+      },
     ],
 
     sidebar: [
@@ -94,7 +98,8 @@ export default defineConfig({
 
     footer: {
       message: "Offline-first work billing & invoicing for Windows.",
-      copyright: "Made by Joyal Siby · WorkBills",
+      copyright:
+        'Made by <a href="https://joyalsiby.com" target="_blank" rel="noopener noreferrer">Joyal Siby</a> · <a href="https://joyalsiby.com" target="_blank" rel="noopener noreferrer">joyalsiby.com</a>',
     },
   },
 });

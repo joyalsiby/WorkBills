@@ -1,6 +1,6 @@
 # WorkBills Documentation
 
-Welcome to the official **WorkBills** handbook — the complete end-user guide to managing clients, logging itemized deliverables, tracking revenue, and exporting client-ready HTML and PDF invoices offline on Windows.
+Welcome to the official **WorkBills** handbook — the complete end-user guide to managing clients, logging itemized deliverables, tracking revenue, and exporting client-ready HTML and PDF invoices offline on Windows. Created by [**Joyal Siby**](https://joyalsiby.com) ([joyalsiby.com](https://joyalsiby.com)).
 
 ![WorkBills Dashboard — Orven Obsidian](./images/dashboard-dark.png)
 
@@ -36,6 +36,7 @@ Welcome to the official **WorkBills** handbook — the complete end-user guide t
 
 ## Quick Links
 
+- [Creator Website — joyalsiby.com](https://joyalsiby.com)
 - [Download Latest Windows Release](https://github.com/joyalsiby/WorkBills/releases/latest)
 - [Project Overview (Repository README)](https://github.com/joyalsiby/WorkBills/blob/main/README.md)
 - [Full Changelog](https://github.com/joyalsiby/WorkBills/blob/main/CHANGELOG.md)
