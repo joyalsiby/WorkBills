@@ -97,9 +97,9 @@ export default defineConfig({
     },
 
     footer: {
-      message: "Offline-first work billing & invoicing for Windows.",
+      message: "Vibe-coded, offline-first work billing & invoicing for Windows.",
       copyright:
-        'Made by <a href="https://joyalsiby.com" target="_blank" rel="noopener noreferrer">Joyal Siby</a> · <a href="https://joyalsiby.com" target="_blank" rel="noopener noreferrer">joyalsiby.com</a>',
+        'Designed & directed by <a href="https://joyalsiby.com" target="_blank" rel="noopener noreferrer">Joyal Siby</a> · <a href="https://joyalsiby.com" target="_blank" rel="noopener noreferrer">joyalsiby.com</a>',
     },
   },
 });

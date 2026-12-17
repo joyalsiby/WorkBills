@@ -1,6 +1,6 @@
 # Advanced Details & Architecture
 
-This document covers the internal architecture, storage contract, export pipeline, UI theming/scaling system, and release automation for **WorkBills**.
+This document covers the internal architecture, storage contract, export pipeline, UI theming/scaling system, and release automation for **WorkBills** *(an open-source, vibe-coded Windows app designed and directed by [Joyal Siby](https://joyalsiby.com))*.
 
 ---
 

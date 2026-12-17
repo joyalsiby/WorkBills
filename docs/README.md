@@ -2,6 +2,8 @@
 
 Welcome to the official **WorkBills** handbook — the complete end-user guide to managing clients, logging itemized deliverables, tracking revenue, and exporting client-ready HTML and PDF invoices offline on Windows. Created by [**Joyal Siby**](https://joyalsiby.com) ([joyalsiby.com](https://joyalsiby.com)).
 
+> **Transparency note:** WorkBills is **vibe coded** — product design, UX direction, and testing by [Joyal Siby](https://joyalsiby.com), built through AI-assisted coding.
+
 ![WorkBills Dashboard — Orven Obsidian](./images/dashboard-dark.png)
 
 ---

@@ -196,6 +196,9 @@ Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbil
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Framer Motion](https://img.shields.io/badge/Framer%20Motion-0055FF?style=flat-square&logo=framer&logoColor=white)](https://www.framer.com/motion/)
 [![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev)
+[![Vibe Coded](https://img.shields.io/badge/Vibe%20Coded-AI--Assisted-10B981?style=flat-square)](docs/README.md)
+
+> **Full transparency:** WorkBills is **vibe coded** — designed, directed, and tested by [Joyal Siby](https://joyalsiby.com) with AI-assisted coding.
 
 Build or run locally with **Node.js 20+**, **Rust**, and **Visual Studio C++ Build Tools**:
 
@@ -220,6 +223,6 @@ See the [Architecture & Advanced Guide](docs/ADVANCED.md) and [Dependencies](doc
 [![Website](https://img.shields.io/badge/joyalsiby.com-10B981?style=for-the-badge&logo=googlechrome&logoColor=white)](https://joyalsiby.com)
 [![GitHub](https://img.shields.io/badge/@joyalsiby-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/joyalsiby)
 
-<sub>Built for fast, distraction-free work invoicing · If WorkBills saves you time, consider giving it a ⭐</sub>
+<sub>Vibe coded with care for fast, distraction-free work invoicing · If WorkBills saves you time, consider giving it a ⭐</sub>
 
 </div>

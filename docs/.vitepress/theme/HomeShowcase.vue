@@ -349,8 +349,9 @@ const handbookChapters = [
               <span class="wb-title-grad-light">PRODUCT DESIGNER &amp; DEVELOPER</span>
             </h2>
             <p class="wb-creator-desc">
-              WorkBills is an independent tool created by Joyal Siby. Explore more products,
-              case studies, design systems, and writing on joyalsiby.com.
+              To be honest, WorkBills is vibe coded: product design, UX direction, and QA by
+              Joyal Siby, built with AI-assisted coding. Explore more work, case studies, and
+              writing on joyalsiby.com.
             </p>
           </div>
 
@@ -445,7 +446,7 @@ const handbookChapters = [
       </div>
 
       <div class="wb-container wb-closing-inner">
-        <p class="wb-eyebrow-dark">Free, local &amp; open source</p>
+        <p class="wb-eyebrow-dark">Free, local, vibe coded &amp; open source</p>
         <h2 class="wb-closing-title">
           <span>START BILLING</span>
           <span class="wb-title-grad-dark">IN TWO MINUTES</span>

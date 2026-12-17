@@ -168,7 +168,7 @@ function buildFooter() {
   return [
     `[Docs Site](${PAGES_URL}) · [Repository](${REPO_URL}) · [Releases](${REPO_URL}/releases/latest) · [Changelog](${REPO_URL}/blob/main/CHANGELOG.md) · [Issues](${REPO_URL}/issues) · [joyalsiby.com](https://joyalsiby.com)`,
     "",
-    "<sub>Made by [Joyal Siby](https://joyalsiby.com) · This Wiki is automatically synced from `docs/` on pushes to `main`.</sub>",
+    "<sub>Vibe coded · Designed & directed by [Joyal Siby](https://joyalsiby.com) · Auto-synced from `docs/` on pushes to `main`.</sub>",
     "",
   ].join("\n");
 }
