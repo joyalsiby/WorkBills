@@ -22,7 +22,7 @@ No accounts · No subscriptions · Single-file SQLite (`workbills.db`) + JSON ba
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0EA5E9?style=flat-square&logo=windows11&logoColor=white)](https://github.com/joyalsiby/WorkBills/releases/latest)
 [![Runtime](https://img.shields.io/badge/Tauri%20v2-React%2018-6366F1?style=flat-square&logo=tauri&logoColor=white)](docs/ADVANCED.md)
 
-[**📖 Architecture & Guide**](docs/ADVANCED.md) &nbsp;·&nbsp; [**📦 Dependencies**](docs/DEPENDENCIES.md) &nbsp;·&nbsp; [**📝 Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**🚀 Release Notes**](docs/RELEASE_NOTES.md) &nbsp;·&nbsp; [**🐞 Report an Issue**](https://github.com/joyalsiby/WorkBills/issues) &nbsp;·&nbsp; [**🌐 joyalsiby.com**](https://joyalsiby.com)
+[**📚 Docs Site**](https://joyalsiby.github.io/WorkBills/) &nbsp;·&nbsp; [**📖 User Handbook**](docs/README.md) &nbsp;·&nbsp; [**📘 GitHub Wiki**](https://github.com/joyalsiby/WorkBills/wiki) &nbsp;·&nbsp; [**🏗️ Architecture**](docs/ADVANCED.md) &nbsp;·&nbsp; [**📝 Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**🚀 Release Notes**](docs/RELEASE_NOTES.md) &nbsp;·&nbsp; [**🐞 Report an Issue**](https://github.com/joyalsiby/WorkBills/issues)
 
 </div>
 
@@ -54,33 +54,47 @@ Spreadsheets get messy and invoicing SaaS tools lock your records behind monthly
 
 ---
 
-## 🖥️ Screenshots
+## 🖥️ Screenshots & Preview
 
 <div align="center">
 
 | Dashboard — Orven Obsidian (Dark) | Dashboard — Alabaster (Light) |
 | :---: | :---: |
-| <img src="docs/screenshots/dashboard-dark.jpg" width="420" alt="WorkBills Dark Dashboard" /> | <img src="docs/screenshots/dashboard-light.jpg" width="420" alt="WorkBills Light Dashboard" /> |
+| <img src="docs/images/dashboard-dark.png" width="420" alt="WorkBills Dark Dashboard" /> | <img src="docs/images/dashboard-light.png" width="420" alt="WorkBills Light Dashboard" /> |
 
 | Bill & Deliverables Editor | Task Editor & Inline Math |
 | :---: | :---: |
-| <img src="docs/screenshots/bill-editor.jpg" width="420" alt="Bill and Deliverables Editor" /> | <img src="docs/screenshots/task-editor.jpg" width="420" alt="Task Editor Modal" /> |
+| <img src="docs/images/bill-editor.png" width="420" alt="Bill and Deliverables Editor" /> | <img src="docs/images/task-editor.png" width="420" alt="Task Editor Modal" /> |
 
-| Billing History & Archive | Command Palette (`Ctrl+K`) |
+| Live Invoice Preview & 15 Field Toggles | Billing History & Status Filters |
 | :---: | :---: |
-| <img src="docs/screenshots/billing-history.jpg" width="420" alt="Billing History View" /> | <img src="docs/screenshots/command-palette.jpg" width="420" alt="Command Palette" /> |
+| <img src="docs/images/invoice-preview.png" width="420" alt="Live Invoice Preview Modal" /> | <img src="docs/images/billing-history.png" width="420" alt="Billing History View" /> |
 
 <details>
-<summary><b>More screenshots (Settings &amp; Confirmation Dialog)</b></summary>
+<summary><b>More screenshots (New Bill Modal, Command Palette &amp; Settings)</b></summary>
 <br />
 
-| Workspace, Theme &amp; Export Settings | Safe Delete with Undo Guard |
+| New Invoice / Work Bill Modal | Command Palette (`Ctrl+K`) |
 | :---: | :---: |
-| <img src="docs/screenshots/settings.jpg" width="420" alt="Settings Panel" /> | <img src="docs/screenshots/delete-confirm.jpg" width="420" alt="Delete Confirmation Dialog" /> |
+| <img src="docs/images/new-bill-modal.png" width="420" alt="New Invoice Modal" /> | <img src="docs/images/command-palette.png" width="420" alt="Command Palette" /> |
+
+| Workspace, Schedule &amp; Clients Settings | End-to-End Billing Workflow |
+| :---: | :---: |
+| <img src="docs/images/settings-workspace.png" width="420" alt="Settings Workspace" /> | <img src="docs/images/diagram-invoice-workflow.svg" width="420" alt="End-to-End Workflow Diagram" /> |
 
 </details>
 
 </div>
+
+---
+
+## 📚 Documentation
+
+All end-user documentation is maintained from a single source in [`docs/`](docs/README.md) and published automatically across three channels:
+
+- **Online Docs Site (GitHub Pages)**: [joyalsiby.github.io/WorkBills](https://joyalsiby.github.io/WorkBills/)
+- **Repository Handbook**: [`docs/README.md`](docs/README.md) — [Getting Started](docs/getting-started.md) · [Dashboard](docs/dashboard-and-analytics.md) · [Bills & Tasks](docs/creating-and-editing-bills.md) · [Clients & Schedules](docs/clients-and-billing-cycles.md) · [Preview & Exports](docs/exporting-and-branding.md) · [History & Shortcuts](docs/history-and-workflows.md) · [Storage & Updates](docs/storage-backups-and-updates.md)
+- **GitHub Wiki**: [WorkBills Wiki](https://github.com/joyalsiby/WorkBills/wiki)
 
 ---
 

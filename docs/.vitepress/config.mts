@@ -1,0 +1,84 @@
+import { defineConfig } from "vitepress";
+
+export default defineConfig({
+  base: "/WorkBills/",
+  title: "WorkBills",
+  description:
+    "Offline-first Windows desktop app for logging deliverables, managing clients, calculating itemized rates, and exporting client-ready HTML & PDF invoices.",
+  cleanUrls: true,
+  lastUpdated: true,
+
+  head: [
+    ["link", { rel: "icon", type: "image/svg+xml", href: "/WorkBills/logo.svg" }],
+    ["link", { rel: "icon", type: "image/png", href: "/WorkBills/logo.png" }],
+    ["meta", { name: "theme-color", content: "#10b981" }],
+  ],
+
+  themeConfig: {
+    logo: "/logo.svg",
+    siteTitle: "WorkBills",
+
+    nav: [
+      { text: "Home", link: "/" },
+      { text: "Handbook", link: "/README" },
+      { text: "Getting Started", link: "/getting-started" },
+      { text: "Architecture", link: "/ADVANCED" },
+      {
+        text: "Releases",
+        link: "https://github.com/joyalsiby/WorkBills/releases/latest",
+      },
+    ],
+
+    sidebar: [
+      {
+        text: "User Handbook",
+        items: [
+          { text: "Documentation Hub", link: "/README" },
+          { text: "Getting Started & Installation", link: "/getting-started" },
+          { text: "Dashboard & Revenue Analytics", link: "/dashboard-and-analytics" },
+          { text: "Creating & Editing Bills", link: "/creating-and-editing-bills" },
+          { text: "Clients, Schedules & Numbering", link: "/clients-and-billing-cycles" },
+          { text: "Live Preview, Branding & Exports", link: "/exporting-and-branding" },
+          { text: "Billing History, Search & Shortcuts", link: "/history-and-workflows" },
+          { text: "Storage, Backups & Updates", link: "/storage-backups-and-updates" },
+        ],
+      },
+      {
+        text: "Technical & Releases",
+        items: [
+          { text: "Architecture & Advanced Guide", link: "/ADVANCED" },
+          { text: "Dependencies & Tooling", link: "/DEPENDENCIES" },
+          { text: "Latest Release Notes", link: "/RELEASE_NOTES" },
+        ],
+      },
+    ],
+
+    search: {
+      provider: "local",
+    },
+
+    outline: {
+      level: [2, 3],
+      label: "On this page",
+    },
+
+    socialLinks: [
+      { icon: "github", link: "https://github.com/joyalsiby/WorkBills" },
+    ],
+
+    editLink: {
+      pattern: "https://github.com/joyalsiby/WorkBills/edit/main/docs/:path",
+      text: "Edit this page on GitHub",
+    },
+
+    docFooter: {
+      prev: "Previous",
+      next: "Next",
+    },
+
+    footer: {
+      message: "Offline-first work billing & invoicing for Windows.",
+      copyright: "Made by Joyal Siby · WorkBills",
+    },
+  },
+});

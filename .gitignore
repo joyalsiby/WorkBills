@@ -14,6 +14,9 @@ release/
 src-tauri/target/
 src-tauri/gen/schemas/
 data/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+.wiki-build/
 *.local
 *.lnk
 

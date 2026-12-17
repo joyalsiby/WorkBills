@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 270" width="1120" height="270" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1120" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b0e14" />
+      <stop offset="100%" stop-color="#111622" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#171c26" />
+      <stop offset="100%" stop-color="#12161f" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1120" height="270" rx="20" fill="url(#bg)" />
+  <rect x="0.75" y="0.75" width="1118.5" height="268.5" rx="19.25" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+
+  <text x="36" y="42" font-family="Segoe UI, system-ui, sans-serif" font-size="16" font-weight="700" fill="#f8fafc">WorkBills End-to-End Billing Workflow</text>
+  <text x="36" y="62" font-family="Segoe UI, system-ui, sans-serif" font-size="12" fill="#94a3b8">From one-time workspace setup to client-ready HTML &amp; vector PDF delivery</text>
+
+  <!-- Connectors -->
+  <g stroke="url(#accent)" stroke-width="2" stroke-linecap="round">
+    <line x1="224" y1="158" x2="250" y2="158" />
+    <path d="M244 153 L250 158 L244 163" fill="none" />
+    <line x1="438" y1="158" x2="464" y2="158" />
+    <path d="M458 153 L464 158 L458 163" fill="none" />
+    <line x1="652" y1="158" x2="678" y2="158" />
+    <path d="M672 153 L678 158 L672 163" fill="none" />
+    <line x1="866" y1="158" x2="892" y2="158" />
+    <path d="M886 153 L892 158 L886 163" fill="none" />
+  </g>
+
+  <!-- Step 1 -->
+  <g transform="translate(36, 86)">
+    <rect width="188" height="148" rx="14" fill="url(#card)" stroke="rgba(16,185,129,0.28)" stroke-width="1.2" />
+    <rect x="16" y="16" width="28" height="22" rx="6" fill="rgba(16,185,129,0.16)" />
+    <text x="30" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#34d399">01</text>
+    <text x="16" y="60" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">Configure Workspace</text>
+    <text x="16" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Business profile &amp; logo</text>
+    <text x="16" y="100" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Saved clients directory</text>
+    <text x="16" y="118" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Schedule &amp; numbering</text>
+  </g>
+
+  <!-- Step 2 -->
+  <g transform="translate(250, 86)">
+    <rect width="188" height="148" rx="14" fill="url(#card)" stroke="rgba(255,255,255,0.08)" stroke-width="1.2" />
+    <rect x="16" y="16" width="28" height="22" rx="6" fill="rgba(56,189,248,0.16)" />
+    <text x="30" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#38bdf8">02</text>
+    <text x="16" y="60" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">Create Invoice</text>
+    <text x="16" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Pick client &amp; cycle</text>
+    <text x="16" y="100" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Auto Invoice # &amp; title</text>
+    <text x="16" y="118" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Pre-filled dates &amp; terms</text>
+  </g>
+
+  <!-- Step 3 -->
+  <g transform="translate(464, 86)">
+    <rect width="188" height="148" rx="14" fill="url(#card)" stroke="rgba(255,255,255,0.08)" stroke-width="1.2" />
+    <rect x="16" y="16" width="28" height="22" rx="6" fill="rgba(16,185,129,0.16)" />
+    <text x="30" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#34d399">03</text>
+    <text x="16" y="60" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">Log Deliverables</text>
+    <text x="16" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Rich notes &amp; templates</text>
+    <text x="16" y="100" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Inline math (50 * 1.5)</text>
+    <text x="16" y="118" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• ClickUp &amp; asset links</text>
+  </g>
+
+  <!-- Step 4 -->
+  <g transform="translate(678, 86)">
+    <rect width="188" height="148" rx="14" fill="url(#card)" stroke="rgba(255,255,255,0.08)" stroke-width="1.2" />
+    <rect x="16" y="16" width="28" height="22" rx="6" fill="rgba(245,158,11,0.16)" />
+    <text x="30" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#fbbf24">04</text>
+    <text x="16" y="60" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">Live Preview</text>
+    <text x="16" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Modern / Minimal / Corp</text>
+    <text x="16" y="100" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• 15 field visibility toggles</text>
+    <text x="16" y="118" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Sync client snapshot</text>
+  </g>
+
+  <!-- Step 5 -->
+  <g transform="translate(892, 86)">
+    <rect width="192" height="148" rx="14" fill="url(#card)" stroke="rgba(16,185,129,0.42)" stroke-width="1.4" />
+    <rect x="16" y="16" width="28" height="22" rx="6" fill="rgba(16,185,129,0.22)" />
+    <text x="30" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#34d399">05</text>
+    <text x="16" y="60" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">Export &amp; Track</text>
+    <text x="16" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Self-contained HTML/PDF</text>
+    <text x="16" y="100" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Draft → Sent → Paid</text>
+    <text x="16" y="118" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Live Dashboard KPIs</text>
+  </g>
+</svg>
