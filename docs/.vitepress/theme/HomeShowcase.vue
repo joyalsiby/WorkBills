@@ -376,9 +376,17 @@ const handbookChapters = [
               href="https://github.com/joyalsiby"
               target="_blank"
               rel="noopener noreferrer"
-              class="wb-creator-gh-link"
+              class="wb-pill-btn wb-pill-btn--light"
             >
-              GitHub @joyalsiby →
+              <span class="slot-roll" data-label="GitHub @joyalsiby">
+                <span class="slot-roll-inner">GitHub @joyalsiby</span>
+              </span>
+              <span class="wb-pill-orb" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 17L17 7" />
+                  <path d="M7 7h10v10" />
+                </svg>
+              </span>
             </a>
           </div>
         </div>
@@ -681,21 +689,9 @@ const handbookChapters = [
 .wb-creator-actions {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 12px;
-}
-
-.wb-creator-gh-link {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #545b6b !important;
-  text-decoration: none !important;
-  padding-left: 6px;
-  transition: color 180ms ease;
-}
-
-.wb-creator-gh-link:hover {
-  color: #111319 !important;
+  min-width: 230px;
 }
 
 .wb-hero-headline-wrap {

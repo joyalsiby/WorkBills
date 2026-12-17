@@ -193,16 +193,34 @@ html {
   box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.42), 0 8px 24px -10px rgba(16, 185, 129, 0.25);
 }
 
+.VPNavBarSearch .DocSearch-Button .DocSearch-Button-Keys {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px !important;
+  min-width: auto !important;
+  margin-left: 8px;
+}
+
 .VPNavBarSearch .DocSearch-Button .DocSearch-Button-Key {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 22px !important;
+  height: 22px !important;
+  padding: 0 6px !important;
+  margin: 0 !important;
   border: none !important;
   border-radius: 6px !important;
-  background: rgba(17, 19, 25, 0.06) !important;
+  background: rgba(17, 19, 25, 0.065) !important;
   font-family: var(--font-sans) !important;
-  font-weight: 600;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
 }
 
 .dark .VPNavBarSearch .DocSearch-Button .DocSearch-Button-Key {
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: rgba(255, 255, 255, 0.09) !important;
 }
 
 /* ============================================================================
@@ -693,6 +711,19 @@ html {
   box-shadow: 0 22px 50px -14px rgba(16, 185, 129, 0.36);
 }
 
+.wb-pill-btn--light {
+  background: #f4f1ea;
+  color: #111319 !important;
+  box-shadow: inset 0 0 0 1px rgba(17, 19, 25, 0.08),
+    0 12px 30px -14px rgba(17, 19, 25, 0.14);
+}
+
+.wb-pill-btn--light:hover {
+  background: #ebe6dc;
+  box-shadow: inset 0 0 0 1px rgba(17, 19, 25, 0.12),
+    0 18px 40px -14px rgba(17, 19, 25, 0.22);
+}
+
 .wb-pill-orb {
   display: inline-flex;
   align-items: center;
@@ -728,6 +759,15 @@ html {
 }
 
 .wb-pill-btn--dark:hover .wb-pill-orb {
+  background: #10b981;
+}
+
+.wb-pill-btn--light .wb-pill-orb {
+  background: #111319;
+  color: #ffffff;
+}
+
+.wb-pill-btn--light:hover .wb-pill-orb {
   background: #10b981;
 }
 
