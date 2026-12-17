@@ -285,6 +285,16 @@ html {
   padding: 8px 10px !important;
 }
 
+/* Remove native browser search 'x' so it doesn't duplicate VitePress's Clear button */
+.VPLocalSearchBox .search-input::-webkit-search-cancel-button,
+.VPLocalSearchBox .search-input::-webkit-search-decoration,
+.VPLocalSearchBox .search-input::-webkit-search-results-button,
+.VPLocalSearchBox .search-input::-webkit-search-results-decoration {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  display: none !important;
+}
+
 .VPLocalSearchBox .search-actions button {
   border-radius: 10px !important;
   transition: background-color 180ms ease, color 180ms ease;
@@ -299,7 +309,7 @@ html {
 }
 
 .VPLocalSearchBox .results {
-  gap: 6px !important;
+  gap: 8px !important;
   padding: 2px 0;
 }
 
@@ -307,11 +317,11 @@ html {
   border: none !important;
   border-radius: 14px !important;
   background: transparent !important;
-  transition: background-color 160ms ease !important;
+  transition: background-color 160ms ease, box-shadow 160ms ease !important;
 }
 
 .VPLocalSearchBox .result > div {
-  margin: 10px 14px !important;
+  margin: 12px 14px !important;
 }
 
 .VPLocalSearchBox .result:hover {
@@ -319,31 +329,74 @@ html {
 }
 
 .dark .VPLocalSearchBox .result:hover {
-  background: rgba(255, 255, 255, 0.045) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
 }
 
 .VPLocalSearchBox .result.selected {
   background: #f4f1ea !important;
-  box-shadow: inset 3px 0 0 0 var(--accent-emerald);
+  box-shadow: inset 0 0 0 1px rgba(17, 19, 25, 0.08) !important;
 }
 
 .dark .VPLocalSearchBox .result.selected {
-  background: rgba(255, 255, 255, 0.075) !important;
-  box-shadow: inset 3px 0 0 0 #34d399, inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.065) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1) !important;
 }
 
 .VPLocalSearchBox .titles {
   font-family: var(--font-sans);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
+  gap: 4px !important;
 }
 
+/* Clean inline highlights with zero horizontal inflation so words never split apart */
 .VPLocalSearchBox .titles mark,
 .VPLocalSearchBox .excerpt mark {
-  background-color: rgba(16, 185, 129, 0.18) !important;
-  color: inherit !important;
-  border-radius: 5px !important;
-  padding: 1px 4px !important;
+  background-color: rgba(16, 185, 129, 0.2) !important;
+  color: #047857 !important;
+  border-radius: 3px !important;
+  padding: 0 !important;
   font-weight: 600;
+}
+
+.dark .VPLocalSearchBox .titles mark,
+.dark .VPLocalSearchBox .excerpt mark {
+  background-color: rgba(52, 211, 153, 0.2) !important;
+  color: #6ee7b7 !important;
+}
+
+/* Seamless excerpt fade without VitePress's mismatched dark gradient strip */
+.VPLocalSearchBox .excerpt-gradient-top,
+.VPLocalSearchBox .excerpt-gradient-bottom {
+  display: none !important;
+}
+
+.VPLocalSearchBox .excerpt-wrapper {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.VPLocalSearchBox .excerpt {
+  margin-top: 0 !important;
+  max-height: 112px !important;
+  opacity: 0.68 !important;
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+}
+
+.VPLocalSearchBox .result.selected .excerpt {
+  opacity: 0.92 !important;
+}
+
+.VPLocalSearchBox .excerpt p,
+.VPLocalSearchBox .excerpt li {
+  line-height: 1.55 !important;
+}
+
+.VPLocalSearchBox .excerpt code {
+  font-size: 0.76rem !important;
+  padding: 1px 5px !important;
+  border-radius: 5px !important;
 }
 
 .VPLocalSearchBox .search-keyboard-shortcuts {
