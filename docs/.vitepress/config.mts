@@ -9,9 +9,25 @@ export default defineConfig({
   lastUpdated: true,
 
   head: [
+    ["link", { rel: "preconnect", href: "https://fonts.googleapis.com" }],
+    [
+      "link",
+      {
+        rel: "preconnect",
+        href: "https://fonts.gstatic.com",
+        crossorigin: "",
+      },
+    ],
+    [
+      "link",
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap",
+      },
+    ],
     ["link", { rel: "icon", type: "image/svg+xml", href: "/WorkBills/logo.svg" }],
     ["link", { rel: "icon", type: "image/png", href: "/WorkBills/logo.png" }],
-    ["meta", { name: "theme-color", content: "#10b981" }],
+    ["meta", { name: "theme-color", content: "#050814" }],
   ],
 
   themeConfig: {
