@@ -1,14 +1,76 @@
 import { defineConfig } from "vitepress";
 
+const SITE_ORIGIN = "https://joyalsiby.github.io";
+const SITE_BASE = "/WorkBills/";
+const SITE_URL = `${SITE_ORIGIN}${SITE_BASE}`;
+const DEFAULT_DESCRIPTION =
+  "Offline-first Windows desktop app for logging deliverables, managing clients, calculating itemized rates, and exporting client-ready HTML & PDF invoices.";
+const OG_IMAGE_URL = `${SITE_URL}social-preview.png`;
+
+const SOFTWARE_JSON_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "WorkBills",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Windows 10, Windows 11",
+  description: DEFAULT_DESCRIPTION,
+  url: SITE_URL,
+  downloadUrl: "https://github.com/joyalsiby/WorkBills/releases/latest",
+  image: OG_IMAGE_URL,
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+  },
+  author: {
+    "@type": "Person",
+    name: "Joyal Siby",
+    url: "https://joyalsiby.com",
+  },
+});
+
 export default defineConfig({
-  base: "/WorkBills/",
+  lang: "en-US",
+  base: SITE_BASE,
   title: "WorkBills",
-  description:
-    "Offline-first Windows desktop app for logging deliverables, managing clients, calculating itemized rates, and exporting client-ready HTML & PDF invoices.",
+  titleTemplate: ":title | WorkBills",
+  description: DEFAULT_DESCRIPTION,
   cleanUrls: true,
   lastUpdated: true,
 
+  sitemap: {
+    hostname: SITE_URL,
+  },
+
   head: [
+    ["meta", { name: "color-scheme", content: "dark light" }],
+    [
+      "meta",
+      {
+        name: "theme-color",
+        content: "#050814",
+        media: "(prefers-color-scheme: dark)",
+      },
+    ],
+    [
+      "meta",
+      {
+        name: "theme-color",
+        content: "#f4f1ea",
+        media: "(prefers-color-scheme: light)",
+      },
+    ],
+    ["meta", { name: "author", content: "Joyal Siby" }],
+    [
+      "meta",
+      {
+        name: "keywords",
+        content:
+          "WorkBills, work billing, offline invoice app, Windows desktop invoicing, SQLite invoicing, PDF invoice generator, Tauri desktop app, freelance billing",
+      },
+    ],
+
+    // Editorial Typography (Syne + Plus Jakarta Sans)
     ["link", { rel: "preconnect", href: "https://fonts.googleapis.com" }],
     [
       "link",
@@ -25,10 +87,111 @@ export default defineConfig({
         href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap",
       },
     ],
-    ["link", { rel: "icon", type: "image/svg+xml", href: "/WorkBills/logo.svg" }],
-    ["link", { rel: "icon", type: "image/png", href: "/WorkBills/logo.png" }],
-    ["meta", { name: "theme-color", content: "#050814" }],
+
+    // Favicons, Apple Touch Icon, Mask Icon & Web Manifest
+    [
+      "link",
+      {
+        rel: "icon",
+        type: "image/svg+xml",
+        href: `${SITE_BASE}logo.svg`,
+        sizes: "any",
+      },
+    ],
+    ["link", { rel: "icon", href: `${SITE_BASE}favicon.ico`, sizes: "any" }],
+    [
+      "link",
+      {
+        rel: "icon",
+        type: "image/png",
+        sizes: "64x64",
+        href: `${SITE_BASE}favicon.png`,
+      },
+    ],
+    [
+      "link",
+      {
+        rel: "icon",
+        type: "image/png",
+        sizes: "192x192",
+        href: `${SITE_BASE}icon-192.png`,
+      },
+    ],
+    [
+      "link",
+      {
+        rel: "apple-touch-icon",
+        sizes: "192x192",
+        href: `${SITE_BASE}icon-192.png`,
+      },
+    ],
+    [
+      "link",
+      {
+        rel: "mask-icon",
+        href: `${SITE_BASE}logo.svg`,
+        color: "#10b981",
+      },
+    ],
+    ["link", { rel: "manifest", href: `${SITE_BASE}site.webmanifest` }],
+
+    // Open Graph defaults
+    ["meta", { property: "og:type", content: "website" }],
+    ["meta", { property: "og:locale", content: "en_US" }],
+    ["meta", { property: "og:site_name", content: "WorkBills" }],
+    ["meta", { property: "og:image", content: OG_IMAGE_URL }],
+    ["meta", { property: "og:image:type", content: "image/png" }],
+    ["meta", { property: "og:image:width", content: "1280" }],
+    ["meta", { property: "og:image:height", content: "640" }],
+    [
+      "meta",
+      {
+        property: "og:image:alt",
+        content: "WorkBills: Offline-first work billing & invoicing for Windows",
+      },
+    ],
+
+    // Twitter / X Card defaults
+    ["meta", { name: "twitter:card", content: "summary_large_image" }],
+    ["meta", { name: "twitter:creator", content: "@joyalsiby" }],
+    ["meta", { name: "twitter:image", content: OG_IMAGE_URL }],
+    [
+      "meta",
+      {
+        name: "twitter:image:alt",
+        content: "WorkBills: Offline-first work billing & invoicing for Windows",
+      },
+    ],
+
+    // Structured Data (SoftwareApplication)
+    ["script", { type: "application/ld+json" }, SOFTWARE_JSON_LD],
   ],
+
+  transformHead({ pageData }) {
+    const cleanPath = pageData.relativePath
+      .replace(/(?:^|\/)index\.md$/, "")
+      .replace(/\.md$/, "");
+    const pageUrl = cleanPath ? `${SITE_URL}${cleanPath}` : SITE_URL;
+    const rawTitle = pageData.frontmatter.title || pageData.title || "WorkBills";
+    const fullTitle =
+      rawTitle === "WorkBills" || rawTitle.includes("WorkBills")
+        ? rawTitle
+        : `${rawTitle} | WorkBills`;
+    const description =
+      pageData.frontmatter.description ||
+      pageData.description ||
+      DEFAULT_DESCRIPTION;
+
+    return [
+      ["link", { rel: "canonical", href: pageUrl }],
+      ["meta", { property: "og:url", content: pageUrl }],
+      ["meta", { property: "og:title", content: fullTitle }],
+      ["meta", { property: "og:description", content: description }],
+      ["meta", { name: "twitter:url", content: pageUrl }],
+      ["meta", { name: "twitter:title", content: fullTitle }],
+      ["meta", { name: "twitter:description", content: description }],
+    ];
+  },
 
   themeConfig: {
     logo: "/logo.svg",
@@ -55,12 +218,30 @@ export default defineConfig({
         items: [
           { text: "Documentation Hub", link: "/README" },
           { text: "Getting Started & Installation", link: "/getting-started" },
-          { text: "Dashboard & Revenue Analytics", link: "/dashboard-and-analytics" },
-          { text: "Creating & Editing Bills", link: "/creating-and-editing-bills" },
-          { text: "Clients, Schedules & Numbering", link: "/clients-and-billing-cycles" },
-          { text: "Live Preview, Branding & Exports", link: "/exporting-and-branding" },
-          { text: "Billing History, Search & Shortcuts", link: "/history-and-workflows" },
-          { text: "Storage, Backups & Updates", link: "/storage-backups-and-updates" },
+          {
+            text: "Dashboard & Revenue Analytics",
+            link: "/dashboard-and-analytics",
+          },
+          {
+            text: "Creating & Editing Bills",
+            link: "/creating-and-editing-bills",
+          },
+          {
+            text: "Clients, Schedules & Numbering",
+            link: "/clients-and-billing-cycles",
+          },
+          {
+            text: "Live Preview, Branding & Exports",
+            link: "/exporting-and-branding",
+          },
+          {
+            text: "Billing History, Search & Shortcuts",
+            link: "/history-and-workflows",
+          },
+          {
+            text: "Storage, Backups & Updates",
+            link: "/storage-backups-and-updates",
+          },
         ],
       },
       {

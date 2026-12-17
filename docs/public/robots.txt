@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://joyalsiby.github.io/WorkBills/sitemap.xml
