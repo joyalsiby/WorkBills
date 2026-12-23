@@ -213,7 +213,7 @@ export function App() {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [hasUnsavedChanges]);
 
-  // Global keyboard shortcuts matching FlowLedger
+  // Global WorkBills keyboard shortcuts
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;

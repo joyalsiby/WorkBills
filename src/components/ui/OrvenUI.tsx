@@ -25,7 +25,7 @@ import {
 /**
  * ============================================================================
  * WorkBills Reusable Component & Element Library (Orven Design System)
- * Imported from FlowLedger's Orven Obsidian & Alabaster Design System
+ * Orven Obsidian (Dark) & Alabaster (Light) Design System
  * ============================================================================
  */
 
@@ -467,7 +467,7 @@ export const TrendBadge: React.FC<TrendBadgeProps> = ({
 };
 
 /**
- * Precision Segmented Progress Meter (Imported from FlowLedger)
+ * Precision Segmented Progress Meter (Orven Design System)
  */
 interface SegmentedMeterProps {
   percent: number;
@@ -1459,7 +1459,7 @@ export const OrvenSelect: React.FC<OrvenSelectProps> = ({
 
 /**
  * ============================================================================
- * Orven Modal Dialog Shell (FlowLedger Standard Dialog Architecture)
+ * Orven Modal Dialog Shell (Standard Dialog Architecture)
  * ============================================================================
  */
 interface OrvenDialogProps {

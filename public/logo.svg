@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
   <defs>
-    <!-- Layer 1: Peeking Top Weekly Sheet (Vibrant Emerald -> Aqua -> Electric Sky Cyan) -->
+    <!-- Layer 1: Peeking Top Invoice Sheet (Vibrant Emerald -> Aqua -> Electric Sky Cyan) -->
     <linearGradient id="wbBackCardBg" x1="92" y1="24" x2="412" y2="164" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#18E29E" />
       <stop offset="50%" stop-color="#12C9BF" />
@@ -116,7 +116,7 @@
     </clipPath>
   </defs>
 
-  <!-- Layer 1: Vibrant Peeking Weekly Header Card -->
+  <!-- Layer 1: Vibrant Peeking Invoice Header Card -->
   <g filter="url(#wbBackShadow)">
     <rect x="92" y="22" width="318" height="132" rx="34" fill="url(#wbBackCardBg)" />
     <rect x="93.75" y="23.75" width="314.5" height="128.5" rx="32.25" stroke="url(#wbBackCardRim)" stroke-width="3.5" />

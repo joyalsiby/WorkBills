@@ -114,9 +114,9 @@ const CURRENCY_OPTIONS = [
 ];
 
 const EXPORT_THEME_OPTIONS: { value: ExportThemeStyle; label: string }[] = [
-  { value: "modern", label: "Modern (Clean Cards)" },
+  { value: "modern", label: "Modern (Emerald Accent)" },
   { value: "minimalist", label: "Minimalist (Editorial)" },
-  { value: "corporate", label: "Corporate (Classic Serif)" },
+  { value: "corporate", label: "Corporate (Navy & Slate)" },
 ];
 
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
@@ -1654,7 +1654,7 @@ export const SettingsPanel: React.FC = () => {
         </div>
       </SurfaceCard>
 
-      {/* 3. Export Preferences & Brand Logo */}
+      {/* 8. Export Preferences & Brand Logo */}
       <SurfaceCard className="space-y-3">
         <SectionHeader
           icon={<FileText className="w-4 h-4" />}
@@ -1760,7 +1760,7 @@ export const SettingsPanel: React.FC = () => {
         </div>
       </SurfaceCard>
 
-      {/* 4. Saved Task Templates */}
+      {/* 9. Saved Task Templates */}
       <SurfaceCard className="space-y-3">
         <SectionHeader
           icon={<Bookmark className="w-4 h-4" />}
@@ -1808,7 +1808,7 @@ export const SettingsPanel: React.FC = () => {
         )}
       </SurfaceCard>
 
-      {/* 5. Keyboard Shortcuts */}
+      {/* 10. Keyboard Shortcuts */}
       <SurfaceCard className="space-y-3">
         <SectionHeader
           icon={<Keyboard className="w-4 h-4" />}
@@ -1833,7 +1833,7 @@ export const SettingsPanel: React.FC = () => {
         </div>
       </SurfaceCard>
 
-      {/* 6. Software Updates */}
+      {/* 11. Software Updates */}
       <SurfaceCard
         glow={
           updateStatus === "available" || updateStatus === "downloaded"
@@ -2116,7 +2116,7 @@ export const SettingsPanel: React.FC = () => {
         </div>
       </SurfaceCard>
 
-      {/* 7. About Card */}
+      {/* 12. About Card */}
       <SurfaceCard className="!py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-zinc-400">
         <div className="flex items-center gap-2">
           <Info className="w-4 h-4 text-slate-400 dark:text-zinc-500 shrink-0" />

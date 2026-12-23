@@ -34,6 +34,7 @@ Complete breakdown of runtime packages, development tooling, Rust crates, system
 | `tailwindcss` | `^3.4.19` | Utility-first styling powering Orven Obsidian & Alabaster tokens |
 | `postcss` / `autoprefixer` | `^8.5.8` / `^10.4.27` | CSS processing and vendor prefixing |
 | `sharp` | `^0.34.5` | High-DPI SVG-to-PNG/ICO icon & social preview generator (`scripts/build-icons.mjs`, `scripts/build-social-preview.mjs`) |
+| `vitepress` | `^1.6.4` | Static documentation site generator powering GitHub Pages from `docs/` (`npm run docs:build`) |
 | `eslint` | `^8.57.0` | Code quality linting (`--max-warnings 0`) |
 | `@typescript-eslint/eslint-plugin` & `parser` | `^7.1.1` | TypeScript ESLint rules and parser |
 | `eslint-plugin-react-hooks` | `^4.6.0` | React Hooks dependency & rules-of-hooks verification |
@@ -53,7 +54,7 @@ Complete breakdown of runtime packages, development tooling, Rust crates, system
 | `tauri-plugin-opener` | `2` | Native URL/file launcher |
 | `tauri-plugin-single-instance` | `2` | Prevents duplicate app windows by focusing the already-open instance on relaunch |
 | `serde` (`derive`) | `1` | Serialization/deserialization support |
-| `serde_json` | `1` | JSON parsing and pretty-printing for `settings.json` and `bill-*.json` |
+| `serde_json` | `1` | JSON parsing and pretty-printing for `settings.json`, `workbills.db` backups, and legacy `bill-*.json` migration |
 | `dirs` | `5.0` | Resolves `%APPDATA%` (`config_dir`) for seamless v1.x storage continuity |
 | `base64` | `0.22` | Base64 encoding of custom invoice logos into inline `data:` URIs |
 | `rusqlite` (`bundled`) | `0.32` | Embedded SQLite engine powering single-file `workbills.db` workspace storage (zero external DLLs) |
@@ -73,13 +74,16 @@ Complete breakdown of runtime packages, development tooling, Rust crates, system
 
 ---
 
-## 5. GitHub Actions CI/CD Dependencies (`.github/workflows/release.yml`)
+## 5. GitHub Actions CI/CD Dependencies (`.github/workflows/`)
 
 | Action | Version | Role |
 | :--- | :--- | :--- |
-| `actions/checkout` | `@v4` | Checks out the repository source at the pushed tag |
+| `actions/checkout` | `@v4` | Checks out the repository source for release, Pages, and Wiki sync workflows |
 | `actions/setup-node` | `@v4` | Provisions Node.js 22 LTS with npm cache |
-| `dtolnay/rust-toolchain` | `@stable` | Installs stable Rust toolchain on `windows-latest` |
-| `swatinem/rust-cache` | `@v2` | Caches compiled Rust crates under `src-tauri/target` |
-| `tauri-apps/tauri-action` | `@v0` | Builds Tauri v2 bundles (`.msi`, NSIS `.exe`) and publishes the GitHub Release |
-| GitHub CLI (`gh`) | preinstalled | Attaches the standalone portable `.exe` to the published release |
+| `dtolnay/rust-toolchain` | `@stable` | Installs stable Rust toolchain on `windows-latest` (`release.yml`) |
+| `swatinem/rust-cache` | `@v2` | Caches compiled Rust crates under `src-tauri/target` (`release.yml`) |
+| `tauri-apps/tauri-action` | `@v0` | Builds Tauri v2 bundles (`.msi`, NSIS `.exe`) and publishes the GitHub Release (`release.yml`) |
+| `actions/configure-pages` | `@v5` | Configures GitHub Pages deployment environment (`docs-pages.yml`) |
+| `actions/upload-pages-artifact` | `@v3` | Uploads the built VitePress site artifact (`docs/.vitepress/dist`) (`docs-pages.yml`) |
+| `actions/deploy-pages` | `@v4` | Deploys the documentation site to GitHub Pages (`docs-pages.yml`) |
+| GitHub CLI (`gh`) | preinstalled | Attaches the standalone portable `.exe` to the published release (`release.yml`) |

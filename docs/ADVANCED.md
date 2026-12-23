@@ -59,7 +59,7 @@ WorkBills cleanly separates machine-local app preferences from portable workspac
 ### App Preferences Schema (`settings.json`)
 ```json
 {
-  "storagePath": "C:\\Users\\...\\WeeklyBilling",
+  "storagePath": "C:\\Users\\...\\WorkBills",
   "logoPath": "C:\\Users\\...\\logo.png",
   "theme": "dark",
   "density": "comfortable",
@@ -124,7 +124,7 @@ Implemented in `src/utils/exportHtml.ts` and `src/components/InvoicePreviewModal
 - **Tokens & Surface Hierarchy** (`src/index.css`, `src/components/ui/OrvenUI.tsx`):
   - **Orven Obsidian (Dark)**: Deep `#050608` canvas, `#090a0e` sidebar, `#12151c → #0e1017` borderless tonal surface cards, emerald accent highlights, and Satin Pearl primary buttons.
   - **Alabaster (Light)**: Clean `#f6f7f9` canvas, crisp `#ffffff` cards, high-contrast slate typography.
-- **Density (`Comfortable` / `Compact`)**: Applied directly on `document.documentElement` (`<html>`) as `.app-density-comfortable` / `.app-density-compact` so portaled modals, selects, tooltips, and date pickers inherit exact CSS custom properties (`--fl-input-h`, `--fl-card-p`, `--fl-stack-gap`, etc.).
+- **Density (`Comfortable` / `Compact`)**: Applied directly on `document.documentElement` (`<html>`) as `.app-density-comfortable` / `.app-density-compact` so portaled modals, selects, tooltips, and date pickers inherit exact CSS custom properties (`--ctrl-height`, `--panel-pad`, `--panel-gap`, etc.).
 - **UI Zoom (`75%–150%`, 5% increments)**:
   - Scales `document.documentElement.style.fontSize` (`rem`-based layout) for crisp vector scaling without raster blur.
   - Controlled via Settings, `Ctrl++` / `Ctrl+-` / `Ctrl+0`, `Ctrl+Scroll`, Command Palette, or right-click **View** menu.
@@ -157,7 +157,7 @@ npm run icons
 - **Windows Sandbox Note**: Windows Sandbox clones the host's WebView2 registry key without exposing runnable binaries to `WDAGUtilityAccount`. If testing inside Windows Sandbox, install Microsoft's **Evergreen Standalone Installer (x64)** inside the sandbox once before launching.
 
 ### Automated GitHub Releases (`.github/workflows/release.yml`)
-Pushing a semantic version tag (`v*`, e.g., `v2.2.100`) automatically triggers GitHub Actions on `windows-latest`:
+Pushing a semantic version tag (`v*`, e.g., `v2.2.130`) automatically triggers GitHub Actions on `windows-latest`:
 1. Installs Node 22 LTS dependencies (`npm ci`) and Rust stable (with `swatinem/rust-cache@v2`).
 2. Runs `npm run lint`, `npm test` (Node SQLite unit tests), `cargo clippy -- -D warnings`, and `cargo test` (Rust SQLite unit tests).
 3. Reads `docs/RELEASE_NOTES.md` as the GitHub Release body.
@@ -178,6 +178,6 @@ Steps:
 3. Commit and merge into `main`.
 4. Tag and push:
    ```powershell
-   git tag v2.0.110
+   git tag v2.2.130
    git push origin main --tags
    ```

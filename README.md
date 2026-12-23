@@ -200,7 +200,7 @@ Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbil
 
 > **Full transparency:** WorkBills is **vibe coded** — designed, directed, and tested by [Joyal Siby](https://joyalsiby.com) with AI-assisted coding.
 
-Build or run locally with **Node.js 20+**, **Rust**, and **Visual Studio C++ Build Tools**:
+Build or run locally with **Node.js 22.5+** *(for built-in `node:sqlite` in local-backend)*, **Rust**, and **Visual Studio C++ Build Tools**:
 
 ```powershell
 npm install              # Install frontend dependencies

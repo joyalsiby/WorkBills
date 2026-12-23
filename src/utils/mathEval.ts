@@ -7,7 +7,7 @@ export interface MathEvalResult {
 
 /**
  * Deterministic recursive-descent arithmetic parser supporting +, -, *, /, and parentheses.
- * Imported from FlowLedger for inline math in rate/cost fields.
+ * Used by WorkBills for inline math in rate/cost fields.
  */
 export function evaluateInlineMath(rawInput: string): MathEvalResult {
   const trimmed = rawInput.replace(/,/g, "").trim();
