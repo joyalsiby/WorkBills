@@ -1,7 +1,7 @@
 import { defineConfig } from "vitepress";
 
-const SITE_ORIGIN = "https://joyalsiby.github.io";
-const SITE_BASE = "/WorkBills/";
+const SITE_ORIGIN = "https://workbills.joyalsiby.com";
+const SITE_BASE = "/";
 const SITE_URL = `${SITE_ORIGIN}${SITE_BASE}`;
 const DEFAULT_DESCRIPTION =
   "Offline-first Windows desktop app for logging deliverables, managing clients, calculating itemized rates, and exporting client-ready HTML & PDF invoices.";

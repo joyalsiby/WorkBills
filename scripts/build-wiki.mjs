@@ -7,7 +7,7 @@ const IMAGES_SRC = path.join(DOCS_DIR, "images");
 const OUT_DIR = path.resolve(REPO_ROOT, process.argv[2] || ".wiki-build");
 
 const REPO_URL = "https://github.com/joyalsiby/WorkBills";
-const PAGES_URL = "https://joyalsiby.github.io/WorkBills/";
+const PAGES_URL = "https://workbills.joyalsiby.com/";
 
 /**
  * Canonical mapping from docs/*.md -> GitHub Wiki page slug (without .md).

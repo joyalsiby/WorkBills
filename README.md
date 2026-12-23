@@ -22,7 +22,7 @@ No accounts · No subscriptions · Single-file SQLite (`workbills.db`) + JSON ba
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0EA5E9?style=flat-square&logo=windows11&logoColor=white)](https://github.com/joyalsiby/WorkBills/releases/latest)
 [![Runtime](https://img.shields.io/badge/Tauri%20v2-React%2018-6366F1?style=flat-square&logo=tauri&logoColor=white)](docs/ADVANCED.md)
 
-[**📚 Docs Site**](https://joyalsiby.github.io/WorkBills/) &nbsp;·&nbsp; [**📖 User Handbook**](docs/README.md) &nbsp;·&nbsp; [**📘 GitHub Wiki**](https://github.com/joyalsiby/WorkBills/wiki) &nbsp;·&nbsp; [**🏗️ Architecture**](docs/ADVANCED.md) &nbsp;·&nbsp; [**📝 Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**🚀 Release Notes**](docs/RELEASE_NOTES.md) &nbsp;·&nbsp; [**🐞 Report an Issue**](https://github.com/joyalsiby/WorkBills/issues)
+[**📚 Docs Site**](https://workbills.joyalsiby.com/) &nbsp;·&nbsp; [**📖 User Handbook**](docs/README.md) &nbsp;·&nbsp; [**📘 GitHub Wiki**](https://github.com/joyalsiby/WorkBills/wiki) &nbsp;·&nbsp; [**🏗️ Architecture**](docs/ADVANCED.md) &nbsp;·&nbsp; [**📝 Changelog**](CHANGELOG.md) &nbsp;·&nbsp; [**🚀 Release Notes**](docs/RELEASE_NOTES.md) &nbsp;·&nbsp; [**🐞 Report an Issue**](https://github.com/joyalsiby/WorkBills/issues)
 
 </div>
 
@@ -92,7 +92,7 @@ Spreadsheets get messy and invoicing SaaS tools lock your records behind monthly
 
 All end-user documentation is maintained from a single source in [`docs/`](docs/README.md) and published automatically across three channels:
 
-- **Online Docs Site (GitHub Pages)**: [joyalsiby.github.io/WorkBills](https://joyalsiby.github.io/WorkBills/)
+- **Online Docs Site (GitHub Pages)**: [workbills.joyalsiby.com](https://workbills.joyalsiby.com/)
 - **Repository Handbook**: [`docs/README.md`](docs/README.md) — [Getting Started](docs/getting-started.md) · [Dashboard](docs/dashboard-and-analytics.md) · [Bills & Tasks](docs/creating-and-editing-bills.md) · [Clients & Schedules](docs/clients-and-billing-cycles.md) · [Preview & Exports](docs/exporting-and-branding.md) · [History & Shortcuts](docs/history-and-workflows.md) · [Storage & Updates](docs/storage-backups-and-updates.md)
 - **GitHub Wiki**: [WorkBills Wiki](https://github.com/joyalsiby/WorkBills/wiki)
 

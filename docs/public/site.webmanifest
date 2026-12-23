@@ -2,24 +2,24 @@
   "name": "WorkBills Documentation",
   "short_name": "WorkBills Docs",
   "description": "Offline-first Windows desktop app for logging deliverables, managing clients, calculating itemized rates, and exporting client-ready HTML & PDF invoices.",
-  "start_url": "/WorkBills/",
-  "scope": "/WorkBills/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#050814",
   "theme_color": "#10b981",
   "icons": [
     {
-      "src": "/WorkBills/favicon.png",
+      "src": "/favicon.png",
       "sizes": "64x64",
       "type": "image/png"
     },
     {
-      "src": "/WorkBills/icon-192.png",
+      "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/WorkBills/logo.png",
+      "src": "/logo.png",
       "sizes": "512x512",
       "type": "image/png"
     }
