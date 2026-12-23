@@ -867,3 +867,72 @@ html {
 .VPPage .wb-home-root {
   margin-top: calc(var(--vp-nav-height) * -1);
 }
+
+/* ============================================================================
+   DOC PAGE RIGHT-SIDEBAR MAKER CARD (Reciprocity + Visual Preview)
+   ============================================================================ */
+.wb-aside-maker {
+  display: block;
+  margin-top: 24px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--light-surface);
+  box-shadow: var(--shadow-light);
+  text-decoration: none !important;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .wb-aside-maker {
+  background: var(--dark-surface);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
+    0 18px 42px -18px rgba(0, 0, 0, 0.72);
+}
+
+.wb-aside-maker:hover {
+  transform: translateY(-3px);
+}
+
+.wb-aside-maker-media {
+  overflow: hidden;
+  background: #050814;
+}
+
+.wb-aside-maker-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wb-aside-maker:hover .wb-aside-maker-media img {
+  transform: scale(1.04);
+}
+
+.wb-aside-maker-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px 14px;
+}
+
+.wb-aside-maker-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--vp-c-text-1);
+  letter-spacing: -0.015em;
+}
+
+.wb-aside-maker-desc {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+}
+
+.wb-aside-maker-link {
+  margin-top: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
+}
+
