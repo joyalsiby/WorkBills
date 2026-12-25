@@ -40,7 +40,6 @@ import {
   BillingCycle,
   Client,
   DensityMode,
-  ExportOptions,
   ExportThemeStyle,
   InvoiceDefaults,
   PeriodCycleMode,
@@ -77,6 +76,7 @@ import {
 import {
   INVOICE_NUMBER_PATTERN_PRESETS,
   INVOICE_TITLE_PATTERN_PRESETS,
+  NormalizedExportOptions,
   PAYMENT_TERMS_OPTIONS,
   SEQUENCE_RESET_OPTIONS,
   computeNextSequenceNumber,
@@ -133,14 +133,18 @@ const DENSITY_OPTIONS: { value: DensityMode; label: string }[] = [
 const ZOOM_PRESET_VALUES = [75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 135, 150];
 
 const KEYBOARD_SHORTCUTS: { label: string; keys: string }[] = [
-  { label: "Zoom In", keys: "Ctrl + +" },
-  { label: "Zoom Out", keys: "Ctrl + -" },
-  { label: "Reset UI Zoom (100%)", keys: "Ctrl + 0" },
-  { label: "Mouse Wheel Zoom", keys: "Ctrl + Scroll" },
-  { label: "Command Palette", keys: "Ctrl + K" },
+  { label: "Command Palette (or /)", keys: "Ctrl + K" },
   { label: "Save Active Bill", keys: "Ctrl + S" },
+  { label: "Add New Task (Editor)", keys: "Ctrl + N" },
+  { label: "Filter Tasks / History", keys: "Ctrl + F" },
   { label: "Toggle Sidebar", keys: "Ctrl + B" },
   { label: "Toggle Row Density", keys: "Ctrl + Shift + D" },
+  { label: "Zoom In / Out", keys: "Ctrl + + / -" },
+  { label: "Reset UI Zoom (100%)", keys: "Ctrl + 0" },
+  { label: "Mouse Wheel Zoom", keys: "Ctrl + Scroll" },
+  { label: "Bold / Italic / Underline (Notes)", keys: "Ctrl + B / I / U" },
+  { label: "Insert / Edit Link (Notes)", keys: "Ctrl + K" },
+  { label: "Close Active Modal", keys: "Esc" },
 ];
 
 export const SettingsPanel: React.FC = () => {
@@ -470,7 +474,7 @@ export const SettingsPanel: React.FC = () => {
   };
 
   const REPORT_DETAIL_SWITCHES: {
-    key: keyof ExportOptions;
+    key: keyof NormalizedExportOptions;
     label: string;
     description: string;
   }[] = [
@@ -528,11 +532,6 @@ export const SettingsPanel: React.FC = () => {
       key: "showCostBreakdown",
       label: "Detailed Cost Breakdown",
       description: "Include itemized rate x quantity tables inside tasks",
-    },
-    {
-      key: "showTaskLinks",
-      label: "ClickUp Task Links",
-      description: "Include clickable ClickUp links in exported tasks",
     },
     {
       key: "showTaskAssets",
@@ -1145,7 +1144,7 @@ export const SettingsPanel: React.FC = () => {
                 onChange={(e) =>
                   setSenderDraft({ ...senderDraft, name: e.target.value })
                 }
-                placeholder="e.g. Joyal Siby Studio"
+                placeholder="e.g. Acme Design Studio"
               />
             </div>
             <div className="space-y-1">
@@ -1201,7 +1200,7 @@ export const SettingsPanel: React.FC = () => {
                 onChange={(e) =>
                   setSenderDraft({ ...senderDraft, website: e.target.value })
                 }
-                placeholder="https://joyalsiby.com"
+                placeholder="https://yourstudio.com"
               />
             </div>
             <div className="space-y-1">
@@ -1616,7 +1615,8 @@ export const SettingsPanel: React.FC = () => {
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <IconActionButton
               size="md"
-              title="Zoom Out (Ctrl+-)"
+              tooltip="Zoom Out"
+              shortcut="Ctrl+-"
               disabled={uiScale <= UI_ZOOM_MIN}
               onClick={zoomOut}
             >
@@ -1633,7 +1633,8 @@ export const SettingsPanel: React.FC = () => {
 
             <IconActionButton
               size="md"
-              title="Zoom In (Ctrl++)"
+              tooltip="Zoom In"
+              shortcut="Ctrl++"
               disabled={uiScale >= UI_ZOOM_MAX}
               onClick={zoomIn}
             >
@@ -1645,7 +1646,8 @@ export const SettingsPanel: React.FC = () => {
               size="md"
               disabled={uiScale === UI_ZOOM_DEFAULT}
               onClick={resetZoom}
-              title="Reset UI Zoom to 100% (Ctrl+0)"
+              tooltip="Reset UI Zoom to 100%"
+              shortcut="Ctrl+0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
@@ -1721,19 +1723,19 @@ export const SettingsPanel: React.FC = () => {
                 Choose exactly which fields and sections appear in exported HTML &amp; PDF files (also toggleable live inside Preview).
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
               {REPORT_DETAIL_SWITCHES.map((item) => {
                 const checked = Boolean(exportOpts[item.key]);
                 return (
                   <div
                     key={item.key}
-                    className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-slate-100/75 dark:bg-white/[0.03]"
+                    className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-slate-100/75 dark:bg-white/[0.03] min-w-0"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-medium text-slate-900 dark:text-white truncate">
+                      <div className="text-xs font-medium text-slate-900 dark:text-white break-words">
                         {item.label}
                       </div>
-                      <div className="text-[0.6875rem] text-slate-500 dark:text-zinc-400 line-clamp-1">
+                      <div className="text-[0.6875rem] text-slate-500 dark:text-zinc-400 line-clamp-2 leading-snug">
                         {item.description}
                       </div>
                     </div>
@@ -1816,16 +1818,16 @@ export const SettingsPanel: React.FC = () => {
           description="Quick workspace actions available anywhere in WorkBills."
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
           {KEYBOARD_SHORTCUTS.map((sc) => (
             <div
               key={sc.label}
-              className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100/75 dark:bg-white/[0.03]"
+              className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100/75 dark:bg-white/[0.03] min-w-0"
             >
-              <span className="text-xs text-slate-700 dark:text-zinc-300 truncate">
+              <span className="text-xs text-slate-700 dark:text-zinc-300 break-words min-w-0">
                 {sc.label}
               </span>
-              <kbd className="font-sans text-xs font-medium px-1.5 py-0.5 rounded-md bg-white dark:bg-white/[0.07] text-slate-700 dark:text-zinc-200 shrink-0">
+              <kbd className="font-sans text-[0.6875rem] font-medium px-1.5 py-0.5 rounded-md bg-white dark:bg-white/[0.07] text-slate-700 dark:text-zinc-200 shrink-0 whitespace-nowrap">
                 {sc.keys}
               </kbd>
             </div>

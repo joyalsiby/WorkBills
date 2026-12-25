@@ -37,15 +37,15 @@ const capabilities = [
     glow: "rgba(46, 123, 255, 0.13)",
   },
   {
-    title: "Rich deliverables & rate math",
-    body: "Write formatted notes, attach ClickUp and asset links, reuse templates, and evaluate arithmetic like 95 * 1.25 directly inside cost fields.",
+    title: "Rich Markdown notes & rate math",
+    body: "Write formatted or Markdown notes with paste-to-link and right-click link editing, attach deliverable assets, reuse templates, and evaluate arithmetic like 95 * 1.25 directly inside cost fields.",
     link: "/creating-and-editing-bills",
     accent: "#ff542e",
     glow: "rgba(255, 84, 46, 0.13)",
   },
   {
     title: "Live preview & HTML/PDF export",
-    body: "Switch between Modern, Minimalist, and Corporate layouts, toggle 15 invoice fields live, embed your logo, and print clean vector PDFs.",
+    body: "Switch between Modern, Minimalist, and Corporate layouts, toggle 14 invoice fields live, highlight attachment chips, embed your logo, and print clean vector PDFs.",
     link: "/exporting-and-branding",
     accent: "#0ea5e9",
     glow: "rgba(14, 165, 233, 0.13)",
@@ -76,17 +76,17 @@ const gallery = [
     link: "/creating-and-editing-bills",
   },
   {
-    title: "Task Editor & Inline Math",
+    title: "Task Editor & Markdown Notes",
     caption:
-      "Formatted descriptions, ClickUp links, deliverable assets, unit presets, and live formula previews inside rate fields.",
+      "Rich Text and Markdown modes, paste-to-hyperlink, right-click link editing, deliverable assets, unit presets, and live formula previews inside rate fields.",
     img: imgTaskEditor,
-    alt: "Task Editor Modal with Inline Math",
+    alt: "Task Editor Modal with Markdown Notes and Inline Math",
     link: "/creating-and-editing-bills",
   },
   {
-    title: "Live Preview & 15 Field Toggles",
+    title: "Live Preview & 14 Field Toggles",
     caption:
-      "Inspect the exact exported layout inside a sandboxed preview frame and choose which sections appear before saving PDF or HTML.",
+      "Inspect the exact exported layout inside a sandboxed preview frame with standout attachment badges and toggle which sections appear before saving PDF or HTML.",
     img: imgInvoicePreview,
     alt: "Live Invoice Preview Modal",
     link: "/exporting-and-branding",
@@ -121,7 +121,7 @@ const handbookChapters = [
   {
     num: "05",
     title: "Live Preview, Branding & Exports",
-    desc: "Sender profile, custom logos, 3 invoice styles, and 15 field toggles.",
+    desc: "Sender profile, custom logos, 3 invoice styles, attachment chips, and 14 field toggles.",
     link: "/exporting-and-branding",
   },
   {

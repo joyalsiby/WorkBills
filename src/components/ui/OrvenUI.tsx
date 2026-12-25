@@ -4,6 +4,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -64,9 +65,215 @@ export const SurfaceCard: React.FC<SurfaceCardProps> = ({
   );
 };
 
+/**
+ * ============================================================================
+ * Orven Accessible Tooltip (WCAG 1.4.13: Hoverable, Dismissible, Persistent)
+ * Supports descriptive text plus optional keyboard shortcut pill.
+ * ============================================================================
+ */
+export interface OrvenTooltipProps {
+  content?: React.ReactNode;
+  shortcut?: string;
+  side?: "top" | "bottom" | "left" | "right";
+  delay?: number;
+  disabled?: boolean;
+  children: React.ReactElement;
+}
+
+export const OrvenTooltip: React.FC<OrvenTooltipProps> = ({
+  content,
+  shortcut,
+  side = "top",
+  delay = 260,
+  disabled = false,
+  children,
+}) => {
+  const tooltipId = useId();
+  const [open, setOpen] = useState(false);
+  const anchorElRef = useRef<HTMLElement | null>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  const showTimerRef = useRef<number | null>(null);
+  const hideTimerRef = useRef<number | null>(null);
+  const [coords, setCoords] = useState<{
+    left: number;
+    top: number;
+    ready: boolean;
+  }>({ left: 0, top: 0, ready: false });
+
+  const hasContent = Boolean(content || shortcut) && !disabled;
+
+  const clearTimers = useCallback(() => {
+    if (showTimerRef.current !== null) {
+      window.clearTimeout(showTimerRef.current);
+      showTimerRef.current = null;
+    }
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleShow = useCallback(
+    (el: HTMLElement, immediate = false) => {
+      if (!hasContent) return;
+      anchorElRef.current = el;
+      clearTimers();
+      if (immediate) {
+        setOpen(true);
+      } else {
+        showTimerRef.current = window.setTimeout(() => {
+          setOpen(true);
+        }, delay);
+      }
+    },
+    [hasContent, clearTimers, delay]
+  );
+
+  const scheduleHide = useCallback(
+    (graceMs = 95) => {
+      clearTimers();
+      if (graceMs <= 0) {
+        setOpen(false);
+      } else {
+        hideTimerRef.current = window.setTimeout(() => {
+          setOpen(false);
+        }, graceMs);
+      }
+    },
+    [clearTimers]
+  );
+
+  useEffect(() => () => clearTimers(), [clearTimers]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    const onScrollOrResize = () => setOpen(false);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScrollOrResize, true);
+    window.addEventListener("resize", onScrollOrResize);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScrollOrResize, true);
+      window.removeEventListener("resize", onScrollOrResize);
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open || !anchorElRef.current || !tipRef.current) return;
+    const anchor = anchorElRef.current.getBoundingClientRect();
+    const tip = tipRef.current.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const pad = 8;
+    const gap = 7;
+
+    let resolvedSide = side;
+    if (side === "top" && anchor.top - gap - tip.height < pad) {
+      resolvedSide = "bottom";
+    } else if (side === "bottom" && anchor.bottom + gap + tip.height > vh - pad) {
+      resolvedSide = "top";
+    } else if (side === "left" && anchor.left - gap - tip.width < pad) {
+      resolvedSide = "right";
+    } else if (side === "right" && anchor.right + gap + tip.width > vw - pad) {
+      resolvedSide = "left";
+    }
+
+    let left = 0;
+    let top = 0;
+    if (resolvedSide === "top") {
+      left = anchor.left + anchor.width / 2 - tip.width / 2;
+      top = anchor.top - gap - tip.height;
+    } else if (resolvedSide === "bottom") {
+      left = anchor.left + anchor.width / 2 - tip.width / 2;
+      top = anchor.bottom + gap;
+    } else if (resolvedSide === "left") {
+      left = anchor.left - gap - tip.width;
+      top = anchor.top + anchor.height / 2 - tip.height / 2;
+    } else {
+      left = anchor.right + gap;
+      top = anchor.top + anchor.height / 2 - tip.height / 2;
+    }
+
+    left = Math.max(pad, Math.min(vw - pad - tip.width, left));
+    top = Math.max(pad, Math.min(vh - pad - tip.height, top));
+    setCoords({ left, top, ready: true });
+  }, [open, side, content, shortcut]);
+
+  if (!hasContent) return children;
+
+  const childProps = children.props as Record<string, unknown>;
+  const cloned = React.cloneElement(children, {
+    "aria-describedby": open
+      ? [childProps["aria-describedby"], tooltipId].filter(Boolean).join(" ")
+      : childProps["aria-describedby"],
+    onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
+      (childProps.onMouseEnter as ((ev: React.MouseEvent<HTMLElement>) => void) | undefined)?.(e);
+      scheduleShow(e.currentTarget, false);
+    },
+    onMouseLeave: (e: React.MouseEvent<HTMLElement>) => {
+      (childProps.onMouseLeave as ((ev: React.MouseEvent<HTMLElement>) => void) | undefined)?.(e);
+      scheduleHide(95);
+    },
+    onFocus: (e: React.FocusEvent<HTMLElement>) => {
+      (childProps.onFocus as ((ev: React.FocusEvent<HTMLElement>) => void) | undefined)?.(e);
+      if (e.currentTarget.matches?.(":focus-visible")) {
+        scheduleShow(e.currentTarget, true);
+      }
+    },
+    onBlur: (e: React.FocusEvent<HTMLElement>) => {
+      (childProps.onBlur as ((ev: React.FocusEvent<HTMLElement>) => void) | undefined)?.(e);
+      scheduleHide(0);
+    },
+    onMouseDown: (e: React.MouseEvent<HTMLElement>) => {
+      (childProps.onMouseDown as ((ev: React.MouseEvent<HTMLElement>) => void) | undefined)?.(e);
+      scheduleHide(0);
+    },
+  });
+
+  return (
+    <>
+      {cloned}
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={tipRef}
+            id={tooltipId}
+            role="tooltip"
+            onMouseEnter={clearTimers}
+            onMouseLeave={() => scheduleHide(60)}
+            style={{
+              position: "fixed",
+              left: `${coords.left}px`,
+              top: `${coords.top}px`,
+              visibility: coords.ready ? "visible" : "hidden",
+            }}
+            className="z-[10020] max-w-[min(19rem,calc(100vw-1rem))] px-2.5 py-1.5 rounded-lg text-[0.71875rem] leading-snug font-medium text-white bg-slate-900/95 dark:bg-[#1a1e28]/95 dark:text-zinc-100 border border-slate-700/60 dark:border-white/[0.12] shadow-[0_10px_28px_-6px_rgba(0,0,0,0.55)] backdrop-blur-md flex items-center gap-2 select-none"
+          >
+            {content && <span className="min-w-0 break-words">{content}</span>}
+            {shortcut && (
+              <kbd className="shrink-0 px-1.5 py-0.5 rounded text-[0.625rem] leading-none font-sans font-semibold bg-white/15 text-slate-100 dark:bg-white/[0.1] dark:text-zinc-200 border border-white/15">
+                {shortcut}
+              </kbd>
+            )}
+          </div>,
+          document.body
+        )}
+    </>
+  );
+};
+
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "pearl" | "glass" | "emerald" | "danger" | "ghost";
   size?: "sm" | "md" | "lg";
+  tooltip?: React.ReactNode;
+  shortcut?: string;
+  tooltipSide?: "top" | "bottom" | "left" | "right";
   children: React.ReactNode;
 }
 
@@ -75,6 +282,10 @@ export const ActionButton: React.FC<ButtonProps> = ({
   size = "md",
   className = "",
   type = "button",
+  tooltip,
+  shortcut,
+  tooltipSide = "top",
+  title,
   children,
   ...restProps
 }) => {
@@ -97,7 +308,8 @@ export const ActionButton: React.FC<ButtonProps> = ({
       ? "text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
       : "orven-btn-glass";
 
-  return (
+  const resolvedTooltip = tooltip ?? title;
+  const buttonEl = (
     <button
       {...restProps}
       type={type}
@@ -106,12 +318,24 @@ export const ActionButton: React.FC<ButtonProps> = ({
       {children}
     </button>
   );
+
+  if (resolvedTooltip || shortcut) {
+    return (
+      <OrvenTooltip content={resolvedTooltip} shortcut={shortcut} side={tooltipSide}>
+        {buttonEl}
+      </OrvenTooltip>
+    );
+  }
+  return buttonEl;
 };
 
 interface IconActionButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "glass" | "pearl" | "emerald" | "danger" | "amber" | "ghost";
   size?: "xs" | "sm" | "md";
+  tooltip?: React.ReactNode;
+  shortcut?: string;
+  tooltipSide?: "top" | "bottom" | "left" | "right";
   children: React.ReactNode;
 }
 
@@ -120,6 +344,10 @@ export const IconActionButton: React.FC<IconActionButtonProps> = ({
   size = "md",
   className = "",
   type = "button",
+  tooltip,
+  shortcut,
+  tooltipSide = "top",
+  title,
   children,
   ...restProps
 }) => {
@@ -143,15 +371,29 @@ export const IconActionButton: React.FC<IconActionButtonProps> = ({
       ? "text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.06]"
       : "text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.07]";
 
-  return (
+  const resolvedTooltip = tooltip ?? title;
+  const buttonEl = (
     <button
       {...restProps}
       type={type}
+      aria-label={
+        restProps["aria-label"] ||
+        (typeof resolvedTooltip === "string" ? resolvedTooltip : undefined)
+      }
       className={`${sizeClass} ${variantClass} inline-flex items-center justify-center shrink-0 cursor-pointer select-none transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-900/35 dark:focus-visible:ring-white/35 disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
     >
       {children}
     </button>
   );
+
+  if (resolvedTooltip || shortcut) {
+    return (
+      <OrvenTooltip content={resolvedTooltip} shortcut={shortcut} side={tooltipSide}>
+        {buttonEl}
+      </OrvenTooltip>
+    );
+  }
+  return buttonEl;
 };
 
 export interface SegmentedTabItem<T extends string = string> {
@@ -365,7 +607,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
             {icon}
           </span>
         )}
-        <h3 className="text-[0.9375rem] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
+        <h3 className="text-[0.9375rem] font-semibold tracking-tight text-slate-900 dark:text-white break-words">
           {title}
         </h3>
         {badge}
@@ -428,7 +670,7 @@ export const TrendBadge: React.FC<TrendBadgeProps> = ({
     : !positiveIsGood;
 
   return (
-    <div className="inline-flex items-center gap-1.5 text-xs min-w-0">
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs min-w-0">
       {isNeutral ? (
         <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-zinc-500 shrink-0" />
       ) : (
@@ -447,7 +689,7 @@ export const TrendBadge: React.FC<TrendBadgeProps> = ({
         </span>
       )}
       <span
-        className={`font-medium tabular-nums truncate ${
+        className={`font-medium tabular-nums ${
           isNeutral
             ? "text-slate-700 dark:text-zinc-300"
             : isGood
@@ -458,7 +700,7 @@ export const TrendBadge: React.FC<TrendBadgeProps> = ({
         {text}
       </span>
       {subtext && (
-        <span className="text-slate-400 dark:text-zinc-500 truncate">
+        <span className="text-slate-400 dark:text-zinc-500">
           {subtext}
         </span>
       )}
@@ -675,7 +917,7 @@ export const OrvenDonutRing: React.FC<OrvenDonutRingProps> = ({
         </div>
       </div>
 
-      <div className="space-y-1 text-xs max-h-44 overflow-y-auto pr-1">
+      <div className="space-y-1 text-xs max-h-48 overflow-y-auto pr-1 orven-donut-legend">
         {items.length === 0 ? (
           <div className="text-center text-slate-400 dark:text-zinc-500 py-5">
             {emptyText}
@@ -688,13 +930,13 @@ export const OrvenDonutRing: React.FC<OrvenDonutRingProps> = ({
                 key={item.name}
                 onMouseEnter={() => setHoveredName(item.name)}
                 onMouseLeave={() => setHoveredName(null)}
-                className={`flex items-center justify-between gap-2 px-2 py-1 rounded-lg transition-colors cursor-default ${
+                className={`flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-2 py-1 rounded-lg transition-colors cursor-default ${
                   isHovered
                     ? "bg-slate-100 dark:bg-white/[0.045]"
                     : "hover:bg-slate-50 dark:hover:bg-white/[0.025]"
                 }`}
               >
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: item.color }}
@@ -709,7 +951,7 @@ export const OrvenDonutRing: React.FC<OrvenDonutRingProps> = ({
                     {item.count}x
                   </span>
                 </div>
-                <div className="flex-1 min-w-[0.75rem] border-b border-dotted border-slate-200 dark:border-white/[0.07] mx-1.5 -translate-y-[0.1875rem]" />
+                <div className="orven-donut-leader flex-1 min-w-[0.75rem] border-b border-dotted border-slate-200 dark:border-white/[0.07] mx-1 -translate-y-[0.1875rem]" />
                 <span className="tabular-nums whitespace-nowrap shrink-0 text-slate-700 dark:text-zinc-200 font-semibold">
                   {formatValue(item.amount)}{" "}
                   <span className="text-slate-400 dark:text-zinc-500 font-normal">
@@ -729,12 +971,16 @@ interface StatusPillProps {
   tone: "emerald" | "amber" | "rose" | "sky" | "neutral";
   children: React.ReactNode;
   dot?: boolean;
+  wrap?: boolean;
+  className?: string;
 }
 
 export const StatusPill: React.FC<StatusPillProps> = ({
   tone,
   children,
   dot = false,
+  wrap = false,
+  className = "",
 }) => {
   const styles =
     tone === "emerald"
@@ -760,9 +1006,11 @@ export const StatusPill: React.FC<StatusPillProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[0.6875rem] font-medium whitespace-nowrap shrink-0 ${styles}`}
+      className={`inline-flex items-center gap-1.5 max-w-full px-2 py-0.5 rounded-md text-[0.6875rem] font-medium ${
+        wrap ? "whitespace-normal break-words" : "whitespace-nowrap shrink-0"
+      } ${styles} ${className}`}
     >
-      {dot && <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />}
+      {dot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />}
       {children}
     </span>
   );
@@ -772,18 +1020,20 @@ export const KpiCardHeader: React.FC<{
   title: string;
   tooltip?: string;
 }> = ({ title, tooltip }) => (
-  <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500 dark:text-zinc-400">
+  <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500 dark:text-zinc-400 min-w-0">
     <span className="truncate" title={title}>
       {title}
     </span>
     {tooltip && (
-      <span
-        title={tooltip}
-        aria-label={tooltip}
-        className="shrink-0 text-slate-400 dark:text-zinc-600 hover:text-slate-600 dark:hover:text-zinc-400 cursor-help transition-colors"
-      >
-        <Info className="w-3.5 h-3.5" />
-      </span>
+      <OrvenTooltip content={tooltip}>
+        <button
+          type="button"
+          aria-label={tooltip}
+          className="shrink-0 p-0.5 -m-0.5 rounded text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-300 cursor-help transition-colors"
+        >
+          <Info className="w-3.5 h-3.5" />
+        </button>
+      </OrvenTooltip>
     )}
   </div>
 );
@@ -1505,7 +1755,7 @@ export const OrvenDialog: React.FC<OrvenDialogProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9990] flex items-center justify-center p-4 sm:p-6 bg-slate-900/55 dark:bg-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-[9990] flex items-center justify-center p-2.5 sm:p-5 bg-slate-900/55 dark:bg-black/80 backdrop-blur-sm"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -1515,10 +1765,10 @@ export const OrvenDialog: React.FC<OrvenDialogProps> = ({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`orven-dialog-enter w-full ${maxWidthClass} max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-[#0f1117] border border-slate-200/90 dark:border-white/[0.09] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.8)] orven-card`}
+        className={`orven-dialog-enter w-full ${maxWidthClass} max-h-[92dvh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-[#0f1117] border border-slate-200/90 dark:border-white/[0.09] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.8)] orven-card`}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200/75 dark:border-white/[0.065] shrink-0">
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200/75 dark:border-white/[0.065] shrink-0">
           <div className="flex items-start gap-3 min-w-0">
             {icon && (
               <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
@@ -1527,7 +1777,7 @@ export const OrvenDialog: React.FC<OrvenDialogProps> = ({
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-[0.9375rem] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
+                <h3 className="text-[0.9375rem] font-semibold tracking-tight text-slate-900 dark:text-white break-words">
                   {title}
                 </h3>
                 {headerBadge}
@@ -1543,7 +1793,8 @@ export const OrvenDialog: React.FC<OrvenDialogProps> = ({
           <IconActionButton
             size="sm"
             onClick={onClose}
-            title="Close (Esc)"
+            tooltip="Close dialog"
+            shortcut="Esc"
             aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
@@ -1551,15 +1802,15 @@ export const OrvenDialog: React.FC<OrvenDialogProps> = ({
         </div>
 
         {/* Scrollable Body */}
-        <div className="overflow-y-auto px-5 py-4 flex-1 min-h-0">
+        <div className="overflow-y-auto px-4 sm:px-5 py-3.5 sm:py-4 flex-1 min-h-0">
           {children}
         </div>
 
         {/* Sticky Recessed Footer */}
         {(footerLeft || footerRight) && (
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-200/75 dark:border-white/[0.065] bg-slate-50/80 dark:bg-black/25 shrink-0">
-            <div className="min-w-0 flex items-center gap-2">{footerLeft}</div>
-            <div className="flex items-center gap-2 shrink-0">{footerRight}</div>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 px-4 sm:px-5 py-3 sm:py-3.5 border-t border-slate-200/75 dark:border-white/[0.065] bg-slate-50/80 dark:bg-black/25 shrink-0">
+            <div className="min-w-0 flex flex-wrap items-center gap-2">{footerLeft}</div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto">{footerRight}</div>
           </div>
         )}
       </div>

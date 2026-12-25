@@ -44,6 +44,7 @@ Use `↑` / `↓` to highlight, `Enter` to run, and `Esc` to close.
 WorkBills replaces the default webview menu with context-aware desktop menus:
 
 - **Right-click any bill row** (in Billing History or Sidebar Recent Bills) — Open in Editor, Duplicate Bill, Export HTML, Export PDF, or Delete Bill.
+- **Right-click inside Description & Notes** — Edit Link (`Ctrl+K`), Open Link, Copy Link Address, Remove Link, Format submenu (`Bold`, `Italic`, `Underline`, `Strikethrough`, `Inline Code`), plus Cut, Copy, Paste (auto-hyperlinks URLs onto selected text), and Select All.
 - **Right-click inside text inputs** — Cut, Copy, Paste, and Select All.
 - **Right-click selected text** — Copy Selected Text.
 - **Right-click workspace canvas** — New Bill, Command Palette, **View** submenu (Sidebar, Density, Theme, Zoom In/Out/Reset), and Reload Bills from Disk.
@@ -57,16 +58,19 @@ Tailor WorkBills to any display or split-screen workflow:
 - **Themes** — **Orven Obsidian (Dark)**, **Alabaster (Light)**, or **System Default**.
 - **Row Density (`Ctrl+Shift+D`)** — Switch between **Comfortable (Spacious)** and **Compact (High-Density)** across all cards, tables, modals, and inputs.
 - **UI Zoom (`75%–150%`)** — Scales every font, icon, editor toolbar, chart, and floating popover smoothly in 5% increments using `rem` scaling (`Ctrl++`, `Ctrl+-`, `Ctrl+0`, `Ctrl+Scroll`, or the Settings selector).
-- **Responsive Layout** — WorkBills scales down to `420px` wide for side-by-side multitasking: at `768px–1079px` the sidebar switches automatically to a compact icon rail, and below `768px` it becomes a slide-over drawer.
+- **Hover & Focus Tooltips** — Buttons, icon actions, KPI headers, and editor toolbar controls show accessible Orven tooltips with descriptions and keyboard shortcut badges (`Ctrl+K`, `Ctrl+B`, `Ctrl+S`, `Ctrl+N`, `Esc`, etc.).
+- **Responsive Layout** — WorkBills scales down to `420px` wide for side-by-side multitasking with container-aware legends and adaptive grids: at `768px–1079px` the sidebar switches automatically to a compact icon rail, and below `768px` it becomes a slide-over drawer.
 
 ---
 
 ## Complete Keyboard Shortcuts Reference
 
+Workspace shortcuts are context-aware — formatting keys inside **Description & Notes** (`Ctrl+B`, `Ctrl+I`, `Ctrl+U`, `Ctrl+K`) never trigger background workspace actions while editing or when a modal dialog is open.
+
 | Shortcut | Scope | Action |
 | :--- | :--- | :--- |
 | `Ctrl + K` or `/` | Global | Open Command Palette |
-| `Ctrl + B` | Global | Collapse / Expand Sidebar (or Drawer on narrow windows) |
+| `Ctrl + B` | Global *(outside inputs/modals)* | Collapse / Expand Sidebar (or Drawer on narrow windows) |
 | `Ctrl + Shift + D` | Global | Toggle Comfortable / Compact Density |
 | `Ctrl + +` / `Ctrl + -` | Global | Zoom In / Zoom Out (`75%–150%`) |
 | `Ctrl + 0` | Global | Reset UI Zoom to `100%` |
@@ -74,6 +78,8 @@ Tailor WorkBills to any display or split-screen workflow:
 | `Ctrl + S` | Bill Editor | Save Active Bill |
 | `Ctrl + N` | Bill Editor | Add New Task |
 | `Ctrl + F` | Editor / History | Focus Task Filter or Billing History Search |
+| `Ctrl + B / I / U` | Description & Notes | Bold, Italic, or Underline selected text |
+| `Ctrl + K` | Description & Notes | Insert or Edit Link |
 | `Esc` | Modals / Palette | Close the active topmost dialog cleanly |
 
 <div class="gh-nav">

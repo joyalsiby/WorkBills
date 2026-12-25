@@ -1,26 +1,57 @@
-import React, { useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import {
+  Bold,
   BookmarkPlus,
   Calculator,
+  Clipboard,
+  Code,
+  Copy,
+  ExternalLink,
+  HelpCircle,
+  Italic,
   Link2,
   Paperclip,
   Plus,
+  Scissors,
+  Strikethrough,
+  TextSelect,
   Trash2,
+  Underline,
+  Unlink,
+  X,
 } from "lucide-react";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import { Asset, CostItem, Task, TaskTemplate, computeTaskTotal } from "../types";
 import { useAppContext } from "../store/AppContext";
+import { backendService } from "../services/backend";
 import { evaluateInlineMath } from "../utils/mathEval";
 import { COST_UNIT_PRESETS } from "../utils/invoiceMeta";
+import {
+  looksLikeMarkdown,
+  markdownToRichHtml,
+  normalizeEditableLinkUrl,
+  normalizeLinkUrl,
+  richHtmlToMarkdown,
+} from "../utils/richMarkdown";
 import {
   ActionButton,
   FormulaBadge,
   IconActionButton,
+  OrvenContextMenuEntry,
   OrvenInput,
   OrvenSelect,
   OrvenSubpanel,
+  SegmentedTabs,
   StatusPill,
+  useContextMenu,
 } from "./ui/OrvenUI";
 
 interface TaskFormProps {
@@ -28,6 +59,172 @@ interface TaskFormProps {
   onUpdate: (updatedTask: Task) => void;
   currencySymbol: string;
   showErrors?: boolean;
+  onNestedDialogChange?: (open: boolean) => void;
+}
+
+interface LinkEditState {
+  index: number;
+  length: number;
+  text: string;
+  url: string;
+  isEditingExisting: boolean;
+}
+
+interface ToolbarTipState {
+  label: string;
+  shortcut?: string;
+  x: number;
+  y: number;
+}
+
+// Minimal typed subset of Quill 1.3.7 instance APIs used by TaskForm
+interface QuillRange {
+  index: number;
+  length: number;
+}
+
+interface QuillEditorLike {
+  root: HTMLElement;
+  focus: () => void;
+  getLength: () => number;
+  getSelection: (focus?: boolean) => QuillRange | null;
+  setSelection: (index: number, length?: number, source?: string) => void;
+  getText: (index?: number, length?: number) => string;
+  getFormat: (
+    index?: number | QuillRange,
+    length?: number
+  ) => Record<string, unknown>;
+  format: (name: string, value: unknown, source?: string) => void;
+  formatLine: (
+    index: number,
+    length: number,
+    name: string,
+    value: unknown,
+    source?: string
+  ) => void;
+  formatText: (
+    index: number,
+    length: number,
+    name: string,
+    value: unknown,
+    source?: string
+  ) => void;
+  insertText: (
+    index: number,
+    text: string,
+    formats?: Record<string, unknown> | string,
+    value?: unknown,
+    source?: string
+  ) => void;
+  deleteText: (index: number, length: number, source?: string) => void;
+  getLine: (index: number) => [{ domNode?: HTMLElement }, number];
+  clipboard: {
+    dangerouslyPasteHTML: (
+      index: number,
+      html: string,
+      source?: string
+    ) => void;
+  };
+}
+
+const TOOLBAR_TOOLTIPS: {
+  selector: string;
+  label: string;
+  shortcut?: string;
+}[] = [
+  { selector: ".ql-header .ql-picker-label", label: "Heading level" },
+  { selector: "button.ql-bold", label: "Bold", shortcut: "Ctrl+B" },
+  { selector: "button.ql-italic", label: "Italic", shortcut: "Ctrl+I" },
+  { selector: "button.ql-underline", label: "Underline", shortcut: "Ctrl+U" },
+  { selector: "button.ql-strike", label: "Strikethrough" },
+  { selector: "button.ql-code", label: "Inline code" },
+  { selector: "button.ql-link", label: "Insert or edit link", shortcut: "Ctrl+K" },
+  { selector: 'button.ql-list[value="ordered"]', label: "Numbered list" },
+  { selector: 'button.ql-list[value="bullet"]', label: "Bullet list" },
+  { selector: 'button.ql-list[value="check"]', label: "Checklist" },
+  { selector: "button.ql-blockquote", label: "Blockquote" },
+  { selector: "button.ql-code-block", label: "Code block" },
+  { selector: "button.ql-clean", label: "Clear formatting" },
+];
+
+const MARKDOWN_TIPS = [
+  { syntax: "# / ## / ###", desc: "Headings" },
+  { syntax: "**bold**", desc: "Bold" },
+  { syntax: "*italic*", desc: "Italic" },
+  { syntax: "~~strike~~", desc: "Strike" },
+  { syntax: "`code`", desc: "Code" },
+  { syntax: "- / 1.", desc: "Lists" },
+  { syntax: "[ ] / [x]", desc: "Checklist" },
+  { syntax: "> quote", desc: "Quote" },
+  { syntax: "[text](url)", desc: "Link" },
+  { syntax: "Select + Ctrl+V URL", desc: "Auto-hyperlink" },
+  { syntax: "Right-click link", desc: "Edit / Open / Remove" },
+];
+
+function findLinkSpanAtIndex(
+  quill: QuillEditorLike,
+  cursorIndex: number
+): { index: number; length: number; url: string; text: string } | null {
+  const totalLen = Math.max(0, quill.getLength() - 1);
+  if (totalLen === 0) return null;
+
+  const probeIndices = [
+    Math.min(cursorIndex, totalLen - 1),
+    Math.max(0, cursorIndex - 1),
+  ];
+
+  let hitIdx = -1;
+  let hitUrl = "";
+  for (const idx of probeIndices) {
+    if (idx < 0 || idx >= totalLen) continue;
+    const fmt = quill.getFormat(idx, 1);
+    if (typeof fmt.link === "string" && fmt.link.trim()) {
+      hitIdx = idx;
+      hitUrl = fmt.link;
+      break;
+    }
+  }
+  if (hitIdx < 0) return null;
+
+  let start = hitIdx;
+  while (start > 0) {
+    const prevFmt = quill.getFormat(start - 1, 1);
+    if (prevFmt.link === hitUrl) start -= 1;
+    else break;
+  }
+
+  let end = hitIdx + 1;
+  while (end < totalLen) {
+    const nextFmt = quill.getFormat(end, 1);
+    if (nextFmt.link === hitUrl) end += 1;
+    else break;
+  }
+
+  const length = end - start;
+  return {
+    index: start,
+    length,
+    url: hitUrl,
+    text: quill.getText(start, length),
+  };
+}
+
+function findLinkSpanInRange(
+  quill: QuillEditorLike,
+  range: QuillRange
+): { index: number; length: number; url: string; text: string } | null {
+  const direct = findLinkSpanAtIndex(quill, range.index);
+  if (direct) return direct;
+  if (range.length <= 0) return null;
+
+  const end = Math.min(quill.getLength() - 1, range.index + range.length);
+  for (let i = range.index; i < end; i++) {
+    const fmt = quill.getFormat(i, 1);
+    if (typeof fmt.link === "string" && fmt.link.trim()) {
+      return findLinkSpanAtIndex(quill, i);
+    }
+  }
+  return null;
 }
 
 export const TaskForm: React.FC<TaskFormProps> = ({
@@ -35,12 +232,696 @@ export const TaskForm: React.FC<TaskFormProps> = ({
   onUpdate,
   currencySymbol,
   showErrors = false,
+  onNestedDialogChange,
 }) => {
   const { settings, updateSettings, showToast } = useAppContext();
+  const { openContextMenu } = useContextMenu();
 
-  // Keep raw text drafts per cost item so users can type inline math expressions like "45 * 2"
   const [rateDrafts, setRateDrafts] = useState<Record<string, string>>({});
   const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({});
+  const [editorMode, setEditorMode] = useState<"rich" | "markdown">("rich");
+  const [markdownDraft, setMarkdownDraft] = useState<string>("");
+  const [showMarkdownTips, setShowMarkdownTips] = useState(false);
+
+  const [linkDialog, setLinkDialog] = useState<LinkEditState | null>(null);
+  const [linkUrlError, setLinkUrlError] = useState(false);
+  const [toolbarTip, setToolbarTip] = useState<ToolbarTipState | null>(null);
+
+  const quillRef = useRef<ReactQuill | null>(null);
+  const quillWrapRef = useRef<HTMLDivElement | null>(null);
+  const mdTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const linkUrlInputRef = useRef<HTMLInputElement | null>(null);
+  const isTransformingMdRef = useRef(false);
+
+  useEffect(() => {
+    onNestedDialogChange?.(Boolean(linkDialog));
+    return () => {
+      onNestedDialogChange?.(false);
+    };
+  }, [linkDialog, onNestedDialogChange]);
+
+  const getQuill = useCallback((): QuillEditorLike | null => {
+    const editor = quillRef.current?.getEditor?.();
+    return (editor as unknown as QuillEditorLike) || null;
+  }, []);
+
+  const openLinkEditorForSelection = useCallback(
+    (explicitRange?: QuillRange | null) => {
+      const quill = getQuill();
+      if (!quill) return;
+
+      const range =
+        explicitRange ??
+        quill.getSelection(true) ?? {
+          index: Math.max(0, quill.getLength() - 1),
+          length: 0,
+        };
+
+      const existingLink = findLinkSpanInRange(quill, range);
+      setLinkUrlError(false);
+
+      if (existingLink) {
+        setLinkDialog({
+          index: existingLink.index,
+          length: existingLink.length,
+          text: existingLink.text,
+          url: existingLink.url,
+          isEditingExisting: true,
+        });
+        return;
+      }
+
+      const selectedText =
+        range.length > 0 ? quill.getText(range.index, range.length) : "";
+      const maybeUrl = normalizeLinkUrl(selectedText);
+      setLinkDialog({
+        index: range.index,
+        length: range.length,
+        text: selectedText,
+        url: maybeUrl || "",
+        isEditingExisting: false,
+      });
+    },
+    [getQuill]
+  );
+
+  // Focus URL input when the link dialog opens and trap Escape so parent Task dialog stays open
+  useEffect(() => {
+    if (!linkDialog) return;
+    const t = window.setTimeout(() => {
+      linkUrlInputRef.current?.focus();
+      linkUrlInputRef.current?.select();
+    }, 20);
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setLinkDialog(null);
+      }
+    };
+    document.addEventListener("keydown", onEsc, true);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener("keydown", onEsc, true);
+    };
+  }, [linkDialog]);
+
+  const openLinkEditorRef = useRef(openLinkEditorForSelection);
+  useEffect(() => {
+    openLinkEditorRef.current = openLinkEditorForSelection;
+  }, [openLinkEditorForSelection]);
+
+  const quillModules = useMemo(
+    () => ({
+      toolbar: {
+        container: [
+          [{ header: [1, 2, 3, false] }],
+          ["bold", "italic", "underline", "strike", "code"],
+          ["link"],
+          [{ list: "ordered" }, { list: "bullet" }, { list: "check" }],
+          ["blockquote", "code-block"],
+          ["clean"],
+        ],
+        handlers: {
+          link: () => {
+            openLinkEditorRef.current();
+          },
+        },
+      },
+    }),
+    []
+  );
+
+  // Attach Paste-URL-to-Link, Paste-Markdown, Ctrl+K, and Live Markdown typing shortcuts to Quill
+  useEffect(() => {
+    if (editorMode !== "rich") return;
+    const quill = getQuill();
+    if (!quill?.root) return;
+    const root = quill.root;
+
+    const handlePaste = (e: ClipboardEvent) => {
+      const clipboard = e.clipboardData;
+      if (!clipboard) return;
+      const plain = clipboard.getData("text/plain") || "";
+      const html = clipboard.getData("text/html") || "";
+      const range = quill.getSelection(true);
+
+      // 1. Pasting a URL onto selected text turns the selection into a hyperlink
+      const pastedUrl = normalizeLinkUrl(plain);
+      if (range && range.length > 0 && pastedUrl) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        quill.formatText(range.index, range.length, "link", pastedUrl, "user");
+        quill.setSelection(range.index + range.length, 0, "silent");
+        showToast("Hyperlinked selected text.");
+        return;
+      }
+
+      // 2. Pasting plain Markdown text converts cleanly to rich HTML
+      if (!html && looksLikeMarkdown(plain)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const insertAt = range ? range.index : Math.max(0, quill.getLength() - 1);
+        if (range && range.length > 0) {
+          quill.deleteText(range.index, range.length, "user");
+        }
+        const rendered = markdownToRichHtml(plain);
+        if (rendered) {
+          quill.clipboard.dangerouslyPasteHTML(insertAt, rendered, "user");
+        }
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ctrl+K inside Description & Notes opens Add/Edit Link instead of Command Palette
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        e.stopPropagation();
+        openLinkEditorRef.current();
+      }
+    };
+
+    // Live Markdown typing shortcuts (block prefixes on Space, inline patterns on closing token)
+    const handleTextChange = (
+      _delta: unknown,
+      _oldDelta: unknown,
+      source: string
+    ) => {
+      if (source !== "user" || isTransformingMdRef.current) return;
+      const sel = quill.getSelection();
+      if (!sel || sel.length > 0) return;
+
+      const [lineBlot, offset] = quill.getLine(sel.index);
+      if (!lineBlot || offset <= 0) return;
+
+      const lineStart = sel.index - offset;
+      const beforeCursor = quill.getText(lineStart, offset);
+      const lineFmt = quill.getFormat(lineStart, 1);
+
+      // Skip markdown auto-transforms inside code blocks
+      if (lineFmt["code-block"]) return;
+
+      const runTransform = (fn: () => void) => {
+        isTransformingMdRef.current = true;
+        try {
+          fn();
+        } finally {
+          isTransformingMdRef.current = false;
+        }
+      };
+
+      // Block-level Markdown shortcuts triggered by trailing space
+      const blockMatch = beforeCursor.match(
+        /^(#{1,3}|[-*+]|1\.|\[[ xX]\]|>|```)\s$/
+      );
+      if (blockMatch) {
+        const token = blockMatch[1];
+        runTransform(() => {
+          quill.deleteText(lineStart, beforeCursor.length, "user");
+          if (token === "#") quill.formatLine(lineStart, 1, "header", 1, "user");
+          else if (token === "##")
+            quill.formatLine(lineStart, 1, "header", 2, "user");
+          else if (token === "###")
+            quill.formatLine(lineStart, 1, "header", 3, "user");
+          else if (token === "-" || token === "*" || token === "+")
+            quill.formatLine(lineStart, 1, "list", "bullet", "user");
+          else if (token === "1.")
+            quill.formatLine(lineStart, 1, "list", "ordered", "user");
+          else if (token === "[ ]")
+            quill.formatLine(lineStart, 1, "list", "unchecked", "user");
+          else if (token === "[x]" || token === "[X]")
+            quill.formatLine(lineStart, 1, "list", "checked", "user");
+          else if (token === ">")
+            quill.formatLine(lineStart, 1, "blockquote", true, "user");
+          else if (token === "```")
+            quill.formatLine(lineStart, 1, "code-block", true, "user");
+          quill.setSelection(lineStart, 0, "silent");
+        });
+        return;
+      }
+
+      // Inline Markdown link: [label](https://example.com)
+      const mdLinkMatch = beforeCursor.match(
+        /\[([^\]]+)\]\(((?:https?:\/\/|mailto:|www\.)[^)\s]+)\)$/
+      );
+      if (mdLinkMatch) {
+        const safeUrl = normalizeLinkUrl(mdLinkMatch[2]);
+        if (safeUrl) {
+          const full = mdLinkMatch[0];
+          const label = mdLinkMatch[1];
+          const startIdx = sel.index - full.length;
+          runTransform(() => {
+            quill.deleteText(startIdx, full.length, "user");
+            quill.insertText(startIdx, label, { link: safeUrl }, undefined, "user");
+            quill.setSelection(startIdx + label.length, 0, "silent");
+            quill.format("link", false, "silent");
+          });
+          return;
+        }
+      }
+
+      // Inline Bold: **text**
+      const boldMatch = beforeCursor.match(/\*\*([^*\n]+)\*\*$/);
+      if (boldMatch) {
+        const full = boldMatch[0];
+        const inner = boldMatch[1];
+        const startIdx = sel.index - full.length;
+        runTransform(() => {
+          quill.deleteText(startIdx, full.length, "user");
+          quill.insertText(startIdx, inner, { bold: true }, undefined, "user");
+          quill.setSelection(startIdx + inner.length, 0, "silent");
+          quill.format("bold", false, "silent");
+        });
+        return;
+      }
+
+      // Inline Strikethrough: ~~text~~
+      const strikeMatch = beforeCursor.match(/~~([^~\n]+)~~$/);
+      if (strikeMatch) {
+        const full = strikeMatch[0];
+        const inner = strikeMatch[1];
+        const startIdx = sel.index - full.length;
+        runTransform(() => {
+          quill.deleteText(startIdx, full.length, "user");
+          quill.insertText(startIdx, inner, { strike: true }, undefined, "user");
+          quill.setSelection(startIdx + inner.length, 0, "silent");
+          quill.format("strike", false, "silent");
+        });
+        return;
+      }
+
+      // Inline Code: `code`
+      const codeMatch = beforeCursor.match(/`([^`\n]+)`$/);
+      if (codeMatch) {
+        const full = codeMatch[0];
+        const inner = codeMatch[1];
+        const startIdx = sel.index - full.length;
+        runTransform(() => {
+          quill.deleteText(startIdx, full.length, "user");
+          quill.insertText(startIdx, inner, { code: true }, undefined, "user");
+          quill.setSelection(startIdx + inner.length, 0, "silent");
+          quill.format("code", false, "silent");
+        });
+        return;
+      }
+
+      // Inline Italic: *text* (guarded so ** doesn't trigger early)
+      const italicMatch = beforeCursor.match(/(?:^|[^*])\*([^*\n]+)\*$/);
+      if (italicMatch && !beforeCursor.endsWith("**")) {
+        const inner = italicMatch[1];
+        const tokenLen = inner.length + 2;
+        const startIdx = sel.index - tokenLen;
+        runTransform(() => {
+          quill.deleteText(startIdx, tokenLen, "user");
+          quill.insertText(startIdx, inner, { italic: true }, undefined, "user");
+          quill.setSelection(startIdx + inner.length, 0, "silent");
+          quill.format("italic", false, "silent");
+        });
+      }
+    };
+
+    const rawQuill = quillRef.current?.getEditor?.();
+    root.addEventListener("paste", handlePaste, true);
+    root.addEventListener("keydown", handleKeyDown, true);
+    rawQuill?.on?.("text-change", handleTextChange);
+
+    return () => {
+      root.removeEventListener("paste", handlePaste, true);
+      root.removeEventListener("keydown", handleKeyDown, true);
+      rawQuill?.off?.("text-change", handleTextChange);
+    };
+  }, [editorMode, getQuill, showToast]);
+
+  // Wire rich Orven tooltips (with shortcut pills) onto Quill's snow toolbar buttons
+  useEffect(() => {
+    if (editorMode !== "rich") return;
+    const wrap = quillWrapRef.current;
+    if (!wrap) return;
+    const toolbar = wrap.querySelector(".ql-toolbar");
+    if (!toolbar) return;
+
+    const cleanups: (() => void)[] = [];
+    for (const def of TOOLBAR_TOOLTIPS) {
+      const el = toolbar.querySelector(def.selector) as HTMLElement | null;
+      if (!el) continue;
+      el.setAttribute(
+        "aria-label",
+        def.shortcut ? `${def.label} (${def.shortcut})` : def.label
+      );
+      const onEnter = () => {
+        const r = el.getBoundingClientRect();
+        setToolbarTip({
+          label: def.label,
+          shortcut: def.shortcut,
+          x: r.left + r.width / 2,
+          y: r.top,
+        });
+      };
+      const onLeave = () => setToolbarTip(null);
+      el.addEventListener("mouseenter", onEnter);
+      el.addEventListener("mouseleave", onLeave);
+      el.addEventListener("mousedown", onLeave);
+      cleanups.push(() => {
+        el.removeEventListener("mouseenter", onEnter);
+        el.removeEventListener("mouseleave", onLeave);
+        el.removeEventListener("mousedown", onLeave);
+      });
+    }
+    return () => {
+      setToolbarTip(null);
+      cleanups.forEach((fn) => fn());
+    };
+  }, [editorMode]);
+
+  const handleSaveLinkDialog = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!linkDialog) return;
+    const quill = getQuill();
+    if (!quill) return;
+
+    const safeUrl = normalizeEditableLinkUrl(linkDialog.url);
+    if (!safeUrl) {
+      setLinkUrlError(true);
+      return;
+    }
+
+    const finalText = linkDialog.text.trim() || safeUrl;
+    if (linkDialog.length > 0) {
+      quill.deleteText(linkDialog.index, linkDialog.length, "user");
+    }
+    quill.insertText(
+      linkDialog.index,
+      finalText,
+      { link: safeUrl },
+      undefined,
+      "user"
+    );
+    quill.setSelection(linkDialog.index + finalText.length, 0, "silent");
+    quill.format("link", false, "silent");
+    setLinkDialog(null);
+    quill.focus();
+  };
+
+  const handleRemoveLinkDialog = () => {
+    if (!linkDialog) return;
+    const quill = getQuill();
+    if (!quill) return;
+    if (linkDialog.length > 0) {
+      quill.formatText(linkDialog.index, linkDialog.length, "link", false, "user");
+    }
+    setLinkDialog(null);
+    quill.focus();
+  };
+
+  // Dedicated Right-Click Context Menu for Description & Notes (Link editing + Formatting + Clipboard)
+  const handleQuillContextMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+    const quill = getQuill();
+    if (!quill) return;
+    const target = e.target as HTMLElement | null;
+    if (!target || !quill.root.contains(target)) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    // If user right-clicked directly on an <a> tag without selecting, locate its span via DOM/Quill
+    let sel = quill.getSelection();
+    const clickedAnchor = target.closest("a") as HTMLAnchorElement | null;
+    if (clickedAnchor && quill.root.contains(clickedAnchor) && (!sel || sel.length === 0)) {
+      const domSel = window.getSelection();
+      if (domSel) {
+        const range = document.createRange();
+        range.selectNodeContents(clickedAnchor);
+        domSel.removeAllRanges();
+        domSel.addRange(range);
+      }
+      sel = quill.getSelection(true);
+    }
+
+    const activeRange: QuillRange = sel || {
+      index: Math.max(0, quill.getLength() - 1),
+      length: 0,
+    };
+    const selectedText =
+      activeRange.length > 0
+        ? quill.getText(activeRange.index, activeRange.length)
+        : "";
+    const linkInfo = findLinkSpanInRange(quill, activeRange);
+    const fmt = quill.getFormat(activeRange);
+
+    const entries: OrvenContextMenuEntry[] = [];
+
+    if (linkInfo) {
+      entries.push(
+        {
+          type: "header",
+          label: "Link",
+          sublabel: linkInfo.url.replace(/^https?:\/\//, "").slice(0, 26),
+        },
+        {
+          id: "ql-link-edit",
+          label: "Edit Link...",
+          icon: <Link2 className="w-3.5 h-3.5" />,
+          shortcut: "Ctrl+K",
+          onSelect: () => {
+            setLinkUrlError(false);
+            setLinkDialog({
+              index: linkInfo.index,
+              length: linkInfo.length,
+              text: linkInfo.text,
+              url: linkInfo.url,
+              isEditingExisting: true,
+            });
+          },
+        },
+        {
+          id: "ql-link-open",
+          label: "Open Link",
+          icon: <ExternalLink className="w-3.5 h-3.5" />,
+          onSelect: () => backendService.openExternalUrl(linkInfo.url),
+        },
+        {
+          id: "ql-link-copy",
+          label: "Copy Link Address",
+          icon: <Copy className="w-3.5 h-3.5" />,
+          onSelect: async () => {
+            try {
+              await navigator.clipboard.writeText(linkInfo.url);
+              showToast("Copied link address.");
+            } catch {
+              // ignore
+            }
+          },
+        },
+        {
+          id: "ql-link-remove",
+          label: "Remove Link",
+          icon: <Unlink className="w-3.5 h-3.5" />,
+          danger: true,
+          onSelect: () => {
+            quill.formatText(linkInfo.index, linkInfo.length, "link", false, "user");
+            quill.focus();
+          },
+        },
+        { type: "divider" }
+      );
+    } else {
+      entries.push(
+        {
+          id: "ql-link-add",
+          label: selectedText ? "Add Link to Selection..." : "Insert Link...",
+          icon: <Link2 className="w-3.5 h-3.5" />,
+          shortcut: "Ctrl+K",
+          onSelect: () => openLinkEditorForSelection(activeRange),
+        },
+        { type: "divider" }
+      );
+    }
+
+    if (activeRange.length > 0) {
+      entries.push(
+        {
+          id: "ql-format",
+          label: "Format",
+          icon: <Bold className="w-3.5 h-3.5" />,
+          children: [
+            {
+              id: "ql-fmt-bold",
+              label: "Bold",
+              icon: <Bold className="w-3.5 h-3.5" />,
+              shortcut: "Ctrl+B",
+              checked: Boolean(fmt.bold),
+              onSelect: () => {
+                quill.formatText(activeRange.index, activeRange.length, "bold", !fmt.bold, "user");
+                quill.focus();
+              },
+            },
+            {
+              id: "ql-fmt-italic",
+              label: "Italic",
+              icon: <Italic className="w-3.5 h-3.5" />,
+              shortcut: "Ctrl+I",
+              checked: Boolean(fmt.italic),
+              onSelect: () => {
+                quill.formatText(activeRange.index, activeRange.length, "italic", !fmt.italic, "user");
+                quill.focus();
+              },
+            },
+            {
+              id: "ql-fmt-underline",
+              label: "Underline",
+              icon: <Underline className="w-3.5 h-3.5" />,
+              shortcut: "Ctrl+U",
+              checked: Boolean(fmt.underline),
+              onSelect: () => {
+                quill.formatText(activeRange.index, activeRange.length, "underline", !fmt.underline, "user");
+                quill.focus();
+              },
+            },
+            {
+              id: "ql-fmt-strike",
+              label: "Strikethrough",
+              icon: <Strikethrough className="w-3.5 h-3.5" />,
+              checked: Boolean(fmt.strike),
+              onSelect: () => {
+                quill.formatText(activeRange.index, activeRange.length, "strike", !fmt.strike, "user");
+                quill.focus();
+              },
+            },
+            {
+              id: "ql-fmt-code",
+              label: "Inline Code",
+              icon: <Code className="w-3.5 h-3.5" />,
+              checked: Boolean(fmt.code),
+              onSelect: () => {
+                quill.formatText(activeRange.index, activeRange.length, "code", !fmt.code, "user");
+                quill.focus();
+              },
+            },
+          ],
+        },
+        { type: "divider" }
+      );
+    }
+
+    entries.push(
+      {
+        id: "ql-cut",
+        label: "Cut",
+        icon: <Scissors className="w-3.5 h-3.5" />,
+        shortcut: "Ctrl+X",
+        disabled: activeRange.length === 0,
+        onSelect: async () => {
+          try {
+            await navigator.clipboard.writeText(selectedText);
+          } catch {
+            // ignore
+          }
+          quill.deleteText(activeRange.index, activeRange.length, "user");
+          quill.focus();
+        },
+      },
+      {
+        id: "ql-copy",
+        label: "Copy",
+        icon: <Copy className="w-3.5 h-3.5" />,
+        shortcut: "Ctrl+C",
+        disabled: activeRange.length === 0,
+        onSelect: async () => {
+          try {
+            await navigator.clipboard.writeText(selectedText);
+            showToast("Copied to clipboard.");
+          } catch {
+            // ignore
+          }
+        },
+      },
+      {
+        id: "ql-paste",
+        label: "Paste",
+        icon: <Clipboard className="w-3.5 h-3.5" />,
+        shortcut: "Ctrl+V",
+        onSelect: async () => {
+          try {
+            const clip = await navigator.clipboard.readText();
+            const pastedUrl = normalizeLinkUrl(clip);
+            if (activeRange.length > 0 && pastedUrl) {
+              quill.formatText(activeRange.index, activeRange.length, "link", pastedUrl, "user");
+              quill.setSelection(activeRange.index + activeRange.length, 0, "silent");
+              showToast("Hyperlinked selected text.");
+            } else if (looksLikeMarkdown(clip)) {
+              if (activeRange.length > 0) {
+                quill.deleteText(activeRange.index, activeRange.length, "user");
+              }
+              quill.clipboard.dangerouslyPasteHTML(
+                activeRange.index,
+                markdownToRichHtml(clip),
+                "user"
+              );
+            } else {
+              if (activeRange.length > 0) {
+                quill.deleteText(activeRange.index, activeRange.length, "user");
+              }
+              quill.insertText(activeRange.index, clip, "user");
+              quill.setSelection(activeRange.index + clip.length, 0, "silent");
+            }
+            quill.focus();
+          } catch {
+            showToast("Clipboard paste blocked. Press Ctrl+V.");
+          }
+        },
+      },
+      { type: "divider" },
+      {
+        id: "ql-select-all",
+        label: "Select All",
+        icon: <TextSelect className="w-3.5 h-3.5" />,
+        shortcut: "Ctrl+A",
+        disabled: quill.getLength() <= 1,
+        onSelect: () => {
+          quill.focus();
+          quill.setSelection(0, Math.max(0, quill.getLength() - 1), "user");
+        },
+      }
+    );
+
+    openContextMenu(e, entries);
+  };
+
+  const handleModeSwitch = (nextMode: "rich" | "markdown") => {
+    if (nextMode === editorMode) return;
+    if (nextMode === "markdown") {
+      setMarkdownDraft(richHtmlToMarkdown(task.description));
+      setEditorMode("markdown");
+    } else {
+      const converted = markdownToRichHtml(markdownDraft);
+      onUpdate({ ...task, description: converted });
+      setEditorMode("rich");
+    }
+  };
+
+  // In Markdown source mode: pasting a URL over selected text wraps it as [selection](url)
+  const handleMarkdownPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const el = e.currentTarget;
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? 0;
+    if (end <= start) return;
+
+    const clip = e.clipboardData.getData("text/plain") || "";
+    const safeUrl = normalizeLinkUrl(clip);
+    if (!safeUrl) return;
+
+    e.preventDefault();
+    const selected = markdownDraft.slice(start, end);
+    const wrapped = `[${selected}](${safeUrl})`;
+    const nextMd = markdownDraft.slice(0, start) + wrapped + markdownDraft.slice(end);
+    setMarkdownDraft(nextMd);
+    onUpdate({ ...task, description: markdownToRichHtml(nextMd) });
+    showToast("Hyperlinked selected text.");
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + wrapped.length, start + wrapped.length);
+    });
+  };
 
   const addCostItem = () =>
     onUpdate({
@@ -115,13 +996,17 @@ export const TaskForm: React.FC<TaskFormProps> = ({
   const loadTemplate = (name: string) => {
     const tpl = (settings.taskTemplates || []).find((t) => t.name === name);
     if (tpl) {
+      const nextDesc = task.description
+        ? `${task.description}<br/>${tpl.description}`
+        : tpl.description;
       onUpdate({
         ...task,
         name: tpl.name,
-        description: task.description
-          ? `${task.description}<br/>${tpl.description}`
-          : tpl.description,
+        description: nextDesc,
       });
+      if (editorMode === "markdown") {
+        setMarkdownDraft(richHtmlToMarkdown(nextDesc));
+      }
       showToast(`Loaded template "${tpl.name}".`);
     }
   };
@@ -134,10 +1019,12 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
         <div
           className={
-            templates.length > 0 ? "sm:col-span-7 min-w-0" : "sm:col-span-12 min-w-0"
+            templates.length > 0
+              ? "sm:col-span-7 min-w-0"
+              : "sm:col-span-12 min-w-0"
           }
         >
-          <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300 mb-1.5 truncate">
+          <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300 mb-1.5">
             Task name
           </label>
           <OrvenInput
@@ -154,7 +1041,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
 
         {templates.length > 0 && (
           <div className="sm:col-span-5 min-w-0">
-            <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300 mb-1.5 truncate">
+            <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300 mb-1.5">
               Quick load template
             </label>
             <OrvenSelect
@@ -173,56 +1060,100 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         )}
       </div>
 
-      {/* Row 2: Rich Text Description / Notes */}
-      <div>
-        <div className="flex items-center justify-between gap-2 mb-1.5">
-          <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300">
-            Description & notes
-          </label>
-          <ActionButton variant="glass" size="sm" onClick={saveAsTemplate}>
-            <BookmarkPlus className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
-            <span>Save as Template</span>
-          </ActionButton>
+      {/* Row 2: Rich Text & Markdown Description / Notes */}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300">
+              Description &amp; notes
+            </label>
+            <IconActionButton
+              size="xs"
+              variant={showMarkdownTips ? "emerald" : "ghost"}
+              tooltip="Toggle Markdown & link shortcuts guide"
+              onClick={() => setShowMarkdownTips((v) => !v)}
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+            </IconActionButton>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedTabs<"rich" | "markdown">
+              size="xs"
+              value={editorMode}
+              onChange={handleModeSwitch}
+              options={[
+                {
+                  value: "rich",
+                  label: "Rich Text",
+                  title: "Visual formatting with live Markdown shortcuts",
+                },
+                {
+                  value: "markdown",
+                  label: "Markdown",
+                  title: "Edit raw Markdown source directly",
+                },
+              ]}
+              ariaLabel="Description editor mode"
+            />
+            <ActionButton
+              variant="glass"
+              size="sm"
+              tooltip="Save this task name & notes as a reusable template"
+              onClick={saveAsTemplate}
+            >
+              <BookmarkPlus className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+              <span>Save as Template</span>
+            </ActionButton>
+          </div>
         </div>
-        <div className="orven-quill-wrap">
-          <ReactQuill
-            theme="snow"
-            value={task.description}
-            onChange={(content) => onUpdate({ ...task, description: content })}
-            placeholder="Describe deliverables, revisions, or scope notes..."
-            modules={{
-              toolbar: [
-                [{ header: [1, false] }],
-                ["bold", "italic", "underline", "link"],
-                [{ list: "ordered" }, { list: "bullet" }],
-                ["clean"],
-              ],
+
+        {showMarkdownTips && (
+          <div className="px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.6875rem] text-slate-500 dark:text-zinc-400">
+            {MARKDOWN_TIPS.map((tip) => (
+              <span key={tip.syntax} className="inline-flex items-center gap-1">
+                <code className="px-1.5 py-0.5 rounded bg-white dark:bg-white/[0.07] text-slate-800 dark:text-zinc-200 font-semibold">
+                  {tip.syntax}
+                </code>
+                <span>{tip.desc}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {editorMode === "rich" ? (
+          <div
+            ref={quillWrapRef}
+            onContextMenu={handleQuillContextMenu}
+            className="orven-quill-wrap"
+          >
+            <ReactQuill
+              ref={quillRef}
+              theme="snow"
+              value={task.description}
+              onChange={(content) => onUpdate({ ...task, description: content })}
+              placeholder="Write notes or use Markdown (# heading, **bold**, - [ ] checklist, paste URL onto selected text)..."
+              modules={quillModules}
+            />
+          </div>
+        ) : (
+          <textarea
+            ref={mdTextareaRef}
+            rows={7}
+            value={markdownDraft}
+            onChange={(e) => {
+              const nextMd = e.target.value;
+              setMarkdownDraft(nextMd);
+              onUpdate({ ...task, description: markdownToRichHtml(nextMd) });
             }}
+            onPaste={handleMarkdownPaste}
+            placeholder="# Deliverable summary&#10;&#10;- Implemented **responsive grid**&#10;- [x] Verified [staging preview](https://example.com)"
+            className="w-full min-h-[11.5rem] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed orven-input placeholder:text-slate-400 dark:placeholder:text-zinc-500 resize-y"
           />
-        </div>
+        )}
       </div>
 
-      {/* Row 3: ClickUp Task Link */}
-      <div>
-        <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300 mb-1.5">
-          ClickUp task link{" "}
-          <span className="text-slate-400 dark:text-zinc-500 font-normal">
-            (optional)
-          </span>
-        </label>
-        <OrvenInput
-          size="lg"
-          type="url"
-          leftIcon={<Link2 className="w-4 h-4" />}
-          value={task.clickupLink}
-          onChange={(e) => onUpdate({ ...task, clickupLink: e.target.value })}
-          onClear={() => onUpdate({ ...task, clickupLink: "" })}
-          clearTitle="Clear ClickUp link"
-          placeholder="https://app.clickup.com/t/..."
-        />
-      </div>
-
-      {/* Row 4: Cost Breakdown (Orven Recessed Subpanel with Inline Math) */}
+      {/* Row 3: Cost Breakdown (Orven Recessed Subpanel with Inline Math) */}
       <OrvenSubpanel className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70 dark:border-white/[0.06]">
           <div className="flex items-center gap-2 min-w-0">
@@ -235,7 +1166,11 @@ export const TaskForm: React.FC<TaskFormProps> = ({
             </StatusPill>
           </div>
           <FormulaBadge
-            expression={task.costs.length > 0 ? `${task.costs.length} line${task.costs.length === 1 ? "" : "s"}` : ""}
+            expression={
+              task.costs.length > 0
+                ? `${task.costs.length} line${task.costs.length === 1 ? "" : "s"}`
+                : ""
+            }
             result={`${currencySymbol}${taskTotal.toLocaleString("en-US", {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
@@ -248,9 +1183,9 @@ export const TaskForm: React.FC<TaskFormProps> = ({
             No cost items yet. Add line items to bill hours or fixed deliverables.
           </p>
         ) : (
-          <div className="space-y-2">
-            {/* Column Headers (Desktop) */}
-            <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-0.5 text-xs font-medium text-slate-500 dark:text-zinc-400">
+          <div className="space-y-2.5">
+            {/* Column Headers (md+) */}
+            <div className="hidden md:grid md:grid-cols-12 gap-2 px-0.5 text-xs font-medium text-slate-500 dark:text-zinc-400">
               <span className="col-span-4">Line item</span>
               <span className="col-span-2">Rate (math)</span>
               <span className="col-span-2">Qty</span>
@@ -282,9 +1217,12 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                   ];
 
               return (
-                <div key={cost.id} className="space-y-1">
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                    <div className="sm:col-span-4 min-w-0">
+                <div
+                  key={cost.id}
+                  className="space-y-1.5 md:space-y-1 p-2.5 md:p-0 rounded-xl md:rounded-none bg-white/50 dark:bg-white/[0.02] md:bg-transparent md:dark:bg-transparent"
+                >
+                  <div className="grid grid-cols-2 md:grid-cols-12 gap-2 items-center">
+                    <div className="col-span-2 md:col-span-4 min-w-0">
                       <OrvenInput
                         size="md"
                         hasError={showErrors && !cost.label.trim()}
@@ -297,7 +1235,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                       />
                     </div>
 
-                    <div className="sm:col-span-2 min-w-0">
+                    <div className="col-span-1 md:col-span-2 min-w-0">
                       <OrvenInput
                         size="md"
                         type="text"
@@ -337,7 +1275,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                       />
                     </div>
 
-                    <div className="sm:col-span-2 min-w-0">
+                    <div className="col-span-1 md:col-span-2 min-w-0">
                       <OrvenInput
                         size="md"
                         type="text"
@@ -370,7 +1308,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                       />
                     </div>
 
-                    <div className="sm:col-span-2 min-w-0">
+                    <div className="col-span-1 md:col-span-2 min-w-0">
                       <OrvenSelect
                         size="md"
                         value={currentUnit}
@@ -380,7 +1318,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                       />
                     </div>
 
-                    <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
+                    <div className="col-span-1 md:col-span-2 flex items-center justify-end gap-2 min-w-0">
                       <span className="text-xs font-semibold tabular-nums text-slate-900 dark:text-white truncate">
                         {currencySymbol}
                         {lineTotal.toFixed(2)}
@@ -389,7 +1327,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                         size="sm"
                         variant="danger"
                         onClick={() => removeCostItem(cost.id)}
-                        title="Remove cost item"
+                        tooltip="Remove cost item"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </IconActionButton>
@@ -410,16 +1348,21 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           </div>
         )}
 
-        <ActionButton variant="glass" size="sm" onClick={addCostItem}>
+        <ActionButton
+          variant="glass"
+          size="sm"
+          tooltip="Add a billable rate line item (supports inline math like 75 * 1.5)"
+          onClick={addCostItem}
+        >
           <Plus className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
           <span>Add Cost Item</span>
         </ActionButton>
       </OrvenSubpanel>
 
-      {/* Row 5: Deliverable Assets (Orven Recessed Subpanel) */}
+      {/* Row 4: Deliverable Assets (Orven Recessed Subpanel) */}
       <OrvenSubpanel className="space-y-3">
         <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70 dark:border-white/[0.06]">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <Paperclip className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span className="text-[0.8125rem] font-semibold text-slate-900 dark:text-white">
               Deliverable Assets
@@ -465,7 +1408,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                     size="sm"
                     variant="danger"
                     onClick={() => removeAsset(asset.id)}
-                    title="Remove asset"
+                    tooltip="Remove asset link"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </IconActionButton>
@@ -475,11 +1418,153 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           </div>
         )}
 
-        <ActionButton variant="glass" size="sm" onClick={addAsset}>
+        <ActionButton
+          variant="glass"
+          size="sm"
+          tooltip="Attach a Figma, GitHub, Drive, or live preview link to this deliverable"
+          onClick={addAsset}
+        >
           <Plus className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
           <span>Add Asset Link</span>
         </ActionButton>
       </OrvenSubpanel>
+
+      {/* Portaled Quill Toolbar Tooltip */}
+      {toolbarTip &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{
+              position: "fixed",
+              left: `${Math.max(12, Math.min(window.innerWidth - 12, toolbarTip.x))}px`,
+              top: `${Math.max(12, toolbarTip.y - 8)}px`,
+              transform: "translate(-50%, -100%)",
+            }}
+            className="z-[10025] pointer-events-none px-2.5 py-1.5 rounded-lg text-[0.71875rem] leading-snug font-medium text-white bg-slate-900/95 dark:bg-[#1a1e28]/95 dark:text-zinc-100 border border-slate-700/60 dark:border-white/[0.12] shadow-lg backdrop-blur-md flex items-center gap-2 whitespace-nowrap"
+          >
+            <span>{toolbarTip.label}</span>
+            {toolbarTip.shortcut && (
+              <kbd className="px-1.5 py-0.5 rounded text-[0.625rem] leading-none font-sans font-semibold bg-white/15 text-slate-100 border border-white/15">
+                {toolbarTip.shortcut}
+              </kbd>
+            )}
+          </div>,
+          document.body
+        )}
+
+      {/* Portaled Orven Add / Edit Link Dialog */}
+      {linkDialog &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9995] flex items-center justify-center p-4 bg-slate-900/45 dark:bg-black/70 backdrop-blur-[2px]"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setLinkDialog(null);
+            }}
+          >
+            <form
+              role="dialog"
+              aria-modal="true"
+              aria-label={linkDialog.isEditingExisting ? "Edit Link" : "Insert Link"}
+              onSubmit={handleSaveLinkDialog}
+              onClick={(e) => e.stopPropagation()}
+              className="orven-dialog-enter w-full max-w-md rounded-2xl orven-card p-5 space-y-4 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] border border-slate-200/90 dark:border-white/[0.1]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <Link2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {linkDialog.isEditingExisting ? "Edit Link" : "Insert Link"}
+                    </h4>
+                    <p className="text-[0.6875rem] text-slate-500 dark:text-zinc-400">
+                      Supports http://, https://, and mailto: URLs
+                    </p>
+                  </div>
+                </div>
+                <IconActionButton
+                  size="sm"
+                  tooltip="Close"
+                  shortcut="Esc"
+                  onClick={() => setLinkDialog(null)}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </IconActionButton>
+              </div>
+
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                    Link text
+                  </label>
+                  <OrvenInput
+                    size="md"
+                    value={linkDialog.text}
+                    onChange={(e) =>
+                      setLinkDialog({ ...linkDialog, text: e.target.value })
+                    }
+                    placeholder="Display text (defaults to URL)"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                    URL *
+                  </label>
+                  <OrvenInput
+                    size="md"
+                    inputRef={linkUrlInputRef}
+                    leftIcon={<Link2 className="w-3.5 h-3.5" />}
+                    value={linkDialog.url}
+                    hasError={linkUrlError}
+                    onChange={(e) => {
+                      setLinkUrlError(false);
+                      setLinkDialog({ ...linkDialog, url: e.target.value });
+                    }}
+                    onClear={() => setLinkDialog({ ...linkDialog, url: "" })}
+                    placeholder="https://example.com"
+                  />
+                  {linkUrlError && (
+                    <p className="text-[0.6875rem] text-rose-500 dark:text-rose-400">
+                      Enter a valid http://, https://, or mailto: address.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                <div>
+                  {linkDialog.isEditingExisting && (
+                    <ActionButton
+                      variant="danger"
+                      size="sm"
+                      tooltip="Unlink text while keeping the words"
+                      onClick={handleRemoveLinkDialog}
+                    >
+                      <Unlink className="w-3.5 h-3.5" />
+                      <span>Remove Link</span>
+                    </ActionButton>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 ml-auto">
+                  <ActionButton
+                    variant="glass"
+                    size="sm"
+                    onClick={() => setLinkDialog(null)}
+                  >
+                    Cancel
+                  </ActionButton>
+                  <ActionButton type="submit" variant="pearl" size="sm">
+                    {linkDialog.isEditingExisting ? "Update Link" : "Apply Link"}
+                  </ActionButton>
+                </div>
+              </div>
+            </form>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

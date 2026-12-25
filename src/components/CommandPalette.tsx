@@ -46,11 +46,13 @@ interface CommandItem {
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
+  onToggleSidebar?: () => void;
 }
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
   open,
   onClose,
+  onToggleSidebar,
 }) => {
   const {
     history,
@@ -213,7 +215,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         shortcut: "Ctrl+B",
         icon: <PanelLeft className="w-4 h-4" />,
         keywords: "collapse expand navigation sidebar",
-        onRun: toggleSidebar,
+        onRun: onToggleSidebar || toggleSidebar,
       },
       {
         id: "act-density",
@@ -330,6 +332,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     requestNavigation,
     saveCurrentBill,
     toggleSidebar,
+    onToggleSidebar,
     toggleDensity,
     toggleTheme,
     zoomIn,
@@ -360,6 +363,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        e.stopImmediatePropagation();
         onClose();
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -376,8 +380,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         chosen.onRun();
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [open, commands, activeIdx, onClose]);
 
   if (!open || typeof document === "undefined") return null;

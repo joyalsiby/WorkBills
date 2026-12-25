@@ -98,7 +98,7 @@ function getThemeStyles(themeStyle: ExportThemeStyle): string {
     }
     .invoice { max-width: 800px; margin: 0 auto; padding: 44px 40px; }
     p { margin: 0; }
-    a { word-break: break-all; }
+    a { overflow-wrap: anywhere; word-break: normal; }
 
     /* Header: sender on the left, document title on the right */
     .doc-header {
@@ -173,11 +173,59 @@ function getThemeStyles(themeStyle: ExportThemeStyle): string {
     .item-group tr.group-head td { padding-top: 16px; padding-bottom: 4px; }
     .item-group tr.group-head.no-breakdown td { padding-bottom: 14px; }
     .group-name { font-size: 13.5px; font-weight: 700; }
-    .group-desc { margin-top: 3px; font-size: 12px; line-height: 1.55; }
-    .group-desc p { margin: 0 0 3px 0; }
-    .group-desc ul, .group-desc ol { margin: 2px 0 4px 0; padding-left: 18px; }
-    .group-links { margin-top: 4px; font-size: 11.5px; }
-    .group-links a { text-decoration: none; }
+    .group-desc { margin-top: 4px; font-size: 12px; line-height: 1.55; }
+    .group-desc p { margin: 0 0 4px 0; }
+    .group-desc p:last-child { margin-bottom: 0; }
+    .group-desc h1, .group-desc h2, .group-desc h3 { margin: 6px 0 3px 0; font-weight: 700; line-height: 1.3; }
+    .group-desc h1 { font-size: 13.5px; }
+    .group-desc h2 { font-size: 13px; }
+    .group-desc h3 { font-size: 12.5px; }
+    .group-desc ul, .group-desc ol { margin: 3px 0 5px 0; padding-left: 18px; }
+    .group-desc ul[data-checked] { list-style: none; padding-left: 2px; }
+    .group-desc ul[data-checked="true"] li::before { content: "☑ "; font-weight: 700; }
+    .group-desc ul[data-checked="false"] li::before { content: "☐ "; }
+    .group-desc blockquote { margin: 4px 0; padding-left: 10px; border-left: 2.5px solid #cbd5e1; opacity: 0.9; }
+    .group-desc code { padding: 1px 4px; border-radius: 3px; background: #f1f5f9; font-size: 11px; }
+    .group-desc pre { margin: 4px 0; padding: 7px 9px; border-radius: 5px; background: #f1f5f9; font-size: 11px; overflow-x: auto; white-space: pre-wrap; }
+    .group-desc hr { border: 0; border-top: 1px solid #e2e8f0; margin: 6px 0; }
+    .group-desc a { text-decoration: underline; text-underline-offset: 2px; }
+
+    /* Standout Deliverable Attachment Links */
+    .group-assets {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .assets-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-right: 2px;
+    }
+    .asset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.25;
+      text-decoration: none;
+      word-break: break-word;
+    }
+    .asset-chip svg {
+      width: 12px;
+      height: 12px;
+      flex: 0 0 auto;
+    }
+    .asset-chip .asset-arrow {
+      width: 11px;
+      height: 11px;
+      opacity: 0.72;
+    }
     .item-group tr.line td.line-label { padding-left: 22px; }
     .item-group tr.line:last-child td { padding-bottom: 14px; }
     .item-group tr.group-subtotal td { padding-top: 4px; padding-bottom: 14px; font-size: 12px; }
@@ -243,7 +291,9 @@ function getThemeStyles(themeStyle: ExportThemeStyle): string {
         .item-group + .item-group tr.group-head td { border-top: 1px solid #f3f4f6; }
         .group-name { font-weight: 600; color: #111827; }
         .group-desc { color: #6b7280; }
-        .group-links, .group-links a { color: #6b7280; }
+        .assets-label { color: #4b5563; }
+        .asset-chip { background: #f8fafc; color: #111827; border: 1px solid #cbd5e1; border-radius: 5px; }
+        .asset-chip:hover { background: #f1f5f9; border-color: #94a3b8; }
         .items td { color: #1f2937; }
         .item-group tr.group-subtotal td { color: #6b7280; }
         .summary-table td { color: #4b5563; }
@@ -283,7 +333,9 @@ function getThemeStyles(themeStyle: ExportThemeStyle): string {
         .item-group tr.group-subtotal td { padding-bottom: 10px; color: #4b5563; }
         .group-name { color: #1e3a5f; }
         .group-desc { color: #4b5563; }
-        .group-links, .group-links a { color: #1e3a5f; }
+        .assets-label { color: #1e3a5f; }
+        .asset-chip { background: #eef2f7; color: #1e3a5f; border: 1px solid #c7d2e0; border-left: 3px solid #1e3a5f; border-radius: 3px; }
+        .asset-chip:hover { background: #e2e8f0; }
         .items td { color: #1f2937; }
         .items { border-bottom: 2px solid #1e3a5f; }
         .summary-table td { padding: 6px 12px; color: #374151; }
@@ -319,7 +371,10 @@ function getThemeStyles(themeStyle: ExportThemeStyle): string {
         .item-group + .item-group tr.group-head td { border-top: 1px solid #eef2f6; }
         .group-name { color: #0f172a; }
         .group-desc { color: #64748b; }
-        .group-links, .group-links a { color: #059669; }
+        .group-desc blockquote { border-left-color: #10b981; }
+        .assets-label { color: #059669; }
+        .asset-chip { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 6px; }
+        .asset-chip:hover { background: #d1fae5; border-color: #6ee7b7; }
         .items td { color: #334155; }
         .item-group tr.group-subtotal td { color: #64748b; }
         .item-group tr.group-subtotal td.num { color: #0f172a; }
@@ -444,21 +499,19 @@ export function generateBillHtml(
       const costs = task.costs || [];
       const hasLines = showBreakdown && costs.length > 0;
 
-      const linkParts: string[] = [];
-      const safeClickupHref = sanitizeExternalUrl(task.clickupLink);
-      if (opts.showTaskLinks && safeClickupHref) {
-        linkParts.push(
-          `<a href="${escapeHtml(safeClickupHref)}" target="_blank" rel="noopener noreferrer">View task</a>`
-        );
-      }
+      const paperclipSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
+      const arrowSvg = `<svg class="asset-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>`;
+
+      const assetChips: string[] = [];
       if (opts.showTaskAssets) {
         for (const a of task.assets || []) {
           const safeHref = sanitizeExternalUrl(a.url);
-          const label = escapeHtml(a.name || a.url);
-          linkParts.push(
+          const label = escapeHtml((a.name || a.url || "").trim());
+          if (!label) continue;
+          assetChips.push(
             safeHref
-              ? `<a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer">${label}</a>`
-              : `<span>${label}</span>`
+              ? `<a class="asset-chip" href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer">${paperclipSvg}<span>${label}</span>${arrowSvg}</a>`
+              : `<span class="asset-chip">${paperclipSvg}<span>${label}</span></span>`
           );
         }
       }
@@ -467,7 +520,11 @@ export function generateBillHtml(
       const headInner = `
         <div class="group-name">${escapeHtml(task.name || "Untitled Task")}</div>
         ${descHtml && descHtml.replace(/<[^>]*>/g, "").trim() ? `<div class="group-desc">${descHtml}</div>` : ""}
-        ${linkParts.length ? `<div class="group-links">${linkParts.join(" &nbsp;·&nbsp; ")}</div>` : ""}`;
+        ${
+          assetChips.length
+            ? `<div class="group-assets"><span class="assets-label">Attachments</span>${assetChips.join("")}</div>`
+            : ""
+        }`;
 
       if (!hasLines) {
         return `<tbody class="item-group">
@@ -782,9 +839,15 @@ export function exportBillToJsPdf(
   for (const task of bill.tasks) {
     const taskTotal = computeTaskTotal(task);
     const plainDesc = stripHtmlToPlainText(task.description || "");
-    const headText = plainDesc
-      ? `${task.name || "Untitled Task"}\n${plainDesc}`
-      : task.name || "Untitled Task";
+    const assetSummary =
+      opts.showTaskAssets && (task.assets || []).length > 0
+        ? `Attachments: ${(task.assets || [])
+            .map((a) => (a.name && a.url ? `${a.name} (${a.url})` : a.name || a.url))
+            .filter(Boolean)
+            .join("  |  ")}`
+        : "";
+    const headParts = [task.name || "Untitled Task", plainDesc, assetSummary].filter(Boolean);
+    const headText = headParts.join("\n");
     const hasLines = opts.showCostBreakdown && task.costs.length > 0;
     if (!hasLines) {
       body.push([

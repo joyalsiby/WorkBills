@@ -48,8 +48,12 @@ export const DEFAULT_SENDER_PROFILE: SenderProfile = {
   taxId: "",
 };
 
-export const DEFAULT_EXPORT_OPTIONS: Required<ExportOptions> = {
-  showTaskLinks: true,
+export type NormalizedExportOptions = Omit<
+  Required<ExportOptions>,
+  "showTaskLinks"
+>;
+
+export const DEFAULT_EXPORT_OPTIONS: NormalizedExportOptions = {
   showCostBreakdown: true,
   themeStyle: "modern",
   showLogo: true,
@@ -172,11 +176,9 @@ export const COST_UNIT_PRESETS: { value: string; label: string }[] = [
 
 export function normalizeExportOptions(
   partial?: Partial<ExportOptions> | null
-): Required<ExportOptions> {
+): NormalizedExportOptions {
   return {
     ...DEFAULT_EXPORT_OPTIONS,
-    ...(partial || {}),
-    showTaskLinks: partial?.showTaskLinks !== false,
     showCostBreakdown: partial?.showCostBreakdown !== false,
     themeStyle: partial?.themeStyle || "modern",
     showLogo: partial?.showLogo !== false,

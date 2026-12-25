@@ -16,7 +16,8 @@ export interface Task {
   id: string;
   name: string;
   description: string;
-  clickupLink: string;
+  /** @deprecated Legacy field kept optional for backward-compatible loading of older backups/DBs. */
+  clickupLink?: string;
   assets: Asset[];
   costs: CostItem[];
 }
@@ -98,7 +99,8 @@ export interface InvoiceDefaults {
 }
 
 export interface ExportOptions {
-  showTaskLinks: boolean;
+  /** @deprecated Legacy option retained optionally for old backups. */
+  showTaskLinks?: boolean;
   showCostBreakdown: boolean;
   themeStyle: ExportThemeStyle;
   showLogo?: boolean;

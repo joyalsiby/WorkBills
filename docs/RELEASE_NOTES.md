@@ -1,15 +1,29 @@
-# WorkBills v2.2.130 — Consistent UI Zoom Scaling
+# WorkBills v2.3.100 — Rich Markdown Notes, Smart Shortcuts, Tooltips & Export Polish
 
-A focused UI polish release ensuring every component, text block, chart, and editor control scales cleanly and proportionally across the full `75%–150%` UI Zoom range.
+A feature-packed usability and polish release bringing a much stronger Description & Notes editor, standout invoice attachment links, context-aware keyboard shortcuts, accessible tooltips with shortcut hints, responsive layout hardening, and cleanup of early personal development remnants.
 
 ---
 
-## 🐛 Fixes & Polish
+## ✨ What's New
 
-### 🔍 Full-App UI Scaling Consistency
-- **Task Descriptions & Editor**: Fixed rich-text task descriptions, `Deliverables & Tasks` section headers, status pills, task form subpanels, and the Quill rich-text editor (toolbar, header picker, editor area, and link tooltip) staying stuck at fixed `px` sizes when zooming in or out.
-- **Top Bar & Sidebar Alignment**: Converted the `7D / 30D / 90D / All` time range control, `Ctrl+K` badge, bill counter pill, `WorkBillsLogo`, sidebar brand lockup, nav links, and recent bills metadata to `rem` units so top-bar controls stay evenly aligned at every zoom level.
-- **Shared Components, Charts & Popovers**: Converted all remaining fixed-pixel labels and widths across `OrvenUI` (`SectionHeader`, `OrvenDialog`, `StatusPill`, `SegmentedMeter`, `OrvenDonutRing`, context menus) and all modals/views to `rem`, and made the **Earnings Trajectory** SVG chart and floating select/date-picker popovers adapt dynamically to the active zoom scale without clipping.
+### 📝 Description & Notes: Smart Hyperlinks & Markdown
+- **Paste URL to Hyperlink**: Select any text in Description & Notes and press `Ctrl+V` with a URL (`https://`, `http://`, `mailto:`, or `www.`) to turn the selection straight into a clickable hyperlink.
+- **Right-Click Link Editing**: Right-click any link or text selection in Description & Notes to **Edit Link** (`Ctrl+K`), **Open Link**, **Copy Link Address**, **Remove Link**, or apply inline formatting.
+- **Live Markdown & Source Toggle**: Type Markdown naturally (`# / ## / ###`, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, `- [ ]` checklists, `> quote`, `` ``` `` code blocks, `[label](url)`), paste Markdown cleanly, or switch between **Rich Text** and **Markdown** modes at any time.
+
+### 📎 Standout Exported Attachment Links (All 3 Themes)
+- Redesigned Deliverable Asset links across **Modern**, **Minimalist**, and **Corporate** HTML/PDF exports (plus the `jsPDF` fallback) into a clearly separated **Attachments** section with crisp badge styling and icons so links stand out instead of blending into task descriptions.
+
+### 💬 Accessible Tooltips & Shortcut Hints
+- Added hover & keyboard-focus tooltips across the workspace, toolbar, editor, settings, and dialogs — showing helpful descriptions alongside `<kbd>` shortcut chips (`Ctrl+K`, `Ctrl+B`, `Ctrl+S`, `Ctrl+N`, `Ctrl+F`, `Ctrl++ / - / 0`, `Esc`).
+
+---
+
+## 🐛 Fixes & Cleanup
+
+- **Shortcut Scoping Fixes**: Pressing `Ctrl+B` in Description & Notes now bolds text cleanly without toggling the sidebar behind the modal; `Ctrl+K` edits links inside notes; and background shortcuts (`Ctrl+S`, `Ctrl+N`, `Ctrl+F`, `/`) stay quiet whenever a modal dialog is open.
+- **Responsive Stability Across Screen Sizes & Ratios**: Hardened layouts across Dashboard, Bill Editor (including Service Period pickers and summary controls), Task Form cost items, Billing History, Settings, and Live Preview so labels, amounts, and pills stay readable at narrow, split-screen, and high-zoom window sizes.
+- **Removed ClickUp & Early Dev Remnants**: Removed the personal `ClickUp task link` field and export toggle (now 14 report field toggles; existing older databases/backups load silently without issue) and replaced personal placeholder examples in Business Profile settings.
 
 ---
 
@@ -17,9 +31,9 @@ A focused UI polish release ensuring every component, text block, chart, and edi
 
 | File | Description |
 | :--- | :--- |
-| **`WorkBills_2.2.130_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
-| **`WorkBills_2.2.130_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
-| **`WorkBills_2.2.130_x64-portable.exe`** | Standalone portable executable (zero installation required) |
+| **`WorkBills_2.3.100_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
+| **`WorkBills_2.3.100_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
+| **`WorkBills_2.3.100_x64-portable.exe`** | Standalone portable executable (zero installation required) |
 
 ---
 

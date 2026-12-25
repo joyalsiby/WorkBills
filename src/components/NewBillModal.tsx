@@ -410,7 +410,7 @@ export const NewBillModal: React.FC = () => {
               onChange={handleCycleChange}
               options={BILLING_CYCLE_OPTIONS}
               ariaLabel="Select billing cycle"
-              className="w-full !grid grid-cols-4"
+              className="w-full !grid grid-cols-2 sm:grid-cols-4"
             />
             <p className="text-[0.6875rem] text-slate-500 dark:text-zinc-400 leading-relaxed">
               {scheduleHint}
@@ -431,12 +431,12 @@ export const NewBillModal: React.FC = () => {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300">
                   Due Date
                 </label>
-                <div className="w-36">
+                <div className="w-36 max-w-full">
                   <OrvenSelect
                     size="sm"
                     value={paymentTermsValue}

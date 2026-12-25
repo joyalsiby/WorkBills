@@ -49,14 +49,15 @@ Click **+ Add Task** (or press `Ctrl+N` inside the editor) to open the **Task Ed
 
 ![Task Editor Modal with Inline Math](./images/task-editor.png)
 
-### Rich-Text Notes & Templates
-- Format task notes with headings, **bold**, *italic*, underline, links, bullet lists, and numbered lists using the integrated rich-text editor.
-- All rich-text HTML is sanitized against a strict allowlist (`src/utils/sanitize.ts`) both in-app and in exported invoices.
-- Click **Save as Template** to store recurring deliverable descriptions; load any saved template later from the **Quick load template** dropdown.
+### Rich-Text & Markdown Notes, Smart Links & Templates
+- **Rich Text & Markdown Modes** — Switch seamlessly between **Rich Text** and raw **Markdown** source right above the editor, or click the **`?`** help button to toggle the quick syntax guide.
+- **Live Markdown Shortcuts** — Type `# ` / `## ` / `### ` for headings, `**bold**`, `*italic*`, `~~strikethrough~~`, `` `inline code` ``, `- ` / `1. ` for lists, `[ ] ` / `[x] ` for interactive checklists, `> ` for blockquotes, `` ``` `` for code blocks, and `[label](https://url)` for links. Pasting plain Markdown text converts cleanly into formatted rich notes.
+- **Paste URL to Hyperlink** — Select any text inside Description & Notes and paste a URL (`https://`, `http://`, `mailto:`, or `www.`) to immediately turn that selection into a clickable link.
+- **Right-Click Link Editing & Formatting** — Right-click any link or text selection inside Description & Notes to **Edit Link** (`Ctrl+K`), **Open Link**, **Copy Link Address**, **Remove Link**, or apply inline formatting (`Bold`, `Italic`, `Underline`, `Strikethrough`, `Inline Code`).
+- **Strict Sanitization & Templates** — All rich-text HTML is sanitized against a strict allowlist (`src/utils/sanitize.ts`) both in-app and in exported invoices. Click **Save as Template** to store recurring deliverable descriptions and load any saved template later from **Quick load template**.
 
-### ClickUp & Deliverable Asset Links
-- Add an optional **ClickUp task link** (`https://app.clickup.com/t/...`).
-- Attach unlimited **Deliverable Assets** (Figma files, GitHub PRs, design specs, Loom videos) with custom labels and URLs. External URLs enforce safe `http:`, `https:`, and `mailto:` protocols.
+### Deliverable Asset Links
+- Attach unlimited **Deliverable Assets** (Figma files, GitHub PRs, design specs, Loom videos, live previews) with custom labels and URLs. External URLs enforce safe `http:`, `https:`, and `mailto:` protocols and render as prominent **Attachments** chips on exported invoices.
 
 ### Cost Breakdown & Safe Inline Math
 Add as many line items as needed per task with **Line item**, **Rate (math)**, **Qty**, and **Unit** (`hrs`, `days`, `qty`, `items`, `fixed`, `pages`, or blank):

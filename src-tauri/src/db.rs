@@ -815,7 +815,7 @@ mod tests {
 
         let legacy_settings = json!({
             "currencySymbol": "$",
-            "clients": [{ "id": "cli-1", "name": "Daniel Jeong", "code": "DJ" }]
+            "clients": [{ "id": "cli-1", "name": "Northstar Co", "code": "NS" }]
         });
 
         let bundle = load_workspace_bundle(&dir, Some(&legacy_settings)).unwrap();

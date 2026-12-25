@@ -28,6 +28,7 @@ export function sanitizeExternalUrl(raw?: string | null): string | null {
 const ALLOWED_TAGS = new Set([
   "p",
   "br",
+  "hr",
   "strong",
   "b",
   "em",
@@ -101,6 +102,17 @@ function serializeSanitizedNode(node: Node): string {
 
   if (tag === "br") {
     return "<br/>";
+  }
+
+  if (tag === "hr") {
+    return "<hr/>";
+  }
+
+  if (tag === "ul") {
+    const checked = el.getAttribute("data-checked");
+    if (checked === "true" || checked === "false") {
+      return `<ul data-checked="${checked}">${childrenHtml}</ul>`;
+    }
   }
 
   if (tag === "a") {

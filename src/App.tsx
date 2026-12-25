@@ -45,12 +45,14 @@ import {
   ActionButton,
   ConfirmModal,
   OrvenContextMenuEntry,
+  OrvenTooltip,
   SegmentedTabs,
   StatusPill,
   WorkBillsLogo,
   setNativeInputValue,
   useContextMenu,
 } from "./components/ui/OrvenUI";
+import { isEditableElement, isModalDialogOpen } from "./hooks/useHotkey";
 
 const TIME_RANGE_OPTIONS: { value: DashboardTimeRange; label: string }[] = [
   { value: "7d", label: "7D" },
@@ -216,21 +218,36 @@ export function App() {
   // Global WorkBills keyboard shortcuts
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const inEditable =
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable);
+      if (e.defaultPrevented) return;
 
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      const target = e.target as HTMLElement | null;
+      const inEditable = isEditableElement(target);
+      const inRichEditor = Boolean(
+        target &&
+          (target.isContentEditable ||
+            target.closest?.('[contenteditable="true"], .ql-editor'))
+      );
+      const modalOpen = isModalDialogOpen();
+      const key = e.key.toLowerCase();
+
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && key === "k") {
+        // Inside Description & Notes (rich text), Ctrl+K is reserved for Insert/Edit Link
+        if (inRichEditor) return;
+        // If another modal (Task/Client/New Bill/Preview) is open, don't hijack Ctrl+K
+        if (modalOpen && !cmdOpen) return;
         e.preventDefault();
         setCmdOpen((prev) => !prev);
-      } else if (!inEditable && e.key === "/") {
+      } else if (!inEditable && !modalOpen && e.key === "/") {
         e.preventDefault();
         setCmdOpen(true);
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        key === "b"
+      ) {
+        // Never hijack Ctrl+B inside editable inputs/rich-text (Bold) or open modals
+        if (inEditable || modalOpen) return;
         e.preventDefault();
         if (window.innerWidth < 768) {
           setMobileDrawerOpen((prev) => !prev);
@@ -242,7 +259,8 @@ export function App() {
       } else if (
         (e.ctrlKey || e.metaKey) &&
         e.shiftKey &&
-        e.key.toLowerCase() === "d"
+        !e.altKey &&
+        key === "d"
       ) {
         e.preventDefault();
         toggleDensity();
@@ -284,7 +302,7 @@ export function App() {
       window.removeEventListener("keydown", handler);
       window.removeEventListener("wheel", onWheel);
     };
-  }, [toggleSidebar, toggleDensity, zoomIn, zoomOut, resetZoom]);
+  }, [cmdOpen, toggleSidebar, toggleDensity, zoomIn, zoomOut, resetZoom]);
 
   // Suppress default browser context menu for native desktop feel
   useEffect(() => {
@@ -507,14 +525,14 @@ export function App() {
         children: [
           {
             id: "ws-sidebar",
-            label: sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar",
-            icon: sidebarCollapsed ? (
+            label: effectiveSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar",
+            icon: effectiveSidebarCollapsed ? (
               <PanelLeftOpen className="w-3.5 h-3.5" />
             ) : (
               <PanelLeftClose className="w-3.5 h-3.5" />
             ),
             shortcut: "Ctrl+B",
-            onSelect: toggleSidebar,
+            onSelect: handleToggleSidebar,
           },
           {
             id: "ws-density",
@@ -649,67 +667,76 @@ export function App() {
               ? "w-16 p-2"
               : "w-[4.5rem] p-2.5"
             : isCompact
-            ? "w-56 p-3"
-            : "w-64 p-3.5"
+            ? "w-56 max-w-[30vw] p-3"
+            : "w-64 max-w-[30vw] p-3.5"
         } shrink-0 h-full overflow-y-auto overflow-x-hidden border-r border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#090a0e] flex flex-col justify-between gap-3 transition-all duration-200`}
       >
         <div className="space-y-3.5 min-h-0 flex flex-col">
           {/* Top Brand Lockup */}
           {effectiveSidebarCollapsed ? (
             <div className="flex flex-col items-center pb-2.5 border-b border-slate-200/70 dark:border-white/[0.06]">
-              <button
-                type="button"
-                onClick={() => navigateAndCloseDrawer("dashboard")}
-                title="WorkBills - Dashboard (Ctrl+B to expand sidebar)"
-                className="w-11 h-11 rounded-2xl bg-emerald-500/[0.08] dark:bg-emerald-400/[0.07] hover:bg-emerald-500/[0.14] dark:hover:bg-emerald-400/[0.12] flex items-center justify-center cursor-pointer transition-colors"
+              <OrvenTooltip
+                content="WorkBills Dashboard"
+                shortcut="Ctrl+B"
+                side="right"
               >
-                <WorkBillsLogo
-                  size={34}
-                  className="drop-shadow-[0_4px_12px_rgba(16,185,129,0.28)]"
-                />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => navigateAndCloseDrawer("dashboard")}
+                  aria-label="WorkBills Dashboard"
+                  className="w-11 h-11 rounded-2xl bg-emerald-500/[0.08] dark:bg-emerald-400/[0.07] hover:bg-emerald-500/[0.14] dark:hover:bg-emerald-400/[0.12] flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <WorkBillsLogo
+                    size={34}
+                    className="drop-shadow-[0_4px_12px_rgba(16,185,129,0.28)]"
+                  />
+                </button>
+              </OrvenTooltip>
             </div>
           ) : (
             <div className="pb-3 border-b border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-1">
-              <button
-                type="button"
-                onClick={() => navigateAndCloseDrawer("dashboard")}
-                title="WorkBills - Go to Dashboard"
-                className="flex-1 min-w-0 group flex items-center gap-3 px-1.5 py-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/[0.035] transition-colors text-left cursor-pointer"
-              >
-                <div className="relative shrink-0 flex items-center justify-center">
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-xl bg-emerald-400/20 blur-md opacity-65 group-hover:opacity-95 transition-opacity"
-                  />
-                  <WorkBillsLogo
-                    size={38}
-                    className="relative drop-shadow-[0_4px_10px_rgba(16,185,129,0.22)]"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 leading-none">
-                    <span className="text-[1.125rem] font-bold tracking-[-0.025em] text-slate-900 dark:text-white truncate">
-                      Work
-                      <span className="bg-gradient-to-r from-emerald-600 to-cyan-600 dark:from-emerald-300 dark:to-cyan-300 bg-clip-text text-transparent">
-                        Bills
-                      </span>
-                    </span>
-                  </div>
-                  <div className="mt-1 text-[0.6875rem] font-medium text-slate-500 dark:text-zinc-400 truncate">
-                    Work Billing &amp; Invoicing
-                  </div>
-                </div>
-              </button>
-              {isMobileViewport && (
+              <OrvenTooltip content="Go to Dashboard" side="right">
                 <button
                   type="button"
-                  onClick={() => setMobileDrawerOpen(false)}
-                  aria-label="Close sidebar"
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] shrink-0 cursor-pointer"
+                  onClick={() => navigateAndCloseDrawer("dashboard")}
+                  className="flex-1 min-w-0 group flex items-center gap-3 px-1.5 py-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/[0.035] transition-colors text-left cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <div className="relative shrink-0 flex items-center justify-center">
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-xl bg-emerald-400/20 blur-md opacity-65 group-hover:opacity-95 transition-opacity"
+                    />
+                    <WorkBillsLogo
+                      size={38}
+                      className="relative drop-shadow-[0_4px_10px_rgba(16,185,129,0.22)]"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 leading-none">
+                      <span className="text-[1.125rem] font-bold tracking-[-0.025em] text-slate-900 dark:text-white truncate">
+                        Work
+                        <span className="bg-gradient-to-r from-emerald-600 to-cyan-600 dark:from-emerald-300 dark:to-cyan-300 bg-clip-text text-transparent">
+                          Bills
+                        </span>
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[0.6875rem] font-medium text-slate-500 dark:text-zinc-400 truncate">
+                      Work Billing &amp; Invoicing
+                    </div>
+                  </div>
                 </button>
+              </OrvenTooltip>
+              {isMobileViewport && (
+                <OrvenTooltip content="Close sidebar" shortcut="Esc" side="right">
+                  <button
+                    type="button"
+                    onClick={() => setMobileDrawerOpen(false)}
+                    aria-label="Close sidebar"
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] shrink-0 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </OrvenTooltip>
               )}
             </div>
           )}
@@ -720,7 +747,7 @@ export function App() {
               .filter((item) => !item.hidden)
               .map((item) => {
                 const active = activeView === item.id;
-                return (
+                const btn = (
                   <button
                     key={item.id}
                     type="button"
@@ -728,13 +755,7 @@ export function App() {
                       if (isMobileViewport) setMobileDrawerOpen(false);
                       item.onClick();
                     }}
-                    title={
-                      effectiveSidebarCollapsed
-                        ? `${item.label}${
-                            item.badge !== undefined ? ` (${item.badge})` : ""
-                          }`
-                        : undefined
-                    }
+                    aria-label={item.label}
                     className={`w-full relative flex items-center cursor-pointer ${
                       effectiveSidebarCollapsed
                         ? "justify-center p-2.5"
@@ -799,6 +820,20 @@ export function App() {
                     )}
                   </button>
                 );
+
+                return effectiveSidebarCollapsed ? (
+                  <OrvenTooltip
+                    key={item.id}
+                    side="right"
+                    content={`${item.label}${
+                      item.badge !== undefined ? ` (${item.badge})` : ""
+                    }`}
+                  >
+                    {btn}
+                  </OrvenTooltip>
+                ) : (
+                  btn
+                );
               })}
           </nav>
 
@@ -809,14 +844,16 @@ export function App() {
                 <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
                   Recent Bills
                 </span>
-                <button
-                  type="button"
-                  onClick={() => navigateAndCloseDrawer("new-bill")}
-                  title="Create New Bill"
-                  className="p-1 rounded-md text-slate-400 hover:text-slate-900 dark:text-zinc-500 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
+                <OrvenTooltip content="Create New Bill" side="right">
+                  <button
+                    type="button"
+                    onClick={() => navigateAndCloseDrawer("new-bill")}
+                    aria-label="Create New Bill"
+                    className="p-1 rounded-md text-slate-400 hover:text-slate-900 dark:text-zinc-500 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </OrvenTooltip>
               </div>
 
               {recentBills.length === 0 ? (
@@ -951,14 +988,16 @@ export function App() {
         <div>
           {effectiveSidebarCollapsed ? (
             <div className="orven-spotlight-card rounded-2xl p-2 flex flex-col items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => navigateAndCloseDrawer("new-bill")}
-                title="Create New Bill"
-                className="w-8 h-8 rounded-xl orven-btn-pearl flex items-center justify-center cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
+              <OrvenTooltip content="Create New Bill" side="right">
+                <button
+                  type="button"
+                  onClick={() => navigateAndCloseDrawer("new-bill")}
+                  aria-label="Create New Bill"
+                  className="w-8 h-8 rounded-xl orven-btn-pearl flex items-center justify-center cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </OrvenTooltip>
             </div>
           ) : (
             <div className="orven-spotlight-card rounded-2xl p-3 space-y-2.5">
@@ -1001,39 +1040,47 @@ export function App() {
           } shrink-0 border-b border-slate-200/80 dark:border-white/[0.055] flex items-center justify-between gap-2 sm:gap-3 z-20 backdrop-blur-md bg-white/90 dark:bg-[#08090d]/90`}
         >
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={handleToggleSidebar}
-              title={
+            <OrvenTooltip
+              content={
                 isMobileViewport
                   ? mobileDrawerOpen
-                    ? "Close Menu (Ctrl+B)"
-                    : "Open Menu (Ctrl+B)"
+                    ? "Close navigation drawer"
+                    : "Open navigation drawer"
                   : effectiveSidebarCollapsed
-                  ? "Expand Sidebar (Ctrl+B)"
-                  : "Collapse Sidebar (Ctrl+B)"
+                  ? "Expand sidebar"
+                  : "Collapse sidebar"
               }
-              aria-label={
-                effectiveSidebarCollapsed || (isMobileViewport && !mobileDrawerOpen)
-                  ? "Open Sidebar"
-                  : "Close Sidebar"
-              }
-              className="w-8 h-8 -ml-1 rounded-lg flex items-center justify-center text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              shortcut="Ctrl+B"
+              side="bottom"
             >
-              {effectiveSidebarCollapsed || (isMobileViewport && !mobileDrawerOpen) ? (
-                <PanelLeftOpen className="w-4 h-4" />
-              ) : (
-                <PanelLeftClose className="w-4 h-4" />
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={handleToggleSidebar}
+                aria-label={
+                  effectiveSidebarCollapsed || (isMobileViewport && !mobileDrawerOpen)
+                    ? "Open Sidebar"
+                    : "Close Sidebar"
+                }
+                className="w-8 h-8 -ml-1 rounded-lg flex items-center justify-center text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                {effectiveSidebarCollapsed || (isMobileViewport && !mobileDrawerOpen) ? (
+                  <PanelLeftOpen className="w-4 h-4" />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4" />
+                )}
+              </button>
+            </OrvenTooltip>
             <span
               aria-hidden="true"
               className="hidden sm:block h-4 w-px bg-slate-200 dark:bg-white/[0.08] shrink-0"
             />
-            <h1 className="text-sm sm:text-base font-semibold tracking-tight text-slate-900 dark:text-white truncate min-w-0">
+            <h1
+              title={headerTitle}
+              className="text-sm sm:text-base font-semibold tracking-tight text-slate-900 dark:text-white truncate min-w-0"
+            >
               {headerTitle}
             </h1>
-            <span className="hidden xl:inline text-xs text-slate-400 dark:text-zinc-500 whitespace-nowrap shrink-0">
+            <span className="hidden 2xl:inline text-xs text-slate-400 dark:text-zinc-500 whitespace-nowrap shrink-0">
               {todayFormatted}
             </span>
 
@@ -1042,24 +1089,28 @@ export function App() {
                 Unsaved
               </StatusPill>
             ) : (
-              <button
-                type="button"
-                onClick={async () => {
-                  await refreshHistory();
-                  showToast("Reloaded bills from storage.");
-                }}
-                title="Click to reload bills from disk"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[0.6875rem] font-medium whitespace-nowrap tabular-nums bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-slate-600 dark:text-zinc-300 cursor-pointer transition-colors shrink-0"
+              <OrvenTooltip
+                content="Reload bills & settings from storage folder"
+                side="bottom"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                {history.length} {history.length === 1 ? "bill" : "bills"}
-              </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await refreshHistory();
+                    showToast("Reloaded bills from storage.");
+                  }}
+                  className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[0.6875rem] font-medium whitespace-nowrap tabular-nums bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-slate-600 dark:text-zinc-300 cursor-pointer transition-colors shrink-0"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  {history.length} {history.length === 1 ? "bill" : "bills"}
+                </button>
+              </OrvenTooltip>
             )}
           </div>
 
           <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
             {activeView === "dashboard" && (
-              <div className="hidden md:block">
+              <div className="hidden lg:block">
                 <SegmentedTabs
                   size="xs"
                   value={dashboardRange}
@@ -1070,24 +1121,35 @@ export function App() {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => setCmdOpen(true)}
-              title="Open Command Palette (Ctrl+K)"
-              className="h-8 px-2 sm:px-2.5 rounded-lg inline-flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 bg-[#eff2f6] hover:bg-[#e4e9f0] dark:bg-white/[0.055] dark:hover:bg-white/[0.095] transition-colors cursor-pointer"
+            <OrvenTooltip
+              content="Open Command Palette (search bills, tasks & actions)"
+              shortcut="Ctrl+K"
+              side="bottom"
             >
-              <Search className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Command</span>
-              <kbd className="hidden sm:inline text-[0.6875rem] font-sans font-medium text-slate-400 dark:text-zinc-500">
-                Ctrl+K
-              </kbd>
-            </button>
+              <button
+                type="button"
+                onClick={() => setCmdOpen(true)}
+                aria-label="Open Command Palette"
+                className="h-8 px-2 sm:px-2.5 rounded-lg inline-flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 bg-[#eff2f6] hover:bg-[#e4e9f0] dark:bg-white/[0.055] dark:hover:bg-white/[0.095] transition-colors cursor-pointer"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline">Command</span>
+                <kbd className="hidden sm:inline text-[0.6875rem] font-sans font-medium text-slate-400 dark:text-zinc-500">
+                  Ctrl+K
+                </kbd>
+              </button>
+            </OrvenTooltip>
 
             <ActionButton
               variant="glass"
               size="sm"
               onClick={toggleTheme}
-              title="Toggle Dark / Light Theme"
+              tooltip={
+                theme === "dark"
+                  ? "Switch to Alabaster Light theme"
+                  : "Switch to Orven Obsidian Dark theme"
+              }
+              tooltipSide="bottom"
               aria-label="Toggle Dark / Light Theme"
               className="h-8 w-8 !p-0"
             >
@@ -1103,6 +1165,8 @@ export function App() {
                 variant="pearl"
                 size="sm"
                 className="h-8"
+                tooltip="Create a new invoice or work bill"
+                tooltipSide="bottom"
                 onClick={() => requestNavigation("new-bill")}
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -1112,9 +1176,9 @@ export function App() {
           </div>
         </header>
 
-        {/* Mobile Dashboard Time Range Bar (shown below md when on Dashboard) */}
+        {/* Compact / Tablet Dashboard Time Range Bar (shown below lg when on Dashboard) */}
         {activeView === "dashboard" && (
-          <div className="md:hidden px-3 py-2 border-b border-slate-200/70 dark:border-white/[0.05] bg-white/70 dark:bg-[#08090d]/70 flex justify-center">
+          <div className="lg:hidden px-3 py-2 border-b border-slate-200/70 dark:border-white/[0.05] bg-white/70 dark:bg-[#08090d]/70 flex justify-center">
             <SegmentedTabs
               size="xs"
               value={dashboardRange}
@@ -1148,7 +1212,11 @@ export function App() {
       </div>
 
       {/* Command Palette (Ctrl+K) */}
-      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        onToggleSidebar={handleToggleSidebar}
+      />
 
       {/* New Bill Modal (pre-filled from Billing Schedule settings) */}
       <NewBillModal />

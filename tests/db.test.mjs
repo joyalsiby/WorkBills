@@ -42,14 +42,14 @@ test("migrates legacy bill JSONs into workbills.db using DELETE journal mode", (
 
     const bundle = loadWorkspaceBundle(dir, {
       currencySymbol: "$",
-      clients: [{ id: "cli-1", name: "Daniel Jeong", code: "DJ" }],
+      clients: [{ id: "cli-1", name: "Northstar Co", code: "NS" }],
     });
 
     assert.equal(bundle.migratedBillCount, 1);
     assert.equal(bundle.history.length, 1);
     assert.equal(bundle.history[0].invoiceNumber, "INV-2026-0001");
     assert.equal(bundle.workspace.clients.length, 1);
-    assert.equal(bundle.workspace.clients[0].name, "Daniel Jeong");
+    assert.equal(bundle.workspace.clients[0].name, "Northstar Co");
     assert.equal(
       fs.existsSync(path.join(dir, "legacy-json-backup", "bill-2026-01-25-legacy.json")),
       true

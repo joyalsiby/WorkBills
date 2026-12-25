@@ -60,19 +60,19 @@
     <rect x="16" y="16" width="28" height="22" rx="6" fill="rgba(16,185,129,0.16)" />
     <text x="30" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#34d399">03</text>
     <text x="16" y="60" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">Log Deliverables</text>
-    <text x="16" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Rich notes &amp; templates</text>
+    <text x="16" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Rich &amp; Markdown notes</text>
     <text x="16" y="100" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Inline math (50 * 1.5)</text>
-    <text x="16" y="118" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• ClickUp &amp; asset links</text>
+    <text x="16" y="118" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Deliverable asset links</text>
   </g>
 
   <!-- Step 4 -->
   <g transform="translate(678, 86)">
-    <rect width="188" height="148" rx="14" fill="url(#card)" stroke="rgba(255,255,255,0.08)" stroke-width="1.2" />
+    <rect width="188" height="148" rx="14" fill="url(#card)" stroke="rgba(245,158,11,0.28)" stroke-width="1.2" />
     <rect x="16" y="16" width="28" height="22" rx="6" fill="rgba(245,158,11,0.16)" />
     <text x="30" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#fbbf24">04</text>
     <text x="16" y="60" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">Live Preview</text>
     <text x="16" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Modern / Minimal / Corp</text>
-    <text x="16" y="100" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• 15 field visibility toggles</text>
+    <text x="16" y="100" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• 14 field visibility toggles</text>
     <text x="16" y="118" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">• Sync client snapshot</text>
   </g>
 

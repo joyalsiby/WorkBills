@@ -22,6 +22,7 @@ import {
   getInvoiceStatusMeta,
 } from "../utils/invoiceMeta";
 import { backendService } from "../services/backend";
+import { isModalDialogOpen } from "../hooks/useHotkey";
 import {
   ActionButton,
   ConfirmModal,
@@ -60,14 +61,21 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "f" &&
+        !pendingDelete &&
+        !isModalDialogOpen()
+      ) {
         e.preventDefault();
         searchRef.current?.focus();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [pendingDelete]);
 
   const sym = settings.currencySymbol || "$";
 
@@ -143,7 +151,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           title="All Archived Bills"
           description="Search by title, client, invoice #, PO #, or task description. Right-click any row for quick actions."
           badge={
-            <StatusPill tone="emerald">
+            <StatusPill tone="emerald" wrap>
               <span className="tabular-nums">
                 {sorted.length} {sorted.length === 1 ? "bill" : "bills"} |{" "}
                 {currencyTotals.length > 0
@@ -182,6 +190,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             size="sm"
             value={statusFilter}
             onChange={setStatusFilter}
+            className="!flex-nowrap w-max min-w-full sm:min-w-0"
             options={[
               { value: "all", label: "All" },
               { value: "draft", label: "Draft" },
@@ -312,24 +321,24 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
                       <IconActionButton
                         size="sm"
-                        title="Duplicate bill"
+                        tooltip="Duplicate bill with next invoice #"
                         onClick={() => duplicateBill(bill)}
                       >
                         <Copy className="w-3.5 h-3.5" />
                       </IconActionButton>
                       <IconActionButton
                         size="sm"
-                        title="Export HTML"
+                        tooltip="Export self-contained HTML invoice"
                         onClick={() => handleQuickExport(bill, "html")}
                       >
                         <FileCode2 className="w-3.5 h-3.5" />
                       </IconActionButton>
                       <IconActionButton
                         size="sm"
-                        title="Export PDF"
+                        tooltip="Export vector PDF invoice"
                         onClick={() => handleQuickExport(bill, "pdf")}
                       >
                         <FileDown className="w-3.5 h-3.5" />
@@ -337,6 +346,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       <ActionButton
                         variant="glass"
                         size="sm"
+                        tooltip="Open bill in editor"
                         onClick={() =>
                           requestNavigation({ type: "bill", bill })
                         }
@@ -346,7 +356,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       <IconActionButton
                         size="sm"
                         variant="danger"
-                        title="Delete bill"
+                        tooltip="Delete bill (undoable)"
                         onClick={() => setPendingDelete(bill)}
                       >
                         <Trash2 className="w-3.5 h-3.5" />

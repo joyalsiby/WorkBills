@@ -91,8 +91,7 @@ WorkBills cleanly separates machine-local app preferences from portable workspac
     {
       "id": "task-1",
       "name": "Weekly Content Delivery",
-      "description": "<p>Rich HTML notes</p>",
-      "clickupLink": "https://app.clickup.com/t/...",
+      "description": "<p>Rich HTML &amp; Markdown notes</p>",
       "assets": [{ "id": "a1", "name": "Figma", "url": "https://..." }],
       "costs": [{ "id": "c1", "label": "Design", "unitCost": 75, "quantity": 2, "unit": "hrs" }]
     }
@@ -109,7 +108,7 @@ Implemented in `src/utils/exportHtml.ts` and `src/components/InvoicePreviewModal
   - `modern` — Clean emerald accent bar, soft table header & tinted `Amount Due` panel
   - `minimalist` — Editorial high-contrast typography with hairline rules
   - `corporate` — Professional navy layout with details grid & solid total bar
-- **Standard Invoice Layout & 15 Granular Visibility Toggles**: Header with logo + sender (`From`) on the left and `Invoice` title + number on the right; `Bill To` paired with the invoice details table (`Invoice Date`, `Due Date`, `Service Period`, `Billing Cycle`, `PO / Ref #`); a single line-items table grouped by task (subtotal only for multi-line tasks); structured `Subtotal / Discount / Tax / Amount Due` summary; Payment Details & Notes; A4 `@page` sizing, repeating table headers and print guards; and live in-app preview.
+- **Standard Invoice Layout & 14 Granular Visibility Toggles**: Header with logo + sender (`From`) on the left and `Invoice` title + number on the right; `Bill To` paired with the invoice details table (`Invoice Date`, `Due Date`, `Service Period`, `Billing Cycle`, `PO / Ref #`); a single line-items table grouped by task with clearly separated **Attachments** chips (subtotal only for multi-line tasks); structured `Subtotal / Discount / Tax / Amount Due` summary; Payment Details & Notes; A4 `@page` sizing, repeating table headers and print guards; and live in-app preview.
 - **Client Snapshot Refresh**: Bills keep a frozen `Bill To` snapshot; `isClientSnapshotOutdated` (`src/utils/invoiceMeta.ts`) detects when the saved client has newer details so the editor and Live Preview can offer a one-click update.
 - **Smart Export Filenames**: Automatically names exported files from the invoice number and client (e.g., `INV-2026-0048_Acme-Corp.pdf`).
 - **Logo Embedding**: Custom logos are converted into inline base64 `data:` URIs so exported HTML files remain 100% self-contained.
@@ -157,7 +156,7 @@ npm run icons
 - **Windows Sandbox Note**: Windows Sandbox clones the host's WebView2 registry key without exposing runnable binaries to `WDAGUtilityAccount`. If testing inside Windows Sandbox, install Microsoft's **Evergreen Standalone Installer (x64)** inside the sandbox once before launching.
 
 ### Automated GitHub Releases (`.github/workflows/release.yml`)
-Pushing a semantic version tag (`v*`, e.g., `v2.2.130`) automatically triggers GitHub Actions on `windows-latest`:
+Pushing a semantic version tag (`v*`, e.g., `v2.3.100`) automatically triggers GitHub Actions on `windows-latest`:
 1. Installs Node 22 LTS dependencies (`npm ci`) and Rust stable (with `swatinem/rust-cache@v2`).
 2. Runs `npm run lint`, `npm test` (Node SQLite unit tests), `cargo clippy -- -D warnings`, and `cargo test` (Rust SQLite unit tests).
 3. Reads `docs/RELEASE_NOTES.md` as the GitHub Release body.
@@ -178,6 +177,6 @@ Steps:
 3. Commit and merge into `main`.
 4. Tag and push:
    ```powershell
-   git tag v2.2.130
+   git tag v2.3.100
    git push origin main --tags
    ```

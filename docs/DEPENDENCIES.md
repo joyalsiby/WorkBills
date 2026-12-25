@@ -1,6 +1,6 @@
 # Dependencies
 
-Complete breakdown of runtime packages, development tooling, Rust crates, system requirements, and CI actions used by **WorkBills v2.2.130**.
+Complete breakdown of runtime packages, development tooling, Rust crates, system requirements, and CI actions used by **WorkBills v2.3.100**.
 
 ---
 
@@ -12,7 +12,7 @@ Complete breakdown of runtime packages, development tooling, Rust crates, system
 | `@tauri-apps/api` | `^2.1.1` | Tauri v2 IPC (`invoke`) and native window events |
 | `@tauri-apps/plugin-dialog` | `^2.0.3` | Native Windows open/folder/save dialogs |
 | `@tauri-apps/plugin-fs` | `^2.0.3` | Native filesystem integration |
-| `@tauri-apps/plugin-opener` | `^2.0.1` | Opening external ClickUp & asset URLs in the default browser |
+| `@tauri-apps/plugin-opener` | `^2.0.1` | Opening external asset & note URLs in the default browser |
 | `framer-motion` | `^12.35.1` | Drag-to-reorder task list (`Reorder`) and fluid micro-transitions |
 | `lucide-react` | `^0.577.0` | Crisp stroke icon library across navigation, toolbar, and modals |
 | `react-quill` | `^2.0.0` | Rich-text task description editor (headings, lists, links, formatting) |

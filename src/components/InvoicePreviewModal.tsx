@@ -3,6 +3,7 @@ import { Eye, FileCode2, FileDown, RefreshCw, SlidersHorizontal } from "lucide-r
 import { Bill, ExportOptions, ExportThemeStyle, Settings } from "../types";
 import { generateBillHtml } from "../utils/exportHtml";
 import {
+  NormalizedExportOptions,
   buildSmartExportFilename,
   normalizeExportOptions,
 } from "../utils/invoiceMeta";
@@ -29,7 +30,7 @@ interface InvoicePreviewModalProps {
 }
 
 const REPORT_DETAIL_TOGGLES: {
-  key: keyof ExportOptions;
+  key: keyof NormalizedExportOptions;
   label: string;
 }[] = [
   { key: "showLogo", label: "Logo" },
@@ -43,7 +44,6 @@ const REPORT_DETAIL_TOGGLES: {
   { key: "showPoNumber", label: "PO / Ref #" },
   { key: "showStatusBadge", label: "Status Badge" },
   { key: "showCostBreakdown", label: "Cost Breakdown" },
-  { key: "showTaskLinks", label: "ClickUp Links" },
   { key: "showTaskAssets", label: "Asset Links" },
   { key: "showPaymentDetails", label: "Payment Details" },
   { key: "showNotes", label: "Notes & Terms" },
@@ -121,6 +121,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
           <ActionButton
             variant={showControls ? "emerald" : "glass"}
             size="sm"
+            tooltip="Show or hide individual sections and metadata fields"
             onClick={() => setShowControls((v) => !v)}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -134,6 +135,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
             variant="glass"
             size="md"
             disabled={exporting !== null}
+            tooltip="Export self-contained HTML invoice"
             onClick={() => onExport("html")}
           >
             <FileCode2 className="w-3.5 h-3.5" />
@@ -143,6 +145,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
             variant="pearl"
             size="md"
             disabled={exporting !== null}
+            tooltip="Export print-ready vector PDF invoice"
             onClick={() => onExport("pdf")}
           >
             <FileDown className="w-3.5 h-3.5" />
@@ -174,15 +177,15 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                 Saved to Export Preferences
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
               {REPORT_DETAIL_TOGGLES.map((item) => {
                 const checked = Boolean(exportOpts[item.key]);
                 return (
                   <div
                     key={item.key}
-                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/70 dark:bg-white/[0.03]"
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/70 dark:bg-white/[0.03] min-w-0"
                   >
-                    <span className="text-[0.6875rem] font-medium text-slate-700 dark:text-zinc-300 truncate">
+                    <span className="text-[0.6875rem] font-medium text-slate-700 dark:text-zinc-300 truncate" title={item.label}>
                       {item.label}
                     </span>
                     <OrvenSwitch
@@ -203,7 +206,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
           <iframe
             title="Invoice Preview"
             srcDoc={html}
-            className="w-full h-[64vh] bg-white"
+            className="w-full h-[min(64dvh,44rem)] min-h-[20rem] bg-white"
             sandbox=""
           />
         </div>

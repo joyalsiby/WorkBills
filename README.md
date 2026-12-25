@@ -37,7 +37,7 @@ Spreadsheets get messy and invoicing SaaS tools lock your records behind monthly
 <td align="center" width="33%">
 <h3>🧾</h3>
 <b>Log deliverables</b><br />
-<sub>Add deliverables with rich notes, ClickUp links, and inline math like <code>50 * 1.5</code>.</sub>
+<sub>Add deliverables with rich/Markdown notes, inline links, and rate math like <code>50 * 1.5</code>.</sub>
 </td>
 <td align="center" width="33%">
 <h3>📊</h3>
@@ -66,7 +66,7 @@ Spreadsheets get messy and invoicing SaaS tools lock your records behind monthly
 | :---: | :---: |
 | <img src="docs/images/bill-editor.png" width="420" alt="Bill and Deliverables Editor" /> | <img src="docs/images/task-editor.png" width="420" alt="Task Editor Modal" /> |
 
-| Live Invoice Preview & 15 Field Toggles | Billing History & Status Filters |
+| Live Invoice Preview & 14 Field Toggles | Billing History & Status Filters |
 | :---: | :---: |
 | <img src="docs/images/invoice-preview.png" width="420" alt="Live Invoice Preview Modal" /> | <img src="docs/images/billing-history.png" width="420" alt="Billing History View" /> |
 
@@ -125,7 +125,7 @@ Full **Client Directory** with `Bill To` snapshots, **Weekly / Monthly / Daily /
 <td width="50%" valign="top">
 
 #### 📄 Live Preview & Client-Ready HTML/PDF
-Preview invoices live in-app, toggle any of 15 report fields (`From`, `Bill To`, `Invoice #`, `Due Date`, `Service Period`, `PO #`, `Payment Details`, etc.), and export **Modern**, **Minimalist**, or **Corporate** HTML/PDF with smart filenames.
+Preview invoices live in-app, toggle any of 14 report fields (`From`, `Bill To`, `Invoice #`, `Due Date`, `Service Period`, `PO #`, `Payment Details`, etc.), and export **Modern**, **Minimalist**, or **Corporate** HTML/PDF with standout attachment chips and smart filenames.
 
 </td>
 </tr>
@@ -156,7 +156,7 @@ Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbil
 | Accounts & subscriptions | ❌ Monthly plans or cloud lock-in | ✅ **100% offline, local & free** |
 | Data ownership | ❌ Proprietary databases or brittle sheets | ✅ **Single-file SQLite (`workbills.db`) + 1-click JSON backup** |
 | Invoice styling | ❌ Manual formatting every week | ✅ **3 styles, Live Preview, 15 field toggles & custom logo** |
-| Task notes & rate math | ❌ Scattered across docs & spreadsheets | ✅ **Rich notes, inline math & ClickUp links together** |
+| Task notes & rate math | ❌ Scattered across docs & spreadsheets | ✅ **Rich/Markdown notes, inline math & asset links together** |
 | Revenue analytics | ❌ Hand-built formulas & pivot tables | ✅ **Live KPIs, full earnings chart & deliverables mix** |
 | App footprint | ❌ Heavy browser tabs or ~100+ MB Electron | ✅ **~5 MB native Tauri v2 desktop app** |
 
@@ -166,9 +166,9 @@ Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbil
 
 | Method | How |
 | :--- | :--- |
-| ⬇️ **Windows Installer *(Recommended)*** | Download `WorkBills_2.2.130_x64-setup.exe` from the [latest release](https://github.com/joyalsiby/WorkBills/releases/latest) (bundles the WebView2 Evergreen Bootstrapper). |
-| 🏢 **MSI Package** | Download `WorkBills_2.2.130_x64_en-US.msi` for machine-wide or managed Windows installs. |
-| 🎒 **Standalone Portable** | Download `WorkBills_2.2.130_x64-portable.exe` and run it directly — zero installation required. |
+| ⬇️ **Windows Installer *(Recommended)*** | Download `WorkBills_2.3.100_x64-setup.exe` from the [latest release](https://github.com/joyalsiby/WorkBills/releases/latest) (bundles the WebView2 Evergreen Bootstrapper). |
+| 🏢 **MSI Package** | Download `WorkBills_2.3.100_x64_en-US.msi` for machine-wide or managed Windows installs. |
+| 🎒 **Standalone Portable** | Download `WorkBills_2.3.100_x64-portable.exe` and run it directly — zero installation required. |
 | ⚡ **Zero-Install Local Window** | Clone the repo, run `npm install` once, and double-click [`Launch WorkBills.vbs`](Launch%20WorkBills.vbs) for a chromeless desktop window. |
 
 > [!NOTE]
@@ -180,10 +180,10 @@ Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbil
 
 | Shortcut | Action | Shortcut | Action |
 | :--- | :--- | :--- | :--- |
-| `Ctrl + K` or `/` | Open Command Palette | `Ctrl + +` / `Ctrl + -` | Zoom In / Out (`75%–150%`) |
+| `Ctrl + K` or `/` | Open Command Palette *(Link in Notes)* | `Ctrl + +` / `Ctrl + -` | Zoom In / Out (`75%–150%`) |
 | `Ctrl + S` | Save Active Bill *(Editor)* | `Ctrl + 0` | Reset UI Zoom to `100%` |
 | `Ctrl + N` | Add New Task *(Editor)* | `Ctrl + Scroll` | Smooth Zoom In / Out |
-| `Ctrl + B` | Collapse / Expand Sidebar | `Ctrl + Shift + D` | Toggle Comfortable / Compact Density |
+| `Ctrl + B` | Toggle Sidebar *(Bold in Notes)* | `Ctrl + Shift + D` | Toggle Comfortable / Compact Density |
 
 ---
 

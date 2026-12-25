@@ -6,7 +6,7 @@
 
 # Live Preview, Branding & Exports
 
-WorkBills produces clean, print-ready invoices as either **self-contained HTML** or **crisp vector PDF**, with live in-app previewing, 3 professional styles, custom logos, and 15 individual visibility switches.
+WorkBills produces clean, print-ready invoices as either **self-contained HTML** or **crisp vector PDF**, with live in-app previewing, 3 professional styles, standout attachment badges, custom logos, and 14 individual visibility switches.
 
 ---
 
@@ -28,7 +28,7 @@ Click **Preview** from the **Bill Editor** to open the **Live Invoice Preview** 
 Inside the preview dialog you can:
 - Inspect the **exact rendered HTML & PDF layout** inside a sandboxed preview frame.
 - Switch instantly between **Modern**, **Minimalist**, and **Corporate** styles in the bottom toolbar.
-- Click **Report Fields** to toggle any of the **15 visibility switches** live (changes are saved to your Export Preferences automatically).
+- Click **Report Fields** to toggle any of the **14 visibility switches** live (changes are saved to your Export Preferences automatically).
 - Refresh an outdated client snapshot with one click via **Use latest client details** if a warning banner appears.
 - Click **Export HTML** or **Export PDF** directly from the preview footer.
 
@@ -36,17 +36,17 @@ Inside the preview dialog you can:
 
 ## Three Export Styles
 
-All three themes share a standard, balanced invoice layout: sender (`From`) under your logo on the left, prominent `Invoice` title and number on the right, `Bill To` paired with the invoice details grid, a single grouped line-items table (with task subtotals shown only for multi-line tasks), a structured `Subtotal / Discount / Tax / Amount Due` summary, and Payment Details + Footer Notes.
+All three themes share a standard, balanced invoice layout: sender (`From`) under your logo on the left, prominent `Invoice` title and number on the right, `Bill To` paired with the invoice details grid, a single grouped line-items table (with task subtotals shown only for multi-line tasks), a clearly separated **Attachments** row with styled deliverable link chips, a structured `Subtotal / Discount / Tax / Amount Due` summary, and Payment Details + Footer Notes.
 
 | Style | Visual Character |
 | :--- | :--- |
-| **Modern** *(Default)* | Crisp sans-serif layout with an emerald accent bar, soft table header, hairline task group separators, and a tinted **Amount Due** panel. |
-| **Minimalist** | High-contrast editorial typography with generous whitespace and subtle hairline rules. |
-| **Corporate** | Structured navy-and-slate design with uppercase `INVOICE` header, navy accent rule, labeled details grid, shaded task groups, and solid navy **Amount Due** bar. |
+| **Modern** *(Default)* | Crisp sans-serif layout with an emerald accent bar, soft table header, emerald-tinted attachment pills, hairline task group separators, and a tinted **Amount Due** panel. |
+| **Minimalist** | High-contrast editorial typography with generous whitespace, outlined slate attachment tags, and subtle hairline rules. |
+| **Corporate** | Structured navy-and-slate design with uppercase `INVOICE` header, navy accent rule, labeled details grid, navy left-accent attachment chips, shaded task groups, and solid navy **Amount Due** bar. |
 
 ---
 
-## 15 Granular Report Field Toggles
+## 14 Granular Report Field Toggles
 
 Toggle any field on or off in **Settings → Export Preferences & Invoice Branding** or live inside **Preview → Report Fields**:
 
@@ -54,7 +54,7 @@ Toggle any field on or off in **Settings → Export Preferences & Invoice Brandi
 | :--- | :--- |
 | **Header & Parties** | `Logo`, `From (Sender)`, `Bill To (Client)`, `Status Badge` |
 | **Invoice Metadata** | `Invoice #`, `Invoice Date`, `Due Date`, `Service Period`, `Billing Cycle`, `PO / Ref #` |
-| **Tasks & Deliverables** | `Cost Breakdown`, `ClickUp Links`, `Asset Links` |
+| **Tasks & Deliverables** | `Cost Breakdown`, `Asset Links` |
 | **Footer** | `Payment Details`, `Notes & Terms` |
 
 ---

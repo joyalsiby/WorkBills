@@ -14,6 +14,28 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 
 ---
 
+## [2.3.100] - 2026-12-26
+
+### Added
+- **Upgraded Description & Notes Editor (Links + Markdown)**:
+  - **Paste URL to Hyperlink**: Pasting any `http://`, `https://`, `mailto:`, or `www.` URL while text is selected immediately turns that selection into a clickable hyperlink (in both Rich Text and Markdown modes).
+  - **Right-Click Link & Rich-Text Context Menu**: Right-clicking linked text or selections inside Description & Notes now opens a dedicated Orven context menu with **Edit Link** (`Ctrl+K`), **Open Link**, **Copy Link Address**, **Remove Link**, a **Format** submenu, and Cut/Copy/Paste actions.
+  - **Orven Add/Edit Link Dialog**: Clean modal for editing both link display text and URL with protocol validation and one-click unlink.
+  - **Markdown Shortcuts & Source Mode**: Added live Markdown typing shortcuts (`#`/`##`/`###` headings, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, `-`/`1.` lists, `[ ]`/`[x]` checklists, `> quote`, `` ``` `` code blocks, `[text](url)` links), Markdown paste auto-conversion, a **Rich Text / Markdown** mode toggle, an expanded toolbar (`H1–H3`, strikethrough, inline code, checklists, blockquotes, code blocks), and a collapsible Markdown & Link Shortcuts guide (`src/utils/richMarkdown.ts`, `src/components/TaskForm.tsx`).
+- **Accessible Orven Tooltips with Shortcut Badges (`OrvenTooltip`)**: Added a WCAG 1.4.13-compliant portaled tooltip component (`src/components/ui/OrvenUI.tsx`) across buttons, icon actions, KPI headers, and Quill toolbar controls displaying helpful descriptions and `<kbd>` shortcut chips (`Ctrl+B`, `Ctrl+K`, `Ctrl+S`, `Ctrl+N`, `Ctrl+F`, `Ctrl++`, `Ctrl+-`, `Ctrl+0`, `Esc`).
+
+### Changed
+- **Standout Attachment Links in All 3 Export Styles & jsPDF**: Redesigned exported deliverable attachment links (`src/utils/exportHtml.ts`) into clearly separated **Attachments** badge rows with paperclip & external-link icons and crisp `12px` semibold typography tailored to **Modern** (emerald pills), **Minimalist** (outlined editorial tags), and **Corporate** (navy left-accent chips), plus added attachment listing to the `jsPDF` fallback and full Markdown styling (`h1–h3`, checklists, blockquotes, code, `hr`) in exported notes.
+- **Responsive Layout & UI Stability Across Screen Ratios**: Refined breakpoints and container-query sizing across `App`, `Dashboard`, `BillEditor`, `TaskForm`, `HistoryView`, `SettingsPanel`, `InvoicePreviewModal`, and `NewBillModal` so long amounts, multi-currency pills, Service Period date pickers, donut legends, cost line items, shortcut cards, and report field toggles adapt smoothly without clipping or awkward truncation on narrow, split-screen, or zoomed windows.
+
+### Fixed
+- **Context-Aware Keyboard Shortcuts**: Fixed `Ctrl+B` toggling the background sidebar while bolding text in Description & Notes or inside open modals; scoped `Ctrl+K` inside Description & Notes to Add/Edit Link; guarded `Ctrl+S`, `Ctrl+N`, `Ctrl+F`, and `/` so background views never react while dialogs are open; fixed `Esc` stacking for Command Palette and the nested Edit Link dialog; and synced viewport-aware sidebar toggling across Command Palette and right-click menus.
+
+### Removed
+- **ClickUp Task Link & Personal Dev Remnants**: Removed the personal `ClickUp task link` input, task card button, export rendering, and `ClickUp Links` export toggle (reducing report visibility toggles from 15 to 14; legacy `clickupLink` fields in older `workbills.db` files and JSON backups are silently ignored for seamless backward compatibility). Replaced personal placeholder examples in Settings → Business Profile and unit tests with generic studio/client placeholders.
+
+---
+
 ## [2.2.130] - 2026-12-15
 
 ### Fixed

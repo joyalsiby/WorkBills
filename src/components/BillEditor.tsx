@@ -61,7 +61,7 @@ import { sanitizeRichHtml } from "../utils/sanitize";
 import { TaskForm } from "./TaskForm";
 import { ClientModal } from "./ClientModal";
 import { InvoicePreviewModal } from "./InvoicePreviewModal";
-import { useHotkey } from "../hooks/useHotkey";
+import { isModalDialogOpen, useHotkey } from "../hooks/useHotkey";
 import {
   ActionButton,
   ConfirmModal,
@@ -73,6 +73,7 @@ import {
   OrvenInput,
   OrvenSelect,
   OrvenSubpanel,
+  OrvenTooltip,
   SectionHeader,
   StatusPill,
   SurfaceCard,
@@ -110,19 +111,30 @@ export const BillEditor: React.FC = () => {
   const [clientModalMode, setClientModalMode] = useState<"create" | "edit" | null>(
     null
   );
+  const [taskLinkDialogOpen, setTaskLinkDialogOpen] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
   const taskSearchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !editingTaskId) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "f" &&
+        !editingTaskId &&
+        !previewOpen &&
+        !clientModalMode &&
+        !confirmDeleteOpen &&
+        !isModalDialogOpen()
+      ) {
         e.preventDefault();
         taskSearchRef.current?.focus();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [editingTaskId]);
+  }, [editingTaskId, previewOpen, clientModalMode, confirmDeleteOpen]);
 
   const toggleTaskCollapse = (taskId: string) => {
     setCollapsedTasks((prev) => {
@@ -152,7 +164,6 @@ export const BillEditor: React.FC = () => {
       id: crypto.randomUUID(),
       name: "",
       description: "",
-      clickupLink: "",
       assets: [],
       costs: [],
     };
@@ -161,12 +172,20 @@ export const BillEditor: React.FC = () => {
     setOriginalTaskData(null);
   };
 
-  useHotkey("ctrl+s", () => {
-    saveCurrentBill();
-  });
-  useHotkey("ctrl+n", () => {
-    if (!editingTaskId) addNewTask();
-  });
+  useHotkey(
+    "ctrl+s",
+    () => {
+      saveCurrentBill();
+    },
+    { ignoreWhenModalOpen: true }
+  );
+  useHotkey(
+    "ctrl+n",
+    () => {
+      if (!editingTaskId) addNewTask();
+    },
+    { ignoreWhenModalOpen: true }
+  );
 
   const clients = useMemo(() => settings.clients || [], [settings.clients]);
   const numCfg = useMemo(
@@ -588,15 +607,16 @@ export const BillEditor: React.FC = () => {
                 className="flex-1 min-w-0 w-full text-lg sm:text-xl md:text-2xl font-bold tracking-tight bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-600 border-b border-transparent hover:border-slate-300 dark:hover:border-white/[0.12] focus:border-emerald-500/60 focus:outline-none pb-1 transition-colors"
               />
               {showResetTitleBtn && (
-                <button
-                  type="button"
-                  onClick={handleResetTitleToAuto}
-                  title={`Sync title to "${autoTitle}"`}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[0.6875rem] font-medium text-slate-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors shrink-0 cursor-pointer"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Sync Title</span>
-                </button>
+                <OrvenTooltip content={`Reset title to "${autoTitle}"`}>
+                  <button
+                    type="button"
+                    onClick={handleResetTitleToAuto}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[0.6875rem] font-medium text-slate-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors shrink-0 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Sync Title</span>
+                  </button>
+                </OrvenTooltip>
               )}
             </div>
 
@@ -610,9 +630,11 @@ export const BillEditor: React.FC = () => {
                 </StatusPill>
               )}
               {duplicateInvoiceBill && (
-                <StatusPill tone="rose">
-                  <AlertTriangle className="w-3 h-3 mr-1 inline" />
-                  Duplicate Invoice # (also on &ldquo;{duplicateInvoiceBill.title}&rdquo;)
+                <StatusPill tone="rose" wrap>
+                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                  <span>
+                    Duplicate Invoice # (also on &ldquo;{duplicateInvoiceBill.title}&rdquo;)
+                  </span>
                 </StatusPill>
               )}
             </div>
@@ -740,22 +762,23 @@ export const BillEditor: React.FC = () => {
                 <span className="tabular-nums">Tax ID: {currentBill.client.taxId}</span>
               )}
               {clientSnapshotOutdated && (
-                <button
-                  type="button"
-                  onClick={handleSyncClientFromSettings}
-                  title="The saved client in Settings has newer details than this invoice"
-                  className="ml-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium text-amber-700 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-400/10 hover:bg-amber-200/80 dark:hover:bg-amber-400/20 transition-colors"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>Client details changed · Update</span>
-                </button>
+                <OrvenTooltip content="The saved client in Settings has newer details than this invoice">
+                  <button
+                    type="button"
+                    onClick={handleSyncClientFromSettings}
+                    className="ml-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium text-amber-700 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-400/10 hover:bg-amber-200/80 dark:hover:bg-amber-400/20 transition-colors cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>Client details changed · Update</span>
+                  </button>
+                </OrvenTooltip>
               )}
             </div>
           )}
 
           {/* Metadata Row 2: Billing Cycle, Invoice Date, Due Date, Service Period */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-2.5 items-end">
-            <div className="xl:col-span-2 space-y-1 min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-12 gap-2.5 items-end">
+            <div className="2xl:col-span-2 space-y-1 min-w-0">
               <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
                 Billing Cycle
               </label>
@@ -768,7 +791,7 @@ export const BillEditor: React.FC = () => {
               />
             </div>
 
-            <div className="xl:col-span-3 space-y-1 min-w-0">
+            <div className="2xl:col-span-3 space-y-1 min-w-0">
               <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
                 Invoice Date
               </label>
@@ -780,7 +803,7 @@ export const BillEditor: React.FC = () => {
               />
             </div>
 
-            <div className="xl:col-span-3 space-y-1 min-w-0">
+            <div className="2xl:col-span-3 space-y-1 min-w-0">
               <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
                 Due Date
               </label>
@@ -796,7 +819,7 @@ export const BillEditor: React.FC = () => {
             </div>
 
             {currentBill.billingCycle !== "daily" && (
-              <div className="sm:col-span-2 xl:col-span-4 space-y-1 min-w-0">
+              <div className="sm:col-span-2 lg:col-span-3 2xl:col-span-4 space-y-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
                     Service Period
@@ -849,6 +872,7 @@ export const BillEditor: React.FC = () => {
           <ActionButton
             variant="danger"
             size="sm"
+            tooltip="Delete this bill from your database (undoable)"
             onClick={() => setConfirmDeleteOpen(true)}
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -860,7 +884,7 @@ export const BillEditor: React.FC = () => {
               variant="glass"
               size="md"
               onClick={() => setPreviewOpen(true)}
-              title="Preview rendered HTML & PDF layout"
+              tooltip="Preview exact rendered HTML & PDF layout"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Preview</span>
@@ -869,7 +893,8 @@ export const BillEditor: React.FC = () => {
               variant={hasUnsavedChanges ? "emerald" : "glass"}
               size="md"
               onClick={() => saveCurrentBill()}
-              title="Save Bill (Ctrl+S)"
+              tooltip="Save changes to workbills.db"
+              shortcut="Ctrl+S"
             >
               <Save className="w-3.5 h-3.5" />
               <span>Save</span>
@@ -878,6 +903,7 @@ export const BillEditor: React.FC = () => {
               variant="glass"
               size="md"
               disabled={exporting !== null}
+              tooltip="Export self-contained HTML invoice"
               onClick={() => handleExport("html")}
             >
               <FileCode2 className="w-3.5 h-3.5" />
@@ -887,6 +913,7 @@ export const BillEditor: React.FC = () => {
               variant="pearl"
               size="md"
               disabled={exporting !== null}
+              tooltip="Export print-ready vector PDF invoice"
               onClick={() => handleExport("pdf")}
             >
               <FileDown className="w-3.5 h-3.5" />
@@ -939,7 +966,8 @@ export const BillEditor: React.FC = () => {
                 variant="pearl"
                 size="md"
                 onClick={addNewTask}
-                title="Add Task (Ctrl+N)"
+                tooltip="Add a new deliverable task"
+                shortcut="Ctrl+N"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Task</span>
@@ -953,7 +981,7 @@ export const BillEditor: React.FC = () => {
             <EmptyStateBox
               icon={<Inbox className="w-5 h-5" />}
               title="No tasks added yet"
-              subtitle="Add tasks with rich notes, cost line items, ClickUp links, and deliverable assets."
+              subtitle="Add tasks with rich notes, cost line items, and deliverable assets."
               action={
                 <ActionButton
                   variant="pearl"
@@ -1015,21 +1043,22 @@ export const BillEditor: React.FC = () => {
                   className="orven-card rounded-2xl overflow-hidden group"
                 >
                   <div
-                    className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-white/[0.03] transition-colors select-none"
+                    className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-4 py-3 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-white/[0.03] transition-colors select-none"
                     onClick={() => toggleTaskCollapse(task.id)}
                     onDoubleClick={(e) => {
                       e.stopPropagation();
                       handleEditTask(task);
                     }}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="text-slate-400 dark:text-zinc-600 shrink-0 cursor-grab active:cursor-grabbing hover:text-slate-700 dark:hover:text-zinc-300"
-                        onPointerDown={(e) => e.stopPropagation()}
-                        title="Drag to reorder"
-                      >
-                        <GripVertical className="w-3.5 h-3.5" />
-                      </span>
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <OrvenTooltip content="Drag to reorder task">
+                        <span
+                          className="text-slate-400 dark:text-zinc-600 shrink-0 cursor-grab active:cursor-grabbing hover:text-slate-700 dark:hover:text-zinc-300"
+                          onPointerDown={(e) => e.stopPropagation()}
+                        >
+                          <GripVertical className="w-3.5 h-3.5" />
+                        </span>
+                      </OrvenTooltip>
                       <span className="text-slate-400 dark:text-zinc-500 shrink-0">
                         {isCollapsed ? (
                           <ChevronRight className="w-4 h-4" />
@@ -1037,16 +1066,16 @@ export const BillEditor: React.FC = () => {
                           <ChevronDown className="w-4 h-4" />
                         )}
                       </span>
-                      <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-white break-words min-w-0">
                         {task.name || "Untitled Task"}
                       </h3>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div className="flex items-center gap-0.5 opacity-70 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-2 shrink-0 ml-auto">
+                      <div className="flex items-center gap-0.5 opacity-80 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                         <IconActionButton
                           size="sm"
-                          title="Duplicate task"
+                          tooltip="Duplicate task"
                           onClick={(e) => {
                             e.stopPropagation();
                             duplicateTask(task);
@@ -1056,7 +1085,7 @@ export const BillEditor: React.FC = () => {
                         </IconActionButton>
                         <IconActionButton
                           size="sm"
-                          title="Edit task"
+                          tooltip="Edit task (or double-click card)"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleEditTask(task);
@@ -1067,7 +1096,7 @@ export const BillEditor: React.FC = () => {
                         <IconActionButton
                           size="sm"
                           variant="danger"
-                          title="Delete task"
+                          tooltip="Delete task"
                           onClick={(e) => {
                             e.stopPropagation();
                             deleteTask(task.id);
@@ -1096,7 +1125,7 @@ export const BillEditor: React.FC = () => {
                           {task.description &&
                             !isDescriptionEmpty(task.description) && (
                               <div
-                                className="text-xs sm:text-[0.8125rem] text-slate-600 dark:text-zinc-300 leading-relaxed [&>p]:mb-1.5 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4 [&_a]:text-emerald-600 dark:[&_a]:text-emerald-400 [&_a]:underline"
+                                className="orven-rich-content text-xs sm:text-[0.8125rem] text-slate-600 dark:text-zinc-300 leading-relaxed"
                                 dangerouslySetInnerHTML={{
                                   __html: sanitizeRichHtml(task.description),
                                 }}
@@ -1108,9 +1137,9 @@ export const BillEditor: React.FC = () => {
                               {task.costs.map((cost) => (
                                 <div
                                   key={cost.id}
-                                  className="flex items-center justify-between gap-2 text-xs tabular-nums"
+                                  className="flex items-start justify-between gap-3 text-xs tabular-nums"
                                 >
-                                  <span className="text-slate-800 dark:text-zinc-200 font-medium">
+                                  <span className="text-slate-800 dark:text-zinc-200 font-medium min-w-0 flex-1 break-words">
                                     {cost.label || "Item"}{" "}
                                     <span className="text-slate-500 dark:text-zinc-400 font-normal">
                                       ({cost.quantity}
@@ -1118,7 +1147,7 @@ export const BillEditor: React.FC = () => {
                                       {formatCurrencyAmount(cost.unitCost, sym)})
                                     </span>
                                   </span>
-                                  <span className="font-semibold text-slate-900 dark:text-white">
+                                  <span className="font-semibold text-slate-900 dark:text-white shrink-0">
                                     {formatCurrencyAmount(
                                       cost.quantity * cost.unitCost,
                                       sym
@@ -1157,23 +1186,6 @@ export const BillEditor: React.FC = () => {
                               </div>
                             </div>
                           )}
-
-                          {task.clickupLink && (
-                            <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.05]">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  backendService.openExternalUrl(
-                                    task.clickupLink
-                                  )
-                                }
-                                className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                              >
-                                <ArrowUpRight className="w-3.5 h-3.5" />
-                                <span>Open ClickUp Task</span>
-                              </button>
-                            </div>
-                          )}
                         </div>
                       </motion.div>
                     )}
@@ -1185,9 +1197,9 @@ export const BillEditor: React.FC = () => {
         )}
 
         {/* Summary, Tax, Discount, Payment Instructions & Notes */}
-        <SurfaceCard className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <SurfaceCard className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           {/* Left: Payment Instructions & Notes */}
-          <div className="lg:col-span-7 space-y-2.5">
+          <div className="xl:col-span-7 space-y-2.5 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-700 dark:text-zinc-200">
                 Payment Instructions &amp; Invoice Notes
@@ -1269,7 +1281,7 @@ export const BillEditor: React.FC = () => {
           </div>
 
           {/* Right: Subtotal, Discount, Tax & Grand Total */}
-          <div className="lg:col-span-5">
+          <div className="xl:col-span-5 min-w-0">
             <OrvenSubpanel className="space-y-3">
               <div className="flex items-center justify-between text-xs tabular-nums">
                 <span className="text-slate-500 dark:text-zinc-400">
@@ -1389,10 +1401,10 @@ export const BillEditor: React.FC = () => {
       {/* Edit / New Task Orven Dialog */}
       <OrvenDialog
         open={Boolean(taskBeingEdited)}
-        closeOnEscape={!pendingValidationError}
+        closeOnEscape={!pendingValidationError && !taskLinkDialogOpen}
         onClose={() => validateAndClose(false)}
         title={originalTaskData ? "Edit Task" : "New Task"}
-        subtitle="Configure deliverables, rich notes, asset links, and itemized rates (inline math supported)."
+        subtitle="Configure deliverables, Markdown/rich notes, asset links, and itemized rates (inline math supported)."
         icon={<FileEdit className="w-4 h-4" />}
         maxWidthClass="max-w-4xl"
         headerBadge={
@@ -1441,6 +1453,7 @@ export const BillEditor: React.FC = () => {
             onUpdate={updateTask}
             currencySymbol={sym}
             showErrors={Boolean(pendingValidationError)}
+            onNestedDialogChange={setTaskLinkDialogOpen}
           />
         )}
       </OrvenDialog>

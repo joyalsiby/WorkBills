@@ -308,7 +308,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
               : formatMoney(metrics.totalEarnings, true)}
           </div>
           {metrics.hasMixedCurrencies ? (
-            <StatusPill tone="amber">
+            <StatusPill tone="amber" wrap>
               Mixed currencies ({metrics.currencyBreakdown.join(" + ")})
             </StatusPill>
           ) : (
@@ -389,8 +389,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
       </div>
 
       {/* 12-Col Orven Analytics Row: Trajectory Bar Chart + Deliverables Donut Ring */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 fl-grid-gap">
-        <SurfaceCard className="lg:col-span-8 space-y-3">
+      <div className="grid grid-cols-1 xl:grid-cols-12 fl-grid-gap">
+        <SurfaceCard className="xl:col-span-8 space-y-3">
           <SectionHeader
             icon={<TrendingUp className="w-4 h-4" />}
             title="Earnings Trajectory"
@@ -436,7 +436,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
           )}
         </SurfaceCard>
 
-        <SurfaceCard className="lg:col-span-4 space-y-3">
+        <SurfaceCard className="xl:col-span-4 space-y-3">
           <SectionHeader
             icon={<PieChart className="w-4 h-4" />}
             title="Deliverables Mix"
@@ -504,11 +504,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ timeRange }) => {
                   key={bill.id}
                   type="button"
                   onClick={() => requestNavigation({ type: "bill", bill })}
-                  className="w-full fl-cell -mx-1 px-3 rounded-xl flex items-center justify-between gap-4 text-left hover:bg-slate-100/80 dark:hover:bg-white/[0.035] transition-colors cursor-pointer"
+                  className="w-full fl-cell -mx-1 px-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 text-left hover:bg-slate-100/80 dark:hover:bg-white/[0.035] transition-colors cursor-pointer"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <span className="font-semibold text-slate-900 dark:text-white truncate">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                      <span className="font-semibold text-slate-900 dark:text-white break-words">
                         {bill.title}
                       </span>
                       {bill.status && (
