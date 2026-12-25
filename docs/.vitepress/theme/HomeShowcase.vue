@@ -740,9 +740,10 @@ const handbookChapters = [
   margin: 0;
   font-family: var(--font-hero);
   font-weight: 800;
-  font-size: clamp(1.55rem, 2.7vw, 2.25rem);
+  font-size: clamp(1.45rem, 1.05rem + 1.8vw, 2.2rem);
   line-height: 1.04;
   letter-spacing: -0.034em;
+  text-wrap: balance;
   color: #111319;
   display: flex;
   flex-direction: column;
@@ -860,9 +861,10 @@ const handbookChapters = [
   margin: 0;
   font-family: var(--font-hero);
   font-weight: 800;
-  font-size: clamp(2.35rem, 5.2vw, 4.55rem);
+  font-size: clamp(1.85rem, 1.1rem + 3.4vw, 4.4rem);
   line-height: 0.98;
   letter-spacing: -0.04em;
+  text-wrap: balance;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -983,9 +985,10 @@ const handbookChapters = [
   margin: 0;
   font-family: var(--font-hero);
   font-weight: 800;
-  font-size: clamp(1.85rem, 3.6vw, 2.95rem);
+  font-size: clamp(1.6rem, 1.1rem + 2.2vw, 2.9rem);
   line-height: 1.04;
   letter-spacing: -0.036em;
+  text-wrap: balance;
   display: flex;
   flex-direction: column;
 }
@@ -1294,9 +1297,10 @@ const handbookChapters = [
   margin: 14px 0 0;
   font-family: var(--font-hero);
   font-weight: 800;
-  font-size: clamp(2.25rem, 5.2vw, 4.1rem);
+  font-size: clamp(1.85rem, 1.15rem + 3.2vw, 4rem);
   line-height: 1.02;
   letter-spacing: -0.04em;
+  text-wrap: balance;
   display: flex;
   flex-direction: column;
 }
@@ -1314,6 +1318,16 @@ const handbookChapters = [
 }
 
 /* --- RESPONSIVE --- */
+@media (pointer: coarse) {
+  .wb-theme-tab,
+  .wb-maker-topic {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 @media (max-width: 1024px) {
   .wb-maker-spotlight {
     grid-template-columns: 1fr;
@@ -1331,9 +1345,34 @@ const handbookChapters = [
   }
 }
 
+/* Promote 3rd gallery card to a horizontal spotlight on tablet so there is no orphan card */
+@media (min-width: 681px) and (max-width: 1024px) {
+  .wb-gallery-card:last-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .wb-gallery-card:last-child .wb-gallery-media {
+    padding: 16px 0 16px 16px;
+  }
+
+  .wb-gallery-card:last-child .wb-gallery-body {
+    padding: 24px 28px;
+  }
+}
+
 @media (max-width: 680px) {
+  .wb-container {
+    padding: 0 18px;
+  }
   .wb-hero {
-    padding: calc(var(--vp-nav-height, 64px) + 32px) 0 84px;
+    padding: calc(var(--vp-nav-height, 64px) + 28px) 0 72px;
+  }
+  .wb-hero-top {
+    gap: 18px;
+    margin-bottom: 32px;
   }
   .wb-hero-byline {
     flex-direction: row-reverse;
@@ -1344,22 +1383,91 @@ const handbookChapters = [
   .wb-hero-byline-name {
     justify-content: flex-start;
   }
+  .wb-hero-lead {
+    margin-top: 18px;
+  }
+  .wb-hero-actions {
+    margin-top: 24px;
+  }
+  .wb-stage-wrap {
+    margin-top: 40px;
+  }
+  .wb-stage-frame {
+    border-radius: 16px;
+  }
   .wb-maker-spotlight {
-    padding: 24px 20px;
+    margin-top: 48px;
+    padding: 24px 18px;
     border-radius: 24px;
+    gap: 24px;
   }
   .wb-alabaster-chapter {
-    border-radius: 30px 30px 0 0;
-    padding: 64px 0 72px;
+    margin-top: -24px;
+    border-radius: 28px 28px 0 0;
+    padding: 56px 0 64px;
+  }
+  .wb-section-head {
+    margin-bottom: 28px;
+  }
+  .wb-walkthrough-head {
+    margin-top: 56px;
+  }
+  .wb-embedded-wrap {
+    margin-top: 56px;
+  }
+  .wb-cap-card {
+    padding: 22px;
+    border-radius: 20px;
+  }
+  .wb-gallery-card {
+    border-radius: 20px;
+  }
+  .wb-gallery-body {
+    padding: 16px 18px 22px;
   }
   .wb-cap-grid,
   .wb-gallery-grid,
   .wb-chapter-grid {
     grid-template-columns: 1fr;
+    gap: 14px;
   }
   .wb-embedded-obsidian {
-    border-radius: 26px;
-    padding: 36px 20px;
+    border-radius: 24px;
+    padding: 32px 18px;
+  }
+  .wb-workflow-box {
+    margin-top: 24px;
+    border-radius: 14px;
+  }
+  .wb-closing-cta {
+    padding: 68px 0 80px;
+  }
+}
+
+@media (max-width: 520px) {
+  .wb-hero-actions,
+  .wb-maker-cta-row,
+  .wb-closing-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .wb-hero-actions .wb-pill-btn,
+  .wb-maker-cta-row .wb-pill-btn,
+  .wb-closing-actions .wb-pill-btn {
+    width: 100%;
+  }
+
+  .wb-theme-switch {
+    width: 100%;
+  }
+
+  .wb-theme-tab {
+    flex: 1;
+    padding: 8px 12px;
+    text-align: center;
   }
 }
 </style>

@@ -42,6 +42,30 @@ export default defineConfig({
     hostname: SITE_URL,
   },
 
+  markdown: {
+    config(md) {
+      const defaultTableOpen =
+        md.renderer.rules.table_open ||
+        ((tokens, idx, options, _env, self) =>
+          self.renderToken(tokens, idx, options));
+      const defaultTableClose =
+        md.renderer.rules.table_close ||
+        ((tokens, idx, options, _env, self) =>
+          self.renderToken(tokens, idx, options));
+
+      md.renderer.rules.table_open = (tokens, idx, options, env, self) =>
+        `<div class="wb-table-wrap" tabindex="0" role="region" aria-label="Scrollable data table">${defaultTableOpen(
+          tokens,
+          idx,
+          options,
+          env,
+          self
+        )}`;
+      md.renderer.rules.table_close = (tokens, idx, options, env, self) =>
+        `${defaultTableClose(tokens, idx, options, env, self)}</div>`;
+    },
+  },
+
   head: [
     ["meta", { name: "color-scheme", content: "dark light" }],
     [
@@ -200,7 +224,6 @@ export default defineConfig({
     nav: [
       { text: "Home", link: "/" },
       { text: "Handbook", link: "/README" },
-      { text: "Getting Started", link: "/getting-started" },
       { text: "Architecture", link: "/ADVANCED" },
       {
         text: "Releases",
