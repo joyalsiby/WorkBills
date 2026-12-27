@@ -326,6 +326,168 @@ fn sanitize_asset_filename(file_name: &str) -> Result<String, String> {
     Ok(name.to_string())
 }
 
+const LATEST_MANIFEST_URL: &str =
+    "https://github.com/joyalsiby/WorkBills/releases/latest/download/latest.json";
+const LATEST_RELEASE_API_URL: &str =
+    "https://api.github.com/repos/joyalsiby/WorkBills/releases/latest";
+const LATEST_RELEASE_PAGE_URL: &str =
+    "https://github.com/joyalsiby/WorkBills/releases/latest";
+
+fn run_curl_capture(args: &[&str]) -> Result<String, String> {
+    #[cfg(target_os = "windows")]
+    let curl_bin = "curl.exe";
+    #[cfg(not(target_os = "windows"))]
+    let curl_bin = "curl";
+
+    let mut cmd = Command::new(curl_bin);
+    cmd.args(args).stderr(Stdio::piped());
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+
+    let output = cmd
+        .output()
+        .map_err(|e| format!("Failed to invoke curl: {}", e))?;
+    if !output.status.success() {
+        let err_msg = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if err_msg.is_empty() {
+            "Network request failed".to_string()
+        } else {
+            err_msg
+        });
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).to_string())
+}
+
+fn build_redirect_release_payload(tag: &str) -> Value {
+    let ver = tag.trim().trim_start_matches(['v', 'V']);
+    let tag_name = format!("v{}", ver);
+    let base_dl = format!(
+        "https://github.com/joyalsiby/WorkBills/releases/download/{}",
+        tag_name
+    );
+    let setup_name = format!("WorkBills_{}_x64-setup.exe", ver);
+    let msi_name = format!("WorkBills_{}_x64_en-US.msi", ver);
+    let portable_name = format!("WorkBills_{}_x64-portable.exe", ver);
+
+    serde_json::json!({
+        "tag_name": tag_name,
+        "name": format!("WorkBills v{}", ver),
+        "html_url": format!("https://github.com/joyalsiby/WorkBills/releases/tag/{}", tag_name),
+        "published_at": "",
+        "body": "",
+        "assets": [
+            {
+                "name": setup_name,
+                "browser_download_url": format!("{}/{}", base_dl, setup_name),
+                "size": 0
+            },
+            {
+                "name": msi_name,
+                "browser_download_url": format!("{}/{}", base_dl, msi_name),
+                "size": 0
+            },
+            {
+                "name": portable_name,
+                "browser_download_url": format!("{}/{}", base_dl, portable_name),
+                "size": 0
+            }
+        ]
+    })
+}
+
+#[tauri::command]
+async fn fetch_latest_release() -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        // 1. Primary (Zero API rate limit): static latest.json uploaded with each GitHub Release
+        if let Ok(raw) = run_curl_capture(&[
+            "-fsSL",
+            "--connect-timeout",
+            "8",
+            "--max-time",
+            "12",
+            LATEST_MANIFEST_URL,
+        ]) {
+            if let Ok(val) = serde_json::from_str::<Value>(&raw) {
+                if val
+                    .get("tag_name")
+                    .and_then(|v| v.as_str())
+                    .map(|s| !s.trim().is_empty())
+                    .unwrap_or(false)
+                {
+                    return Ok(val);
+                }
+            }
+        }
+
+        // 2. Fallback: GitHub REST API (gives full notes/sizes when not rate-limited)
+        if let Ok(raw) = run_curl_capture(&[
+            "-fsSL",
+            "--connect-timeout",
+            "8",
+            "--max-time",
+            "12",
+            "-H",
+            "Accept: application/vnd.github+json",
+            "-H",
+            "User-Agent: WorkBills-Updater",
+            LATEST_RELEASE_API_URL,
+        ]) {
+            if let Ok(val) = serde_json::from_str::<Value>(&raw) {
+                if val
+                    .get("tag_name")
+                    .and_then(|v| v.as_str())
+                    .map(|s| !s.trim().is_empty())
+                    .unwrap_or(false)
+                {
+                    return Ok(val);
+                }
+            }
+        }
+
+        // 3. Zero-API-rate-limit fallback: resolve /releases/latest -> /releases/tag/vX.Y.Z
+        #[cfg(target_os = "windows")]
+        let null_sink = "NUL";
+        #[cfg(not(target_os = "windows"))]
+        let null_sink = "/dev/null";
+
+        let effective_url = run_curl_capture(&[
+            "-fsSL",
+            "-I",
+            "-o",
+            null_sink,
+            "-w",
+            "%{url_effective}",
+            "--connect-timeout",
+            "8",
+            "--max-time",
+            "12",
+            LATEST_RELEASE_PAGE_URL,
+        ])
+        .map_err(|_| {
+            "Unable to check for updates. Check your internet connection.".to_string()
+        })?;
+
+        if let Some((_, tag_part)) = effective_url.trim().rsplit_once("/releases/tag/") {
+            let clean_tag = tag_part
+                .split(['?', '#', '/'])
+                .next()
+                .unwrap_or("")
+                .trim();
+            if !clean_tag.is_empty() {
+                return Ok(build_redirect_release_payload(clean_tag));
+            }
+        }
+
+        Err("Unable to resolve latest release from GitHub.".to_string())
+    })
+    .await
+    .map_err(|e| format!("Update check task error: {}", e))?
+}
+
 #[tauri::command]
 async fn download_update_asset(
     app: AppHandle,
@@ -590,6 +752,7 @@ pub fn run() {
             read_logo_data_uri,
             write_text_file,
             export_html_to_pdf,
+            fetch_latest_release,
             download_update_asset,
             launch_downloaded_update,
             reveal_in_folder,

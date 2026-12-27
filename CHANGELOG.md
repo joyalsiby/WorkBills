@@ -14,6 +14,16 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 
 ---
 
+## [2.4.110] - 2026-12-28
+
+### Fixed
+- **Zero-Rate-Limit Update Checks (Eliminated `GitHub API rate limit reached`)**:
+  - Added a static `latest.json` release manifest upload step to `.github/workflows/release.yml` (served from GitHub Releases CDN with zero REST API quota usage).
+  - Added native `fetch_latest_release` commands in both Tauri v2 Rust (`src-tauri/src/lib.rs`) and the local Node backend (`local-backend/server.mjs`) that fetch `releases/latest/download/latest.json` first, fall back to `api.github.com` when unthrottled, and finally resolve the `releases/latest` redirect (`/releases/tag/vX.Y.Z`) — guaranteeing update checks never fail with `GitHub API rate limit reached`.
+  - Added `ETag` (`If-None-Match`) caching and friendly reset-countdown handling in `src/utils/updater.ts` for standalone browser fallback mode.
+
+---
+
 ## [2.4.100] - 2026-12-28
 
 ### Added

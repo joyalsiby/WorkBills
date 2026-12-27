@@ -62,12 +62,56 @@ jobs:
           releaseDraft: false
           prerelease: false
 
-      - name: Upload Standalone Portable Executable
+      - name: Upload Standalone Portable Executable & Static latest.json Manifest
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $ver = "${{ github.ref_name }}" -replace '^v', ''
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag -replace '^v', ''
           $portable = "WorkBills_${ver}_x64-portable.exe"
           Copy-Item "src-tauri\target\release\workbills.exe" $portable -Force
-          gh release upload "${{ github.ref_name }}" $portable --clobber
+          gh release upload $tag $portable --clobber
+
+          $baseDl = "https://github.com/joyalsiby/WorkBills/releases/download/$tag"
+          $assets = @()
+
+          $nsisFile = Get-ChildItem -Path "src-tauri\target\release\bundle\nsis" -Filter "*-setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($nsisFile) {
+            $assets += [ordered]@{
+              name = $nsisFile.Name
+              browser_download_url = "$baseDl/$($nsisFile.Name)"
+              size = [int64]$nsisFile.Length
+            }
+          }
+
+          $msiFile = Get-ChildItem -Path "src-tauri\target\release\bundle\msi" -Filter "*.msi" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($msiFile) {
+            $assets += [ordered]@{
+              name = $msiFile.Name
+              browser_download_url = "$baseDl/$($msiFile.Name)"
+              size = [int64]$msiFile.Length
+            }
+          }
+
+          $portableInfo = Get-Item $portable
+          $assets += [ordered]@{
+            name = $portableInfo.Name
+            browser_download_url = "$baseDl/$($portableInfo.Name)"
+            size = [int64]$portableInfo.Length
+          }
+
+          $notes = (Get-Content -Path "docs/RELEASE_NOTES.md" -Raw).TrimEnd()
+          $manifest = [ordered]@{
+            tag_name = $tag
+            name = "WorkBills $tag"
+            html_url = "https://github.com/joyalsiby/WorkBills/releases/tag/$tag"
+            published_at = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            body = $notes
+            assets = $assets
+          }
+
+          $json = $manifest | ConvertTo-Json -Depth 6
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "latest.json"), $json, $utf8NoBom)
+          gh release upload $tag "latest.json" --clobber

@@ -77,7 +77,7 @@ WorkBills includes an offline-safe auto-updater powered by [GitHub Releases](htt
 ![WorkBills Storage and Software Updates Settings](./images/settings-storage-updates.png)
 
 1. Open **Settings → Storage & Updates** (or press `Ctrl+K` → **Check for Updates**).
-2. **Check for Updates Automatically** (`autoCheckUpdates`, enabled by default) checks GitHub Releases silently on launch, whenever your PC comes back online, and every 4 hours — with zero interruptions when offline.
+2. **Check for Updates Automatically** (`autoCheckUpdates`, enabled by default) checks for new releases via a zero-rate-limit static `latest.json` release manifest (with automatic `/releases/latest` redirect fallback) silently on launch, whenever your PC comes back online, and every 4 hours — with zero interruptions when offline and zero GitHub API rate-limit errors.
 3. **Download Updates Silently in Background** (`autoDownloadUpdates`, enabled by default) automatically streams the recommended Windows installer atomically (`.part` → final file) into your Windows `Downloads` folder — or instantly reuses a verified, size-matched installer if already present.
 4. Once downloaded, WorkBills displays a calm **Update Ready** pill in the top header bar, a `Ready` badge on **Settings**, and a confirmation banner with a one-click **Install Now** button plus a clickable file location chip.
 5. You can also manually pick a different Windows package (**Windows Installer `.exe`**, **MSI `.msi`**, or **Standalone Portable `.exe`**), click **Run Installer** (WorkBills blocks launching the installer if you have unsaved edits in an active bill so you never lose work), or click **Show in Folder**.

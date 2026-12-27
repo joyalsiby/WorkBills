@@ -28,7 +28,7 @@ backendService (src/services/backend.ts)
   - `read_logo_data_uri` (reads PNG/JPG/SVG/WebP as base64 `data:` URI for preview & inline export embedding)
   - `write_text_file` (writes exported HTML safely)
   - `export_html_to_pdf` (invokes headless Microsoft Edge or Google Chrome with `CREATE_NO_WINDOW` to print vector PDFs cleanly without flashing a console window)
-  - `download_update_asset`, `launch_downloaded_update`, `reveal_in_folder` (downloads verified GitHub Release installers silently or on demand into `Downloads` with live `update-download-progress` events and instant reuse of already-downloaded size-matched files, opens Explorer to exported/downloaded files, or launches the installer)
+  - `fetch_latest_release`, `download_update_asset`, `launch_downloaded_update`, `reveal_in_folder` (checks for updates via zero-rate-limit static `latest.json` CDN manifest → GitHub API → `/releases/latest` redirect fallback, downloads verified GitHub Release installers silently or on demand into `Downloads` with live `update-download-progress` events and instant reuse of already-downloaded size-matched files, opens Explorer to exported/downloaded files, or launches the installer)
   - `force_close_window` (cooperates with `window-close-request` unsaved-changes guard)
 - **Permissions**: Scoped via `src-tauri/capabilities/default.json` (`core:default`, `dialog:default`, `fs:default`, `opener:default`).
 - **Single-Instance Enforcement**: Uses `tauri-plugin-single-instance` (registered first in `src-tauri/src/lib.rs`) so clicking a desktop or Start Menu shortcut while WorkBills is already running restores (if minimized) and focuses the existing main window instead of launching a duplicate window.
@@ -159,12 +159,12 @@ npm run icons
 - **Windows Sandbox Note**: Windows Sandbox clones the host's WebView2 registry key without exposing runnable binaries to `WDAGUtilityAccount`. If testing inside Windows Sandbox, install Microsoft's **Evergreen Standalone Installer (x64)** inside the sandbox once before launching.
 
 ### Automated GitHub Releases (`.github/workflows/release.yml`)
-Pushing a semantic version tag (`v*`, e.g., `v2.4.100`) automatically triggers GitHub Actions on `windows-latest`:
+Pushing a semantic version tag (`v*`, e.g., `v2.4.110`) automatically triggers GitHub Actions on `windows-latest`:
 1. Installs Node 22 LTS dependencies (`npm ci`) and Rust stable (with `swatinem/rust-cache@v2`).
 2. Runs `npm run lint`, `npm test` (Node SQLite unit tests), `cargo clippy -- -D warnings`, and `cargo test` (Rust SQLite unit tests).
 3. Reads `docs/RELEASE_NOTES.md` as the GitHub Release body.
 4. Builds and publishes the **NSIS `.exe`** and **`.msi`** installers via `tauri-apps/tauri-action@v0`.
-5. Uploads the standalone **Portable `.exe`** (`WorkBills_<version>_x64-portable.exe`) to the same GitHub Release.
+5. Uploads the standalone **Portable `.exe`** (`WorkBills_<version>_x64-portable.exe`) and static **`latest.json`** update manifest to the same GitHub Release.
 
 ### Cutting a New Release
 WorkBills uses `MAJOR.MINOR.PPP` (a 3-digit SemVer-compatible patch number starting from baseline `100`):
@@ -180,6 +180,6 @@ Steps:
 3. Commit and merge into `main`.
 4. Tag and push:
    ```powershell
-   git tag v2.4.100
+   git tag v2.4.110
    git push origin main --tags
    ```

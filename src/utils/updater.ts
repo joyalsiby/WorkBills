@@ -1,11 +1,13 @@
 import { ReleaseAsset, ReleaseAssetKind, UpdateInfo } from "../types";
+import { backendService } from "../services/backend";
 
 export const APP_VERSION: string =
-  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "2.4.100";
+  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "2.4.110";
 
 export const GITHUB_REPO = "joyalsiby/WorkBills";
 export const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
 export const LATEST_RELEASE_API_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+const RELEASE_CACHE_KEY = "workbills_release_cache_v2";
 
 interface GitHubAssetPayload {
   name?: string;
@@ -116,79 +118,162 @@ export function extractReleaseHighlights(markdown: string, maxItems = 5): string
   return highlights;
 }
 
+interface CachedReleaseEntry {
+  etag?: string;
+  payload: GitHubReleasePayload;
+}
+
+function readCachedRelease(): CachedReleaseEntry | null {
+  try {
+    const raw = localStorage.getItem(RELEASE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedReleaseEntry;
+    if (parsed?.payload && typeof parsed.payload === "object") {
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function writeCachedRelease(entry: CachedReleaseEntry): void {
+  try {
+    localStorage.setItem(RELEASE_CACHE_KEY, JSON.stringify(entry));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function parseReleasePayload(
+  data: GitHubReleasePayload,
+  currentVersion: string
+): UpdateInfo {
+  const latestVersion = normalizeVersion(data.tag_name || data.name || "");
+  if (!latestVersion) {
+    throw new Error("Latest GitHub release is missing a version tag.");
+  }
+
+  const rawAssets = Array.isArray(data.assets) ? data.assets : [];
+  const assets: ReleaseAsset[] = rawAssets
+    .filter(
+      (
+        a
+      ): a is Required<
+        Pick<GitHubAssetPayload, "name" | "browser_download_url">
+      > &
+        GitHubAssetPayload => Boolean(a?.name && a?.browser_download_url)
+    )
+    .map((a) => ({
+      name: a.name,
+      downloadUrl: a.browser_download_url,
+      size: Number(a.size) || 0,
+      kind: classifyAsset(a.name),
+    }))
+    .sort((a, b) => {
+      const order: Record<ReleaseAssetKind, number> = {
+        installer: 0,
+        msi: 1,
+        portable: 2,
+        other: 3,
+      };
+      return order[a.kind] - order[b.kind];
+    });
+
+  const recommendedAsset =
+    assets.find((a) => a.kind === "installer") ||
+    assets.find((a) => a.kind === "msi") ||
+    assets.find((a) => a.kind === "portable") ||
+    assets[0] ||
+    null;
+
+  return {
+    currentVersion: normalizeVersion(currentVersion),
+    latestVersion,
+    hasUpdate: compareVersions(latestVersion, currentVersion) > 0,
+    releaseName: data.name || `WorkBills v${latestVersion}`,
+    releaseUrl: data.html_url || RELEASES_PAGE_URL,
+    publishedAt: data.published_at || "",
+    releaseNotes: data.body || "",
+    recommendedAsset,
+    assets,
+  };
+}
+
 export async function fetchLatestRelease(
   currentVersion: string = APP_VERSION,
-  timeoutMs = 10000
+  timeoutMs = 12000
 ): Promise<UpdateInfo> {
+  // 1. Prefer native backend lookup (Tauri Rust / local Node backend):
+  //    static latest.json CDN -> GitHub API -> /releases/latest redirect (zero API rate limit!)
+  try {
+    const nativePayload = await backendService.fetchLatestReleasePayload();
+    if (nativePayload) {
+      const parsed = nativePayload as GitHubReleasePayload;
+      writeCachedRelease({ payload: parsed });
+      return parseReleasePayload(parsed, currentVersion);
+    }
+  } catch (err) {
+    // In native runtimes, surface offline/network failure cleanly instead of hitting uncached API
+    if (
+      typeof window !== "undefined" &&
+      ("__TAURI_INTERNALS__" in window || "__TAURI__" in window)
+    ) {
+      throw err instanceof Error
+        ? err
+        : new Error("Unable to check for updates.");
+    }
+  }
+
+  // 2. Standalone browser fallback: conditional ETag (If-None-Match) request so 304 uses 0 quota
+  const cached = readCachedRelease();
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+    };
+    if (cached?.etag) {
+      headers["If-None-Match"] = cached.etag;
+    }
+
     const res = await fetch(LATEST_RELEASE_API_URL, {
       method: "GET",
-      headers: {
-        Accept: "application/vnd.github+json",
-      },
-      cache: "no-store",
+      headers,
       signal: controller.signal,
     });
+
+    if (res.status === 304 && cached?.payload) {
+      return parseReleasePayload(cached.payload, currentVersion);
+    }
 
     if (!res.ok) {
       if (res.status === 404) {
         throw new Error("No published releases found on GitHub yet.");
       }
-      if (res.status === 403) {
-        throw new Error("GitHub API rate limit reached. Try again later.");
+      if (res.status === 403 || res.status === 429) {
+        if (cached?.payload) {
+          return parseReleasePayload(cached.payload, currentVersion);
+        }
+        const resetSec = Number(res.headers.get("x-ratelimit-reset") || 0);
+        const minsLeft =
+          resetSec > 0
+            ? Math.max(1, Math.ceil((resetSec * 1000 - Date.now()) / 60000))
+            : 0;
+        throw new Error(
+          minsLeft > 0
+            ? `GitHub API rate limit reached. Try again in ~${minsLeft} min.`
+            : "GitHub API rate limit reached. Try again later."
+        );
       }
       throw new Error(`GitHub returned HTTP ${res.status}.`);
     }
 
     const data = (await res.json()) as GitHubReleasePayload;
-    const latestVersion = normalizeVersion(data.tag_name || data.name || "");
-    if (!latestVersion) {
-      throw new Error("Latest GitHub release is missing a version tag.");
-    }
-
-    const rawAssets = Array.isArray(data.assets) ? data.assets : [];
-    const assets: ReleaseAsset[] = rawAssets
-      .filter(
-        (a): a is Required<Pick<GitHubAssetPayload, "name" | "browser_download_url">> & GitHubAssetPayload =>
-          Boolean(a?.name && a?.browser_download_url)
-      )
-      .map((a) => ({
-        name: a.name,
-        downloadUrl: a.browser_download_url,
-        size: Number(a.size) || 0,
-        kind: classifyAsset(a.name),
-      }))
-      .sort((a, b) => {
-        const order: Record<ReleaseAssetKind, number> = {
-          installer: 0,
-          msi: 1,
-          portable: 2,
-          other: 3,
-        };
-        return order[a.kind] - order[b.kind];
-      });
-
-    const recommendedAsset =
-      assets.find((a) => a.kind === "installer") ||
-      assets.find((a) => a.kind === "msi") ||
-      assets.find((a) => a.kind === "portable") ||
-      assets[0] ||
-      null;
-
-    return {
-      currentVersion: normalizeVersion(currentVersion),
-      latestVersion,
-      hasUpdate: compareVersions(latestVersion, currentVersion) > 0,
-      releaseName: data.name || `WorkBills v${latestVersion}`,
-      releaseUrl: data.html_url || RELEASES_PAGE_URL,
-      publishedAt: data.published_at || "",
-      releaseNotes: data.body || "",
-      recommendedAsset,
-      assets,
-    };
+    const etag = res.headers.get("etag") || undefined;
+    writeCachedRelease({ etag, payload: data });
+    return parseReleasePayload(data, currentVersion);
   } catch (err: unknown) {
     if (err instanceof DOMException && err.name === "AbortError") {
       throw new Error("Update check timed out. Check your internet connection.");

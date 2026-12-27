@@ -554,6 +554,21 @@ export const backendService = {
     window.open(safeUrl, "_blank", "noopener,noreferrer");
   },
 
+  async fetchLatestReleasePayload(): Promise<Record<string, unknown> | null> {
+    if (isTauriRuntime()) {
+      return tauriInvoke<Record<string, unknown>>("fetch_latest_release");
+    }
+    const res = await viteRpc<Record<string, unknown>>(
+      "fetch_latest_release",
+      {},
+      15000
+    );
+    if (res.ok && res.data) {
+      return res.data;
+    }
+    return null;
+  },
+
   async downloadUpdateAsset(
     url: string,
     fileName: string,

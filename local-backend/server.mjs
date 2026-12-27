@@ -40,6 +40,49 @@ function readRawSettingsJson() {
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+const LATEST_MANIFEST_URL =
+  "https://github.com/joyalsiby/WorkBills/releases/latest/download/latest.json";
+const LATEST_RELEASE_API_URL =
+  "https://api.github.com/repos/joyalsiby/WorkBills/releases/latest";
+const LATEST_RELEASE_PAGE_URL =
+  "https://github.com/joyalsiby/WorkBills/releases/latest";
+
+function buildRedirectReleasePayload(tag) {
+  const ver = String(tag || "")
+    .trim()
+    .replace(/^v/i, "");
+  const tagName = `v${ver}`;
+  const baseDl = `https://github.com/joyalsiby/WorkBills/releases/download/${tagName}`;
+  const setupName = `WorkBills_${ver}_x64-setup.exe`;
+  const msiName = `WorkBills_${ver}_x64_en-US.msi`;
+  const portableName = `WorkBills_${ver}_x64-portable.exe`;
+
+  return {
+    tag_name: tagName,
+    name: `WorkBills v${ver}`,
+    html_url: `https://github.com/joyalsiby/WorkBills/releases/tag/${tagName}`,
+    published_at: "",
+    body: "",
+    assets: [
+      {
+        name: setupName,
+        browser_download_url: `${baseDl}/${setupName}`,
+        size: 0,
+      },
+      {
+        name: msiName,
+        browser_download_url: `${baseDl}/${msiName}`,
+        size: 0,
+      },
+      {
+        name: portableName,
+        browser_download_url: `${baseDl}/${portableName}`,
+        size: 0,
+      },
+    ],
+  };
+}
+
 let currentDownloadProgress = { downloaded: 0, total: 0, percent: 0 };
 
 function getDownloadsDir() {
@@ -380,6 +423,78 @@ export async function executeCommand(cmd, args = {}) {
           // ignore
         }
       }
+    }
+
+    case "fetch_latest_release": {
+      const fetchWithTimeout = async (url, init = {}, timeoutMs = 10000) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, {
+            ...init,
+            redirect: "follow",
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+
+      // 1. Primary (Zero API rate limit): static latest.json on GitHub Releases CDN
+      try {
+        const res = await fetchWithTimeout(LATEST_MANIFEST_URL, {
+          headers: { "User-Agent": "WorkBills-Updater" },
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json && typeof json.tag_name === "string" && json.tag_name.trim()) {
+            return json;
+          }
+        }
+      } catch {
+        // fall through
+      }
+
+      // 2. Fallback: GitHub REST API (when unthrottled)
+      try {
+        const res = await fetchWithTimeout(LATEST_RELEASE_API_URL, {
+          headers: {
+            Accept: "application/vnd.github+json",
+            "User-Agent": "WorkBills-Updater",
+          },
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json && typeof json.tag_name === "string" && json.tag_name.trim()) {
+            return json;
+          }
+        }
+      } catch {
+        // fall through
+      }
+
+      // 3. Zero-API-rate-limit fallback: resolve /releases/latest -> /releases/tag/vX.Y.Z
+      try {
+        const res = await fetchWithTimeout(LATEST_RELEASE_PAGE_URL, {
+          method: "HEAD",
+          headers: { "User-Agent": "WorkBills-Updater" },
+        });
+        const finalUrl = String(res.url || "");
+        const idx = finalUrl.lastIndexOf("/releases/tag/");
+        if (idx >= 0) {
+          const tag = finalUrl
+            .slice(idx + "/releases/tag/".length)
+            .split(/[?#/]/)[0]
+            .trim();
+          if (tag) {
+            return buildRedirectReleasePayload(tag);
+          }
+        }
+      } catch {
+        // fall through
+      }
+
+      throw new Error("Unable to check for updates. Check your internet connection.");
     }
 
     case "get_download_progress":
