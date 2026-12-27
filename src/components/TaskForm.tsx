@@ -21,6 +21,7 @@ import {
   Plus,
   Scissors,
   Strikethrough,
+  Table2,
   TextSelect,
   Trash2,
   Underline,
@@ -35,10 +36,13 @@ import { backendService } from "../services/backend";
 import { evaluateInlineMath } from "../utils/mathEval";
 import { COST_UNIT_PRESETS } from "../utils/invoiceMeta";
 import {
+  containsHtmlOrMarkdownTable,
+  containsMarkdownTableSyntax,
   looksLikeMarkdown,
   markdownToRichHtml,
   normalizeEditableLinkUrl,
   normalizeLinkUrl,
+  renderRichDescriptionHtml,
   richHtmlToMarkdown,
 } from "../utils/richMarkdown";
 import {
@@ -156,6 +160,7 @@ const MARKDOWN_TIPS = [
   { syntax: "- / 1.", desc: "Lists" },
   { syntax: "[ ] / [x]", desc: "Checklist" },
   { syntax: "> quote", desc: "Quote" },
+  { syntax: "| A | B |", desc: "Table (Markdown mode)" },
   { syntax: "[text](url)", desc: "Link" },
   { syntax: "Select + Ctrl+V URL", desc: "Auto-hyperlink" },
   { syntax: "Right-click link", desc: "Edit / Open / Remove" },
@@ -239,8 +244,13 @@ export const TaskForm: React.FC<TaskFormProps> = ({
 
   const [rateDrafts, setRateDrafts] = useState<Record<string, string>>({});
   const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({});
-  const [editorMode, setEditorMode] = useState<"rich" | "markdown">("rich");
-  const [markdownDraft, setMarkdownDraft] = useState<string>("");
+  const initialHasTable = containsHtmlOrMarkdownTable(task.description);
+  const [editorMode, setEditorMode] = useState<"rich" | "markdown" | "preview">(
+    () => (initialHasTable ? "markdown" : "rich")
+  );
+  const [markdownDraft, setMarkdownDraft] = useState<string>(() =>
+    initialHasTable ? richHtmlToMarkdown(task.description) : ""
+  );
   const [showMarkdownTips, setShowMarkdownTips] = useState(false);
 
   const [linkDialog, setLinkDialog] = useState<LinkEditState | null>(null);
@@ -352,7 +362,14 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     []
   );
 
-  // Attach Paste-URL-to-Link, Paste-Markdown, Ctrl+K, and Live Markdown typing shortcuts to Quill
+  const taskRef = useRef(task);
+  const onUpdateRef = useRef(onUpdate);
+  useEffect(() => {
+    taskRef.current = task;
+    onUpdateRef.current = onUpdate;
+  }, [task, onUpdate]);
+
+  // Attach Paste-URL-to-Link, Paste-Markdown (incl. Tables), Ctrl+K, and Live Markdown typing shortcuts to Quill
   useEffect(() => {
     if (editorMode !== "rich") return;
     const quill = getQuill();
@@ -377,7 +394,27 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         return;
       }
 
-      // 2. Pasting plain Markdown text converts cleanly to rich HTML
+      // 2. Pasting a Markdown table switches cleanly to Markdown mode so Quill doesn't strip <table> tags
+      if (containsMarkdownTableSyntax(plain)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const existingMd = richHtmlToMarkdown(taskRef.current.description).trim();
+        const combinedMd = existingMd
+          ? `${existingMd}\n\n${plain.trim()}`
+          : plain.trim();
+        setMarkdownDraft(combinedMd);
+        onUpdateRef.current({
+          ...taskRef.current,
+          description: markdownToRichHtml(combinedMd),
+        });
+        setEditorMode("markdown");
+        showToast(
+          "Markdown table detected — switched to Markdown mode to preserve table formatting."
+        );
+        return;
+      }
+
+      // 3. Pasting plain Markdown text converts cleanly to rich HTML
       if (!html && looksLikeMarkdown(plain)) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -887,16 +924,79 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     openContextMenu(e, entries);
   };
 
-  const handleModeSwitch = (nextMode: "rich" | "markdown") => {
+  const hasTableInDescription = useMemo(
+    () =>
+      editorMode === "markdown"
+        ? containsMarkdownTableSyntax(markdownDraft)
+        : containsHtmlOrMarkdownTable(task.description),
+    [editorMode, markdownDraft, task.description]
+  );
+
+  const handleModeSwitch = (nextMode: "rich" | "markdown" | "preview") => {
     if (nextMode === editorMode) return;
-    if (nextMode === "markdown") {
-      setMarkdownDraft(richHtmlToMarkdown(task.description));
-      setEditorMode("markdown");
-    } else {
-      const converted = markdownToRichHtml(markdownDraft);
-      onUpdate({ ...task, description: converted });
+
+    if (nextMode === "rich") {
+      const currentHtml =
+        editorMode === "markdown"
+          ? markdownToRichHtml(markdownDraft)
+          : task.description;
+      if (containsHtmlOrMarkdownTable(currentHtml)) {
+        showToast(
+          "Notes containing tables stay in Markdown or Preview mode so table formatting is preserved."
+        );
+        return;
+      }
+      if (editorMode === "markdown") {
+        onUpdate({ ...task, description: currentHtml });
+      }
       setEditorMode("rich");
+      return;
     }
+
+    if (nextMode === "markdown") {
+      if (editorMode !== "markdown") {
+        setMarkdownDraft(richHtmlToMarkdown(task.description));
+      }
+      setEditorMode("markdown");
+      return;
+    }
+
+    // Preview mode
+    if (editorMode === "markdown") {
+      onUpdate({ ...task, description: markdownToRichHtml(markdownDraft) });
+    }
+    setEditorMode("preview");
+  };
+
+  const handleInsertMarkdownTable = () => {
+    const snippet =
+      "| Title | Details |\n| :--- | :--- |\n| Item 1 | Description |\n| Item 2 | Description |";
+    const baseMd =
+      editorMode === "markdown"
+        ? markdownDraft
+        : richHtmlToMarkdown(task.description);
+
+    if (editorMode === "markdown" && mdTextareaRef.current) {
+      const el = mdTextareaRef.current;
+      const start = el.selectionStart ?? baseMd.length;
+      const end = el.selectionEnd ?? baseMd.length;
+      const prefix = start > 0 && !baseMd.slice(0, start).endsWith("\n\n") ? "\n\n" : "";
+      const suffix = end < baseMd.length && !baseMd.slice(end).startsWith("\n\n") ? "\n\n" : "";
+      const nextMd = `${baseMd.slice(0, start)}${prefix}${snippet}${suffix}${baseMd.slice(end)}`;
+      setMarkdownDraft(nextMd);
+      onUpdate({ ...task, description: markdownToRichHtml(nextMd) });
+      requestAnimationFrame(() => {
+        el.focus();
+        const caret = start + prefix.length + snippet.length;
+        el.setSelectionRange(caret, caret);
+      });
+      return;
+    }
+
+    const nextMd = baseMd.trim() ? `${baseMd.trim()}\n\n${snippet}` : snippet;
+    setMarkdownDraft(nextMd);
+    onUpdate({ ...task, description: markdownToRichHtml(nextMd) });
+    setEditorMode("markdown");
   };
 
   // In Markdown source mode: pasting a URL over selected text wraps it as [selection](url)
@@ -1078,7 +1178,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <SegmentedTabs<"rich" | "markdown">
+            <SegmentedTabs<"rich" | "markdown" | "preview">
               size="xs"
               value={editorMode}
               onChange={handleModeSwitch}
@@ -1086,16 +1186,34 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 {
                   value: "rich",
                   label: "Rich Text",
-                  title: "Visual formatting with live Markdown shortcuts",
+                  title: hasTableInDescription
+                    ? "Unavailable while a Markdown table is present (use Markdown or Preview)"
+                    : "Visual formatting with live Markdown shortcuts",
                 },
                 {
                   value: "markdown",
                   label: "Markdown",
-                  title: "Edit raw Markdown source directly",
+                  title: "Edit raw Markdown source directly (supports GFM tables)",
+                },
+                {
+                  value: "preview",
+                  label: "Preview",
+                  title: "Preview rendered notes, checklists, links, and tables",
                 },
               ]}
               ariaLabel="Description editor mode"
             />
+            {editorMode === "markdown" && (
+              <ActionButton
+                variant="glass"
+                size="sm"
+                tooltip="Insert a Markdown table template"
+                onClick={handleInsertMarkdownTable}
+              >
+                <Table2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+                <span>Insert Table</span>
+              </ActionButton>
+            )}
             <ActionButton
               variant="glass"
               size="sm"
@@ -1136,20 +1254,59 @@ export const TaskForm: React.FC<TaskFormProps> = ({
               modules={quillModules}
             />
           </div>
+        ) : editorMode === "markdown" ? (
+          <div className="space-y-1.5">
+            <textarea
+              ref={mdTextareaRef}
+              rows={8}
+              value={markdownDraft}
+              onChange={(e) => {
+                const nextMd = e.target.value;
+                setMarkdownDraft(nextMd);
+                onUpdate({ ...task, description: markdownToRichHtml(nextMd) });
+              }}
+              onPaste={handleMarkdownPaste}
+              placeholder="| Title | Link |&#10;| :--- | :--- |&#10;| Deliverable | [Open](https://example.com) |"
+              className="w-full min-h-[11.5rem] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed orven-input placeholder:text-slate-400 dark:placeholder:text-zinc-500 resize-y"
+            />
+            {hasTableInDescription && (
+              <p className="text-[0.6875rem] text-slate-500 dark:text-zinc-400">
+                Markdown table detected — rendered cleanly in{" "}
+                <button
+                  type="button"
+                  onClick={() => handleModeSwitch("preview")}
+                  className="text-emerald-600 dark:text-emerald-400 font-medium hover:underline cursor-pointer"
+                >
+                  Preview
+                </button>
+                , Bill Editor, and HTML/PDF exports.
+              </p>
+            )}
+          </div>
         ) : (
-          <textarea
-            ref={mdTextareaRef}
-            rows={7}
-            value={markdownDraft}
-            onChange={(e) => {
-              const nextMd = e.target.value;
-              setMarkdownDraft(nextMd);
-              onUpdate({ ...task, description: markdownToRichHtml(nextMd) });
+          <div
+            onClick={(e) => {
+              const anchor = (e.target as HTMLElement | null)?.closest("a");
+              if (anchor?.getAttribute("href")) {
+                e.preventDefault();
+                backendService.openExternalUrl(anchor.getAttribute("href")!);
+              }
             }}
-            onPaste={handleMarkdownPaste}
-            placeholder="# Deliverable summary&#10;&#10;- Implemented **responsive grid**&#10;- [x] Verified [staging preview](https://example.com)"
-            className="w-full min-h-[11.5rem] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed orven-input placeholder:text-slate-400 dark:placeholder:text-zinc-500 resize-y"
-          />
+            className="min-h-[11.5rem] max-h-[22rem] overflow-y-auto rounded-xl px-3.5 py-3 orven-subpanel"
+          >
+            {renderRichDescriptionHtml(task.description).trim() ? (
+              <div
+                className="orven-rich-content text-xs sm:text-[0.8125rem] text-slate-700 dark:text-zinc-200 leading-relaxed"
+                dangerouslySetInnerHTML={{
+                  __html: renderRichDescriptionHtml(task.description),
+                }}
+              />
+            ) : (
+              <p className="text-xs text-slate-400 dark:text-zinc-500">
+                Nothing to preview yet. Switch to Rich Text or Markdown to add notes.
+              </p>
+            )}
+          </div>
         )}
       </div>
 

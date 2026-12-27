@@ -1,29 +1,16 @@
-# WorkBills v2.3.100 — Rich Markdown Notes, Smart Shortcuts, Tooltips & Export Polish
+# WorkBills v2.3.110 — Full Markdown Table Support
 
-A feature-packed usability and polish release bringing a much stronger Description & Notes editor, standout invoice attachment links, context-aware keyboard shortcuts, accessible tooltips with shortcut hints, responsive layout hardening, and cleanup of early personal development remnants.
+A focused release adding full GitHub-Flavored Markdown (GFM) table support to **Description & Notes**, **Bill Editor**, **Live Preview**, and all three **HTML / PDF** export themes.
 
 ---
 
 ## ✨ What's New
 
-### 📝 Description & Notes: Smart Hyperlinks & Markdown
-- **Paste URL to Hyperlink**: Select any text in Description & Notes and press `Ctrl+V` with a URL (`https://`, `http://`, `mailto:`, or `www.`) to turn the selection straight into a clickable hyperlink.
-- **Right-Click Link Editing**: Right-click any link or text selection in Description & Notes to **Edit Link** (`Ctrl+K`), **Open Link**, **Copy Link Address**, **Remove Link**, or apply inline formatting.
-- **Live Markdown & Source Toggle**: Type Markdown naturally (`# / ## / ###`, `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, `- [ ]` checklists, `> quote`, `` ``` `` code blocks, `[label](url)`), paste Markdown cleanly, or switch between **Rich Text** and **Markdown** modes at any time.
-
-### 📎 Standout Exported Attachment Links (All 3 Themes)
-- Redesigned Deliverable Asset links across **Modern**, **Minimalist**, and **Corporate** HTML/PDF exports (plus the `jsPDF` fallback) into a clearly separated **Attachments** section with crisp badge styling and icons so links stand out instead of blending into task descriptions.
-
-### 💬 Accessible Tooltips & Shortcut Hints
-- Added hover & keyboard-focus tooltips across the workspace, toolbar, editor, settings, and dialogs — showing helpful descriptions alongside `<kbd>` shortcut chips (`Ctrl+K`, `Ctrl+B`, `Ctrl+S`, `Ctrl+N`, `Ctrl+F`, `Ctrl++ / - / 0`, `Esc`).
-
----
-
-## 🐛 Fixes & Cleanup
-
-- **Shortcut Scoping Fixes**: Pressing `Ctrl+B` in Description & Notes now bolds text cleanly without toggling the sidebar behind the modal; `Ctrl+K` edits links inside notes; and background shortcuts (`Ctrl+S`, `Ctrl+N`, `Ctrl+F`, `/`) stay quiet whenever a modal dialog is open.
-- **Responsive Stability Across Screen Sizes & Ratios**: Hardened layouts across Dashboard, Bill Editor (including Service Period pickers and summary controls), Task Form cost items, Billing History, Settings, and Live Preview so labels, amounts, and pills stay readable at narrow, split-screen, and high-zoom window sizes.
-- **Removed ClickUp & Early Dev Remnants**: Removed the personal `ClickUp task link` field and export toggle (now 14 report field toggles; existing older databases/backups load silently without issue) and replaced personal placeholder examples in Business Profile settings.
+### 📊 Markdown Tables in Notes & Exports
+- **Full GFM Table Parsing & Alignment**: Supports standard Markdown pipe tables (`| Title | Link |`, `| :--- | :---: | ---: |`) with inline links, bold/italic/code formatting inside cells, and round-trip Markdown serialization.
+- **Table-Safe Editing & Live Preview**: Added a **Preview** tab (`Rich Text | Markdown | Preview`) and one-click **Insert Table** button in the Task Editor. Tasks with tables automatically open in **Markdown** mode (and pasting a Markdown table into Rich Text auto-switches to Markdown mode) so table markup is never stripped.
+- **Automatic Upgrade for Saved Tasks**: Previously saved tasks containing raw pipe-table paragraphs immediately render as clean, styled tables in the Bill Editor and exported invoices without needing manual reformatting.
+- **Styled Across All 3 Export Themes**: Dedicated table styling for **Modern**, **Minimalist**, and **Corporate** exports (fully isolated from the outer invoice line-items table) plus clean row output in the `jsPDF` fallback.
 
 ---
 
@@ -31,9 +18,9 @@ A feature-packed usability and polish release bringing a much stronger Descripti
 
 | File | Description |
 | :--- | :--- |
-| **`WorkBills_2.3.100_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
-| **`WorkBills_2.3.100_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
-| **`WorkBills_2.3.100_x64-portable.exe`** | Standalone portable executable (zero installation required) |
+| **`WorkBills_2.3.110_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
+| **`WorkBills_2.3.110_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
+| **`WorkBills_2.3.110_x64-portable.exe`** | Standalone portable executable (zero installation required) |
 
 ---
 

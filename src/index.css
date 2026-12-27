@@ -678,6 +678,9 @@ html:not(.dark) .ql-editor a {
 }
 
 /* Rendered Rich-Text & Markdown Task Notes inside BillEditor */
+.orven-rich-content {
+  overflow-x: auto;
+}
 .orven-rich-content p {
   margin-bottom: 0.375rem;
 }
@@ -756,6 +759,58 @@ html.dark .orven-rich-content pre {
 }
 html.dark .orven-rich-content a {
   color: #34d399;
+}
+.orven-rich-content table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0.5rem 0;
+  font-size: 0.78125rem;
+  line-height: 1.45;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 0.625rem;
+  overflow: hidden;
+}
+html.dark .orven-rich-content table {
+  border-color: rgba(255, 255, 255, 0.085);
+}
+.orven-rich-content th {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.45rem 0.7rem;
+  background: rgba(15, 23, 42, 0.045);
+  color: #0f172a;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+}
+html.dark .orven-rich-content th {
+  background: rgba(255, 255, 255, 0.045);
+  color: #f1f5f9;
+  border-bottom-color: rgba(255, 255, 255, 0.085);
+}
+.orven-rich-content td {
+  padding: 0.425rem 0.7rem;
+  vertical-align: top;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.065);
+}
+html.dark .orven-rich-content td {
+  border-bottom-color: rgba(255, 255, 255, 0.055);
+}
+.orven-rich-content tbody tr:last-child td {
+  border-bottom: none;
+}
+.orven-rich-content tbody tr:hover td {
+  background: rgba(15, 23, 42, 0.025);
+}
+html.dark .orven-rich-content tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.025);
+}
+.orven-rich-content th[align="center"],
+.orven-rich-content td[align="center"] {
+  text-align: center;
+}
+.orven-rich-content th[align="right"],
+.orven-rich-content td[align="right"] {
+  text-align: right;
 }
 
 .ql-editor.ql-blank::before {

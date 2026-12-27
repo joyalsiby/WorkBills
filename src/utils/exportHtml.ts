@@ -26,7 +26,8 @@ import {
   normalizeExportOptions,
   normalizeSenderProfile,
 } from "./invoiceMeta";
-import { sanitizeExternalUrl, sanitizeRichHtml } from "./sanitize";
+import { sanitizeExternalUrl } from "./sanitize";
+import { renderRichDescriptionHtml } from "./richMarkdown";
 
 function escapeHtml(text: string): string {
   return text
@@ -156,22 +157,22 @@ function getThemeStyles(themeStyle: ExportThemeStyle): string {
 
     /* Line items */
     .items { width: 100%; border-collapse: collapse; }
-    .items thead { display: table-header-group; }
-    .items th {
+    .items > thead { display: table-header-group; }
+    .items > thead > tr > th {
       text-align: left;
       font-size: 11.5px;
       font-weight: 600;
       padding: 9px 10px;
       white-space: nowrap;
     }
-    .items td { padding: 5px 10px; font-size: 12.5px; vertical-align: top; }
+    .items > tbody > tr > td { padding: 5px 10px; font-size: 12.5px; vertical-align: top; }
     .items .num { text-align: right; white-space: nowrap; }
     .items .col-rate { width: 16%; }
     .items .col-qty { width: 12%; }
     .items .col-amount { width: 18%; }
     .item-group { break-inside: avoid; page-break-inside: avoid; }
-    .item-group tr.group-head td { padding-top: 16px; padding-bottom: 4px; }
-    .item-group tr.group-head.no-breakdown td { padding-bottom: 14px; }
+    .item-group > tr.group-head > td { padding-top: 16px; padding-bottom: 4px; }
+    .item-group > tr.group-head.no-breakdown > td { padding-bottom: 14px; }
     .group-name { font-size: 13.5px; font-weight: 700; }
     .group-desc { margin-top: 4px; font-size: 12px; line-height: 1.55; }
     .group-desc p { margin: 0 0 4px 0; }
@@ -189,6 +190,36 @@ function getThemeStyles(themeStyle: ExportThemeStyle): string {
     .group-desc pre { margin: 4px 0; padding: 7px 9px; border-radius: 5px; background: #f1f5f9; font-size: 11px; overflow-x: auto; white-space: pre-wrap; }
     .group-desc hr { border: 0; border-top: 1px solid #e2e8f0; margin: 6px 0; }
     .group-desc a { text-decoration: underline; text-underline-offset: 2px; }
+    .group-desc table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 11.8px;
+      line-height: 1.45;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+    }
+    .group-desc th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 10px;
+      background: #f8fafc;
+      color: #334155;
+      border-bottom: 1px solid #cbd5e1;
+      white-space: normal;
+    }
+    .group-desc td {
+      padding: 5.5px 10px;
+      font-size: 11.8px;
+      color: #334155;
+      vertical-align: top;
+      border-bottom: 1px solid #eef2f6;
+      background: transparent;
+    }
+    .group-desc tbody tr:last-child td { border-bottom: none; }
+    .group-desc th[align="center"], .group-desc td[align="center"] { text-align: center; }
+    .group-desc th[align="right"], .group-desc td[align="right"] { text-align: right; }
 
     /* Standout Deliverable Attachment Links */
     .group-assets {
@@ -226,10 +257,10 @@ function getThemeStyles(themeStyle: ExportThemeStyle): string {
       height: 11px;
       opacity: 0.72;
     }
-    .item-group tr.line td.line-label { padding-left: 22px; }
-    .item-group tr.line:last-child td { padding-bottom: 14px; }
-    .item-group tr.group-subtotal td { padding-top: 4px; padding-bottom: 14px; font-size: 12px; }
-    .item-group tr.group-subtotal td.num { font-weight: 600; }
+    .item-group > tr.line > td.line-label { padding-left: 22px; }
+    .item-group > tr.line:last-child > td { padding-bottom: 14px; }
+    .item-group > tr.group-subtotal > td { padding-top: 4px; padding-bottom: 14px; font-size: 12px; }
+    .item-group > tr.group-subtotal > td.num { font-weight: 600; }
 
     /* Totals */
     .summary-wrap {
@@ -284,18 +315,21 @@ function getThemeStyles(themeStyle: ExportThemeStyle): string {
         .meta-table td.meta-label { color: #6b7280; }
         .meta-table td.meta-value { color: #111827; font-weight: 500; }
         .subject { color: #374151; }
-        .items th { color: #6b7280; border-bottom: 1px solid #d1d5db; }
-        .items th:first-child, .items td:first-child { padding-left: 0; }
-        .items th:last-child, .items td:last-child { padding-right: 0; }
-        .item-group tr.line td.line-label { padding-left: 14px; }
-        .item-group + .item-group tr.group-head td { border-top: 1px solid #f3f4f6; }
+        .items > thead > tr > th { color: #6b7280; border-bottom: 1px solid #d1d5db; }
+        .items > thead > tr > th:first-child, .items > tbody > tr > td:first-child { padding-left: 0; }
+        .items > thead > tr > th:last-child, .items > tbody > tr > td:last-child { padding-right: 0; }
+        .item-group > tr.line > td.line-label { padding-left: 14px; }
+        .item-group + .item-group > tr.group-head > td { border-top: 1px solid #f3f4f6; }
         .group-name { font-weight: 600; color: #111827; }
         .group-desc { color: #6b7280; }
+        .group-desc table { border-color: #e5e7eb; }
+        .group-desc th { background: #f9fafb; color: #374151; border-bottom-color: #d1d5db; }
+        .group-desc td { color: #374151; border-bottom-color: #f3f4f6; }
         .assets-label { color: #4b5563; }
         .asset-chip { background: #f8fafc; color: #111827; border: 1px solid #cbd5e1; border-radius: 5px; }
         .asset-chip:hover { background: #f1f5f9; border-color: #94a3b8; }
-        .items td { color: #1f2937; }
-        .item-group tr.group-subtotal td { color: #6b7280; }
+        .items > tbody > tr > td { color: #1f2937; }
+        .item-group > tr.group-subtotal > td { color: #6b7280; }
         .summary-table td { color: #4b5563; }
         .summary-table td.sum-val { color: #111827; }
         .summary-table tr.sum-grand td { color: #111827; border-top: 2px solid #111827; padding-top: 12px; }
@@ -325,18 +359,21 @@ function getThemeStyles(themeStyle: ExportThemeStyle): string {
         .meta-table td.meta-label { background: #f4f6f9; color: #1e3a5f; font-weight: 600; font-size: 11.5px; }
         .meta-table td.meta-value { color: #111827; }
         .subject { color: #374151; padding: 8px 12px; background: #f4f6f9; border-left: 3px solid #1e3a5f; }
-        .items th { background: #1e3a5f; color: #ffffff; text-transform: uppercase; letter-spacing: 0.06em; font-size: 10.5px; }
-        .item-group tr.group-head td { background: #f4f6f9; border-top: 1px solid #d5dbe3; padding-top: 9px; padding-bottom: 9px; }
-        .item-group tr.group-head.no-breakdown td { padding-bottom: 9px; }
-        .item-group tr.group-head + tr.line td { padding-top: 8px; }
-        .item-group tr.line:last-child td { padding-bottom: 10px; }
-        .item-group tr.group-subtotal td { padding-bottom: 10px; color: #4b5563; }
+        .items > thead > tr > th { background: #1e3a5f; color: #ffffff; text-transform: uppercase; letter-spacing: 0.06em; font-size: 10.5px; }
+        .item-group > tr.group-head > td { background: #f4f6f9; border-top: 1px solid #d5dbe3; padding-top: 9px; padding-bottom: 9px; }
+        .item-group > tr.group-head.no-breakdown > td { padding-bottom: 9px; }
+        .item-group > tr.group-head + tr.line > td { padding-top: 8px; }
+        .item-group > tr.line:last-child > td { padding-bottom: 10px; }
+        .item-group > tr.group-subtotal > td { padding-bottom: 10px; color: #4b5563; }
         .group-name { color: #1e3a5f; }
         .group-desc { color: #4b5563; }
+        .group-desc table { border-color: #d5dbe3; background: #ffffff; }
+        .group-desc th { background: #eef2f7; color: #1e3a5f; border-bottom-color: #c7d2e0; }
+        .group-desc td { color: #374151; border-bottom-color: #e5e9ef; }
         .assets-label { color: #1e3a5f; }
         .asset-chip { background: #eef2f7; color: #1e3a5f; border: 1px solid #c7d2e0; border-left: 3px solid #1e3a5f; border-radius: 3px; }
         .asset-chip:hover { background: #e2e8f0; }
-        .items td { color: #1f2937; }
+        .items > tbody > tr > td { color: #1f2937; }
         .items { border-bottom: 2px solid #1e3a5f; }
         .summary-table td { padding: 6px 12px; color: #374151; }
         .summary-table td.sum-val { color: #111827; }
@@ -365,19 +402,22 @@ function getThemeStyles(themeStyle: ExportThemeStyle): string {
         .meta-table td.meta-label { color: #64748b; }
         .meta-table td.meta-value { color: #0f172a; }
         .subject { color: #334155; }
-        .items th { background: #f1f5f9; color: #475569; }
-        .items th:first-child { border-radius: 8px 0 0 8px; }
-        .items th:last-child { border-radius: 0 8px 8px 0; }
-        .item-group + .item-group tr.group-head td { border-top: 1px solid #eef2f6; }
+        .items > thead > tr > th { background: #f1f5f9; color: #475569; }
+        .items > thead > tr > th:first-child { border-radius: 8px 0 0 8px; }
+        .items > thead > tr > th:last-child { border-radius: 0 8px 8px 0; }
+        .item-group + .item-group > tr.group-head > td { border-top: 1px solid #eef2f6; }
         .group-name { color: #0f172a; }
         .group-desc { color: #64748b; }
         .group-desc blockquote { border-left-color: #10b981; }
+        .group-desc table { border-color: #e2e8f0; }
+        .group-desc th { background: #f8fafc; color: #0f172a; border-bottom-color: #cbd5e1; }
+        .group-desc td { color: #334155; border-bottom-color: #f1f5f9; }
         .assets-label { color: #059669; }
         .asset-chip { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 6px; }
         .asset-chip:hover { background: #d1fae5; border-color: #6ee7b7; }
-        .items td { color: #334155; }
-        .item-group tr.group-subtotal td { color: #64748b; }
-        .item-group tr.group-subtotal td.num { color: #0f172a; }
+        .items > tbody > tr > td { color: #334155; }
+        .item-group > tr.group-subtotal > td { color: #64748b; }
+        .item-group > tr.group-subtotal > td.num { color: #0f172a; }
         .summary-table { border-collapse: separate; border-spacing: 0; }
         .summary-table td { padding: 5px 14px; color: #475569; }
         .summary-table td.sum-val { color: #0f172a; }
@@ -516,7 +556,9 @@ export function generateBillHtml(
         }
       }
 
-      const descHtml = task.description ? sanitizeRichHtml(task.description) : "";
+      const descHtml = task.description
+        ? renderRichDescriptionHtml(task.description)
+        : "";
       const headInner = `
         <div class="group-name">${escapeHtml(task.name || "Untitled Task")}</div>
         ${descHtml && descHtml.replace(/<[^>]*>/g, "").trim() ? `<div class="group-desc">${descHtml}</div>` : ""}
@@ -678,6 +720,8 @@ export function generateBillHtml(
 
 function stripHtmlToPlainText(html: string): string {
   return html
+    .replace(/<\/t[hd]>\s*<t[hd][^>]*>/gi, "  |  ")
+    .replace(/<\/tr>/gi, "\n")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/p>/gi, "\n")
     .replace(/<\/li>/gi, "\n")
@@ -687,6 +731,7 @@ function stripHtmlToPlainText(html: string): string {
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 

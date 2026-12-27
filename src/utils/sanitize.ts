@@ -49,7 +49,15 @@ const ALLOWED_TAGS = new Set([
   "sup",
   "pre",
   "code",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
 ]);
+
+const ALLOWED_TABLE_ALIGNS = new Set(["left", "center", "right"]);
 
 const DROP_WITH_CONTENT_TAGS = new Set([
   "script",
@@ -113,6 +121,14 @@ function serializeSanitizedNode(node: Node): string {
     if (checked === "true" || checked === "false") {
       return `<ul data-checked="${checked}">${childrenHtml}</ul>`;
     }
+  }
+
+  if (tag === "th" || tag === "td") {
+    const rawAlign = (el.getAttribute("align") || "").trim().toLowerCase();
+    if (ALLOWED_TABLE_ALIGNS.has(rawAlign)) {
+      return `<${tag} align="${rawAlign}">${childrenHtml}</${tag}>`;
+    }
+    return `<${tag}>${childrenHtml}</${tag}>`;
   }
 
   if (tag === "a") {

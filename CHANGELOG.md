@@ -14,6 +14,17 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 
 ---
 
+## [2.3.110] - 2026-12-27
+
+### Added
+- **Full GitHub-Flavored Markdown (GFM) Table Support in Description & Notes**:
+  - Added full GFM pipe-table parsing and round-trip Markdown serialization (`| Col | Col |`, `:---` / `:---:` / `---:` alignments, inline links/formatting inside cells, and escaped pipes) in `src/utils/richMarkdown.ts` and allowlisted `table` / `thead` / `tbody` / `tr` / `th` / `td` (with validated `align`) in `src/utils/sanitize.ts`.
+  - Added a live **Preview** tab (`Rich Text | Markdown | Preview`) and a one-click **Insert Table** button in `TaskForm.tsx`, plus automatic table-safe protection so tasks containing tables open directly in Markdown mode (and pasting a Markdown table into Rich Text mode auto-switches to Markdown mode) without Quill stripping `<table>` elements.
+  - Added automatic upgrade rendering (`renderRichDescriptionHtml`) so existing bills saved with raw pipe-table paragraphs immediately render as formatted HTML tables in `BillEditor` and all exports.
+  - Styled Markdown tables cleanly for both Dark/Light themes in `src/index.css` and isolated nested `.group-desc table` rules from the outer invoice `.items` table across **Modern**, **Minimalist**, and **Corporate** HTML/PDF exports (plus readable row formatting in the `jsPDF` fallback).
+
+---
+
 ## [2.3.100] - 2026-12-26
 
 ### Added

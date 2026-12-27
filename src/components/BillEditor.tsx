@@ -57,7 +57,7 @@ import {
   toClientSnapshot,
 } from "../utils/invoiceMeta";
 import { backendService } from "../services/backend";
-import { sanitizeRichHtml } from "../utils/sanitize";
+import { renderRichDescriptionHtml } from "../utils/richMarkdown";
 import { TaskForm } from "./TaskForm";
 import { ClientModal } from "./ClientModal";
 import { InvoicePreviewModal } from "./InvoicePreviewModal";
@@ -1125,9 +1125,22 @@ export const BillEditor: React.FC = () => {
                           {task.description &&
                             !isDescriptionEmpty(task.description) && (
                               <div
+                                onClick={(e) => {
+                                  const anchor = (
+                                    e.target as HTMLElement | null
+                                  )?.closest("a");
+                                  if (anchor?.getAttribute("href")) {
+                                    e.preventDefault();
+                                    backendService.openExternalUrl(
+                                      anchor.getAttribute("href")!
+                                    );
+                                  }
+                                }}
                                 className="orven-rich-content text-xs sm:text-[0.8125rem] text-slate-600 dark:text-zinc-300 leading-relaxed"
                                 dangerouslySetInnerHTML={{
-                                  __html: sanitizeRichHtml(task.description),
+                                  __html: renderRichDescriptionHtml(
+                                    task.description
+                                  ),
                                 }}
                               />
                             )}
