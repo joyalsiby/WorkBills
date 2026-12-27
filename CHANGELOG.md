@@ -14,6 +14,14 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 
 ---
 
+## [2.3.120] - 2026-12-27
+
+### Added
+- **Resizable Rich Text & Preview Editors**: Enabled vertical drag-resizing (`resize: vertical`) on the Rich Text editor container and Preview pane in `TaskForm.tsx` / `src/index.css` so all three description modes (`Rich Text`, `Markdown`, `Preview`) can be expanded vertically to match long deliverable notes.
+- **Rich Text Toolbar Table Button & Visual Table Builder**: Added a dedicated **Insert Table** icon button directly inside the Rich Text snow toolbar (and linked the Markdown **Insert Table** button to the same modal), opening an interactive visual Table Builder dialog (`Add/Remove Columns`, `Add/Remove Rows`, inline Markdown cell support) that inserts clean GFM tables seamlessly.
+
+---
+
 ## [2.3.110] - 2026-12-27
 
 ### Added

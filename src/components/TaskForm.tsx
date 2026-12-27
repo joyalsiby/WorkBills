@@ -148,8 +148,51 @@ const TOOLBAR_TOOLTIPS: {
   { selector: 'button.ql-list[value="check"]', label: "Checklist" },
   { selector: "button.ql-blockquote", label: "Blockquote" },
   { selector: "button.ql-code-block", label: "Code block" },
+  { selector: "button.ql-insertTable", label: "Insert table" },
   { selector: "button.ql-clean", label: "Clear formatting" },
 ];
+
+const TABLE_ICON_SVG =
+  '<svg viewBox="0 0 18 18" fill="none"><rect class="ql-stroke" x="2.5" y="3" width="13" height="12" rx="1.5" stroke-width="1.35"/><line class="ql-stroke" x1="2.5" y1="7" x2="15.5" y2="7" stroke-width="1.35"/><line class="ql-stroke" x1="2.5" y1="11" x2="15.5" y2="11" stroke-width="1.35"/><line class="ql-stroke" x1="9" y1="3" x2="9" y2="15" stroke-width="1.35"/></svg>';
+
+type TableColAlign = "left" | "center" | "right";
+
+interface TableBuilderState {
+  headers: string[];
+  aligns: TableColAlign[];
+  rows: string[][];
+}
+
+function createInitialTableBuilder(): TableBuilderState {
+  return {
+    headers: ["Column 1", "Column 2"],
+    aligns: ["left", "left"],
+    rows: [
+      ["", ""],
+      ["", ""],
+    ],
+  };
+}
+
+function escapeMdTableCell(val: string): string {
+  return val.replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim();
+}
+
+function buildMarkdownFromTableBuilder(state: TableBuilderState): string {
+  const headerLine = `| ${state.headers
+    .map((h, i) => escapeMdTableCell(h) || `Column ${i + 1}`)
+    .join(" | ")} |`;
+  const delimLine = `| ${state.aligns
+    .map((a) => (a === "center" ? ":---:" : a === "right" ? "---:" : ":---"))
+    .join(" | ")} |`;
+  const bodyLines = state.rows.map(
+    (r) =>
+      `| ${state.headers
+        .map((_, colIdx) => escapeMdTableCell(r[colIdx] || ""))
+        .join(" | ")} |`
+  );
+  return [headerLine, delimLine, ...bodyLines].join("\n");
+}
 
 const MARKDOWN_TIPS = [
   { syntax: "# / ## / ###", desc: "Headings" },
@@ -255,6 +298,9 @@ export const TaskForm: React.FC<TaskFormProps> = ({
 
   const [linkDialog, setLinkDialog] = useState<LinkEditState | null>(null);
   const [linkUrlError, setLinkUrlError] = useState(false);
+  const [tableBuilder, setTableBuilder] = useState<TableBuilderState | null>(
+    null
+  );
   const [toolbarTip, setToolbarTip] = useState<ToolbarTipState | null>(null);
 
   const quillRef = useRef<ReactQuill | null>(null);
@@ -264,11 +310,11 @@ export const TaskForm: React.FC<TaskFormProps> = ({
   const isTransformingMdRef = useRef(false);
 
   useEffect(() => {
-    onNestedDialogChange?.(Boolean(linkDialog));
+    onNestedDialogChange?.(Boolean(linkDialog || tableBuilder));
     return () => {
       onNestedDialogChange?.(false);
     };
-  }, [linkDialog, onNestedDialogChange]);
+  }, [linkDialog, tableBuilder, onNestedDialogChange]);
 
   const getQuill = useCallback((): QuillEditorLike | null => {
     const editor = quillRef.current?.getEditor?.();
@@ -336,10 +382,28 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     };
   }, [linkDialog]);
 
+  // Trap Escape inside Table Builder so parent Task dialog stays open
+  useEffect(() => {
+    if (!tableBuilder) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setTableBuilder(null);
+      }
+    };
+    document.addEventListener("keydown", onEsc, true);
+    return () => document.removeEventListener("keydown", onEsc, true);
+  }, [tableBuilder]);
+
   const openLinkEditorRef = useRef(openLinkEditorForSelection);
   useEffect(() => {
     openLinkEditorRef.current = openLinkEditorForSelection;
   }, [openLinkEditorForSelection]);
+
+  const openTableBuilderRef = useRef(() => {
+    setTableBuilder(createInitialTableBuilder());
+  });
 
   const quillModules = useMemo(
     () => ({
@@ -349,12 +413,15 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           ["bold", "italic", "underline", "strike", "code"],
           ["link"],
           [{ list: "ordered" }, { list: "bullet" }, { list: "check" }],
-          ["blockquote", "code-block"],
+          ["blockquote", "code-block", "insertTable"],
           ["clean"],
         ],
         handlers: {
           link: () => {
             openLinkEditorRef.current();
+          },
+          insertTable: () => {
+            openTableBuilderRef.current();
           },
         },
       },
@@ -598,6 +665,12 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     if (!toolbar) return;
 
     const cleanups: (() => void)[] = [];
+    const tableBtn = toolbar.querySelector(
+      "button.ql-insertTable"
+    ) as HTMLElement | null;
+    if (tableBtn && !tableBtn.innerHTML.trim()) {
+      tableBtn.innerHTML = TABLE_ICON_SVG;
+    }
     for (const def of TOOLBAR_TOOLTIPS) {
       const el = toolbar.querySelector(def.selector) as HTMLElement | null;
       if (!el) continue;
@@ -968,35 +1041,52 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     setEditorMode("preview");
   };
 
-  const handleInsertMarkdownTable = () => {
-    const snippet =
-      "| Title | Details |\n| :--- | :--- |\n| Item 1 | Description |\n| Item 2 | Description |";
+  const handleOpenTableBuilder = () => {
+    setTableBuilder(createInitialTableBuilder());
+  };
+
+  const handleConfirmInsertTable = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!tableBuilder) return;
+
+    const snippet = buildMarkdownFromTableBuilder(tableBuilder);
     const baseMd =
       editorMode === "markdown"
         ? markdownDraft
         : richHtmlToMarkdown(task.description);
 
+    let nextMd: string;
+    let caretAfter: number | null = null;
     if (editorMode === "markdown" && mdTextareaRef.current) {
       const el = mdTextareaRef.current;
       const start = el.selectionStart ?? baseMd.length;
       const end = el.selectionEnd ?? baseMd.length;
-      const prefix = start > 0 && !baseMd.slice(0, start).endsWith("\n\n") ? "\n\n" : "";
-      const suffix = end < baseMd.length && !baseMd.slice(end).startsWith("\n\n") ? "\n\n" : "";
-      const nextMd = `${baseMd.slice(0, start)}${prefix}${snippet}${suffix}${baseMd.slice(end)}`;
-      setMarkdownDraft(nextMd);
-      onUpdate({ ...task, description: markdownToRichHtml(nextMd) });
-      requestAnimationFrame(() => {
-        el.focus();
-        const caret = start + prefix.length + snippet.length;
-        el.setSelectionRange(caret, caret);
-      });
-      return;
+      const prefix =
+        start > 0 && !baseMd.slice(0, start).endsWith("\n\n") ? "\n\n" : "";
+      const suffix =
+        end < baseMd.length && !baseMd.slice(end).startsWith("\n\n")
+          ? "\n\n"
+          : "";
+      nextMd = `${baseMd.slice(0, start)}${prefix}${snippet}${suffix}${baseMd.slice(end)}`;
+      caretAfter = start + prefix.length + snippet.length;
+    } else {
+      nextMd = baseMd.trim() ? `${baseMd.trim()}\n\n${snippet}` : snippet;
     }
 
-    const nextMd = baseMd.trim() ? `${baseMd.trim()}\n\n${snippet}` : snippet;
     setMarkdownDraft(nextMd);
     onUpdate({ ...task, description: markdownToRichHtml(nextMd) });
-    setEditorMode("markdown");
+    setTableBuilder(null);
+
+    if (editorMode === "rich") {
+      setEditorMode("markdown");
+      showToast("Inserted table and switched to Markdown mode to preserve formatting.");
+    } else if (caretAfter !== null && mdTextareaRef.current) {
+      const pos = caretAfter;
+      requestAnimationFrame(() => {
+        mdTextareaRef.current?.focus();
+        mdTextareaRef.current?.setSelectionRange(pos, pos);
+      });
+    }
   };
 
   // In Markdown source mode: pasting a URL over selected text wraps it as [selection](url)
@@ -1207,8 +1297,8 @@ export const TaskForm: React.FC<TaskFormProps> = ({
               <ActionButton
                 variant="glass"
                 size="sm"
-                tooltip="Insert a Markdown table template"
-                onClick={handleInsertMarkdownTable}
+                tooltip="Build and insert a Markdown table"
+                onClick={handleOpenTableBuilder}
               >
                 <Table2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
                 <span>Insert Table</span>
@@ -1292,7 +1382,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 backendService.openExternalUrl(anchor.getAttribute("href")!);
               }
             }}
-            className="min-h-[11.5rem] max-h-[22rem] overflow-y-auto rounded-xl px-3.5 py-3 orven-subpanel"
+            className="h-[11.5rem] min-h-[9.25rem] max-h-[38rem] resize-y overflow-y-auto rounded-xl px-3.5 py-3 orven-subpanel"
           >
             {renderRichDescriptionHtml(task.description).trim() ? (
               <div
@@ -1606,6 +1696,242 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 {toolbarTip.shortcut}
               </kbd>
             )}
+          </div>,
+          document.body
+        )}
+
+      {/* Portaled Orven Visual Table Builder Dialog */}
+      {tableBuilder &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9995] flex items-center justify-center p-4 bg-slate-900/45 dark:bg-black/70 backdrop-blur-[2px]"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setTableBuilder(null);
+            }}
+          >
+            <form
+              role="dialog"
+              aria-modal="true"
+              aria-label="Insert Table"
+              onSubmit={handleConfirmInsertTable}
+              onClick={(e) => e.stopPropagation()}
+              className="orven-dialog-enter w-full max-w-2xl max-h-[85dvh] flex flex-col overflow-hidden rounded-2xl orven-card shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] border border-slate-200/90 dark:border-white/[0.1]"
+            >
+              <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-slate-200/70 dark:border-white/[0.06] shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <Table2 className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Insert Table
+                    </h4>
+                    <p className="text-[0.6875rem] text-slate-500 dark:text-zinc-400">
+                      Cells support inline Markdown like [Link](https://...) and **bold**
+                    </p>
+                  </div>
+                </div>
+                <IconActionButton
+                  size="sm"
+                  tooltip="Close"
+                  shortcut="Esc"
+                  onClick={() => setTableBuilder(null)}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </IconActionButton>
+              </div>
+
+              <div className="p-4 sm:p-5 space-y-3 overflow-y-auto flex-1 min-h-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
+                    {tableBuilder.headers.length} columns × {tableBuilder.rows.length} rows
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ActionButton
+                      variant="glass"
+                      size="sm"
+                      disabled={tableBuilder.headers.length >= 6}
+                      onClick={() =>
+                        setTableBuilder((prev) =>
+                          prev
+                            ? {
+                                headers: [
+                                  ...prev.headers,
+                                  `Column ${prev.headers.length + 1}`,
+                                ],
+                                aligns: [...prev.aligns, "left"],
+                                rows: prev.rows.map((r) => [...r, ""]),
+                              }
+                            : prev
+                        )
+                      }
+                    >
+                      <Plus className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>Add Column</span>
+                    </ActionButton>
+                    <ActionButton
+                      variant="glass"
+                      size="sm"
+                      disabled={tableBuilder.rows.length >= 20}
+                      onClick={() =>
+                        setTableBuilder((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                rows: [
+                                  ...prev.rows,
+                                  Array(prev.headers.length).fill(""),
+                                ],
+                              }
+                            : prev
+                        )
+                      }
+                    >
+                      <Plus className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>Add Row</span>
+                    </ActionButton>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-white/[0.08]">
+                  <table className="w-full border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-100/80 dark:bg-white/[0.04]">
+                        {tableBuilder.headers.map((header, colIdx) => (
+                          <th
+                            key={colIdx}
+                            className="p-2 border-b border-slate-200/80 dark:border-white/[0.08] min-w-[8.5rem]"
+                          >
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="text"
+                                value={header}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setTableBuilder((prev) =>
+                                    prev
+                                      ? {
+                                          ...prev,
+                                          headers: prev.headers.map((h, i) =>
+                                            i === colIdx ? val : h
+                                          ),
+                                        }
+                                      : prev
+                                  );
+                                }}
+                                placeholder={`Column ${colIdx + 1}`}
+                                className="w-full min-w-0 h-7 px-2 rounded-md orven-input text-xs font-semibold"
+                              />
+                              {tableBuilder.headers.length > 1 && (
+                                <IconActionButton
+                                  size="xs"
+                                  variant="danger"
+                                  tooltip="Remove column"
+                                  onClick={() =>
+                                    setTableBuilder((prev) =>
+                                      prev
+                                        ? {
+                                            headers: prev.headers.filter(
+                                              (_, i) => i !== colIdx
+                                            ),
+                                            aligns: prev.aligns.filter(
+                                              (_, i) => i !== colIdx
+                                            ),
+                                            rows: prev.rows.map((r) =>
+                                              r.filter((_, i) => i !== colIdx)
+                                            ),
+                                          }
+                                        : prev
+                                    )
+                                  }
+                                >
+                                  <X className="w-3 h-3" />
+                                </IconActionButton>
+                              )}
+                            </div>
+                          </th>
+                        ))}
+                        <th className="w-8 border-b border-slate-200/80 dark:border-white/[0.08]" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tableBuilder.rows.map((row, rowIdx) => (
+                        <tr
+                          key={rowIdx}
+                          className="border-b last:border-b-0 border-slate-200/60 dark:border-white/[0.05]"
+                        >
+                          {tableBuilder.headers.map((_, colIdx) => (
+                            <td key={colIdx} className="p-1.5">
+                              <input
+                                type="text"
+                                value={row[colIdx] || ""}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setTableBuilder((prev) =>
+                                    prev
+                                      ? {
+                                          ...prev,
+                                          rows: prev.rows.map((r, ri) =>
+                                            ri === rowIdx
+                                              ? r.map((c, ci) =>
+                                                  ci === colIdx ? val : c
+                                                )
+                                              : r
+                                          ),
+                                        }
+                                      : prev
+                                  );
+                                }}
+                                placeholder="Cell value..."
+                                className="w-full min-w-0 h-7 px-2 rounded-md orven-input text-xs"
+                              />
+                            </td>
+                          ))}
+                          <td className="p-1.5 text-center">
+                            {tableBuilder.rows.length > 1 && (
+                              <IconActionButton
+                                size="xs"
+                                variant="danger"
+                                tooltip="Remove row"
+                                onClick={() =>
+                                  setTableBuilder((prev) =>
+                                    prev
+                                      ? {
+                                          ...prev,
+                                          rows: prev.rows.filter(
+                                            (_, ri) => ri !== rowIdx
+                                          ),
+                                        }
+                                      : prev
+                                  )
+                                }
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </IconActionButton>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-200/70 dark:border-white/[0.06] bg-slate-50/70 dark:bg-black/20 shrink-0">
+                <ActionButton
+                  variant="glass"
+                  size="sm"
+                  onClick={() => setTableBuilder(null)}
+                >
+                  Cancel
+                </ActionButton>
+                <ActionButton type="submit" variant="pearl" size="sm">
+                  <Table2 className="w-3.5 h-3.5" />
+                  <span>Insert Table</span>
+                </ActionButton>
+              </div>
+            </form>
           </div>,
           document.body
         )}

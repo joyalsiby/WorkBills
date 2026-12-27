@@ -1,16 +1,17 @@
-# WorkBills v2.3.110 — Full Markdown Table Support
+# WorkBills v2.3.120 — Resizable Rich Text Editor & Visual Table Builder
 
-A focused release adding full GitHub-Flavored Markdown (GFM) table support to **Description & Notes**, **Bill Editor**, **Live Preview**, and all three **HTML / PDF** export themes.
+A focused polish release making **Description & Notes** equally capable in both Rich Text and Markdown modes.
 
 ---
 
 ## ✨ What's New
 
-### 📊 Markdown Tables in Notes & Exports
-- **Full GFM Table Parsing & Alignment**: Supports standard Markdown pipe tables (`| Title | Link |`, `| :--- | :---: | ---: |`) with inline links, bold/italic/code formatting inside cells, and round-trip Markdown serialization.
-- **Table-Safe Editing & Live Preview**: Added a **Preview** tab (`Rich Text | Markdown | Preview`) and one-click **Insert Table** button in the Task Editor. Tasks with tables automatically open in **Markdown** mode (and pasting a Markdown table into Rich Text auto-switches to Markdown mode) so table markup is never stripped.
-- **Automatic Upgrade for Saved Tasks**: Previously saved tasks containing raw pipe-table paragraphs immediately render as clean, styled tables in the Bill Editor and exported invoices without needing manual reformatting.
-- **Styled Across All 3 Export Themes**: Dedicated table styling for **Modern**, **Minimalist**, and **Corporate** exports (fully isolated from the outer invoice line-items table) plus clean row output in the `jsPDF` fallback.
+### ↔️ Vertically Resizable Rich Text & Preview Panes
+- Added the same bottom-right vertical drag-resize handle from Markdown mode to both the **Rich Text** editor and **Preview** pane (`src/index.css`, `TaskForm.tsx`), so you can drag to expand notes comfortably without clipping toolbar dropdowns.
+
+### 📊 Table Button in Rich Text Toolbar + Visual Table Builder
+- Added an **Insert Table** button right inside the **Rich Text** formatting toolbar (with Orven tooltip) alongside Markdown mode's **Insert Table** action.
+- Clicking it opens a visual **Insert Table** dialog where you can add/remove columns and rows, type headers and cells (including inline Markdown links like `[Link](https://...)`), and insert a clean table into your task notes.
 
 ---
 
@@ -18,9 +19,9 @@ A focused release adding full GitHub-Flavored Markdown (GFM) table support to **
 
 | File | Description |
 | :--- | :--- |
-| **`WorkBills_2.3.110_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
-| **`WorkBills_2.3.110_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
-| **`WorkBills_2.3.110_x64-portable.exe`** | Standalone portable executable (zero installation required) |
+| **`WorkBills_2.3.120_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
+| **`WorkBills_2.3.120_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
+| **`WorkBills_2.3.120_x64-portable.exe`** | Standalone portable executable (zero installation required) |
 
 ---
 
