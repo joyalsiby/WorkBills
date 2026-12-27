@@ -1,15 +1,15 @@
-# WorkBills v2.4.110 — Zero-Rate-Limit Auto-Updater
+# WorkBills v2.4.120 — Calm 12-Hour Update Cadence & Flicker Fix
 
-A focused reliability update that eliminates `GitHub API rate limit reached` errors when checking for updates.
+A focused bugfix release stopping repeated background update checks and eliminating `Checking...` / `Up to date` badge and banner flicker in Settings.
 
 ---
 
 ## 🛠️ What's Fixed
 
-### 🚫 Zero-Rate-Limit Update Checks
-- **Static `latest.json` Release Manifest**: Every GitHub Release now publishes a lightweight `latest.json` manifest served via GitHub's release CDN (`releases/latest/download/latest.json`) — completely bypassing GitHub's 60 req/hr unauthenticated API limit.
-- **Native 3-Stage Lookup (`src-tauri/src/lib.rs`, `local-backend/server.mjs`)**: Checks `latest.json` first, falls back to the GitHub API when unthrottled, and falls back to resolving the `/releases/latest` redirect tag so update checks succeed even on shared IPs or VPNs where `api.github.com` is throttled.
-- **ETag Conditional Caching**: Browser fallback mode now caches `ETag` (`If-None-Match`) responses so `304 Not Modified` checks consume zero API quota.
+### 🔕 Fixed Repeated Background Update Loop & UI Flicker
+- **Eliminated Re-Trigger Loop**: Fixed a React effect dependency cycle in `AppContext.tsx` that caused automatic update checks to repeatedly re-run after each check completed.
+- **Calm 12-Hour Cadence**: Reduced automatic update checks to **at most once every 12 hours** (remembered across app restarts via `lastCheckedAt`, with a 6-hour cooldown when reconnecting online).
+- **Zero Badge / Banner Flicker**: Silent background checks no longer toggle `Up to date` to `Checking...` or collapse/re-expand the status banner — `Checking...` only appears when you manually click **Check for Updates**.
 
 ---
 
@@ -17,9 +17,9 @@ A focused reliability update that eliminates `GitHub API rate limit reached` err
 
 | File | Description |
 | :--- | :--- |
-| **`WorkBills_2.4.110_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
-| **`WorkBills_2.4.110_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
-| **`WorkBills_2.4.110_x64-portable.exe`** | Standalone portable executable (zero installation required) |
+| **`WorkBills_2.4.120_x64-setup.exe`** | Recommended Windows NSIS installer (per-user, embedded WebView2 Bootstrapper) |
+| **`WorkBills_2.4.120_x64_en-US.msi`** | Windows MSI package for machine-wide or managed installations |
+| **`WorkBills_2.4.120_x64-portable.exe`** | Standalone portable executable (zero installation required) |
 
 ---
 

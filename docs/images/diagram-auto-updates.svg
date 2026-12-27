@@ -22,9 +22,9 @@
     <rect x="16" y="16" width="66" height="22" rx="6" fill="rgba(56,189,248,0.16)" />
     <text x="49" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#38bdf8">1 · CHECK</text>
     <text x="16" y="62" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">Background Check</text>
-    <text x="16" y="84" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">Runs silently on launch,</text>
-    <text x="16" y="102" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">when returning online, &amp;</text>
-    <text x="16" y="120" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">every 4 hours via GitHub.</text>
+    <text x="16" y="84" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">Runs silently at most once</text>
+    <text x="16" y="102" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">every 12 hours via static</text>
+    <text x="16" y="120" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">latest.json (0 API quota).</text>
   </g>
 
   <g stroke="#34d399" stroke-width="2" stroke-linecap="round">

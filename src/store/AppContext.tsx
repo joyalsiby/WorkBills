@@ -557,6 +557,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [dbPath, showToast]);
 
+  const updateInfoRef = useRef<UpdateInfo | null>(updateInfo);
+  useEffect(() => {
+    updateInfoRef.current = updateInfo;
+  }, [updateInfo]);
+
   const hasUnsavedChangesRef = useRef(hasUnsavedChanges);
   useEffect(() => {
     hasUnsavedChangesRef.current = hasUnsavedChanges;
@@ -567,7 +572,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     downloadedPathRef.current = downloadedPath;
   }, [downloadedPath]);
 
-  const lastAutoCheckMsRef = useRef<number>(0);
+  const isCheckingUpdatesRef = useRef<boolean>(false);
+  const lastAutoCheckMsRef = useRef<number>((() => {
+    try {
+      const saved = localStorage.getItem(UPDATE_LAST_CHECKED_KEY);
+      if (saved) {
+        const ms = Date.parse(saved);
+        if (Number.isFinite(ms)) return ms;
+      }
+    } catch {
+      // ignore
+    }
+    return 0;
+  })());
 
   const launchInstallerAtPath = useCallback(
     async (targetPath: string) => {
@@ -597,7 +614,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       options?: { silent?: boolean; infoOverride?: UpdateInfo }
     ) => {
       const silent = Boolean(options?.silent);
-      const activeInfo = options?.infoOverride || updateInfo;
+      const activeInfo = options?.infoOverride || updateInfoRef.current;
       const target = asset || activeInfo?.recommendedAsset || null;
       if (!target) {
         if (!silent) {
@@ -669,7 +686,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
     },
-    [updateInfo, showToast, launchInstallerAtPath]
+    [showToast, launchInstallerAtPath]
   );
 
   const downloadUpdate = useCallback(
@@ -682,6 +699,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const checkForUpdates = useCallback(
     async (manual = true) => {
       if (
+        isCheckingUpdatesRef.current ||
         updateStatusRef.current === "checking" ||
         updateStatusRef.current === "downloading"
       ) {
@@ -690,8 +708,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!manual && typeof navigator !== "undefined" && !navigator.onLine) {
         return;
       }
-      setUpdateStatus("checking");
-      setUpdateError(null);
+      isCheckingUpdatesRef.current = true;
+      if (manual) {
+        setUpdateStatus("checking");
+        setUpdateError(null);
+      }
       try {
         const info = await fetchLatestRelease(APP_VERSION);
         const now = Date.now();
@@ -762,13 +783,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           setUpdateStatus("error");
           setUpdateError(msg);
           showToast(msg);
-        } else {
-          setUpdateStatus("idle");
         }
+      } finally {
+        isCheckingUpdatesRef.current = false;
       }
     },
     [showToast, downloadUpdateInternal, launchInstallerAtPath]
   );
+
+  const checkForUpdatesRef = useRef(checkForUpdates);
+  useEffect(() => {
+    checkForUpdatesRef.current = checkForUpdates;
+  }, [checkForUpdates]);
 
   const installDownloadedUpdate = useCallback(async () => {
     if (!downloadedPath) return;
@@ -784,8 +810,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [downloadedPath, showToast]);
 
-  // Load machine-local app preferences & workspace SQLite database on mount
+  // Load machine-local app preferences & workspace SQLite database once on mount
   useEffect(() => {
+    let cancelled = false;
     let autoCheckTimer: number | undefined;
     const loadAppData = async () => {
       const [defPath, savedSettings] = await Promise.all([
@@ -853,40 +880,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         );
       }
 
-      if (merged.autoCheckUpdates !== false) {
-        autoCheckTimer = window.setTimeout(() => {
-          checkForUpdates(false);
-        }, 2500);
+      if (!cancelled && merged.autoCheckUpdates !== false) {
+        const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+        const elapsedSinceLastCheck = Date.now() - lastAutoCheckMsRef.current;
+        if (
+          lastAutoCheckMsRef.current === 0 ||
+          elapsedSinceLastCheck >= TWELVE_HOURS_MS
+        ) {
+          autoCheckTimer = window.setTimeout(() => {
+            if (!cancelled) {
+              void checkForUpdatesRef.current(false);
+            }
+          }, 4000);
+        }
       }
     };
     loadAppData();
     return () => {
+      cancelled = true;
       if (autoCheckTimer !== undefined) {
         window.clearTimeout(autoCheckTimer);
       }
     };
-  }, [checkForUpdates, applyWorkspaceBundle, showToast]);
+  }, [applyWorkspaceBundle, showToast]);
 
-  // Periodic background re-check (every 4 hours) + check when returning online
+  // Periodic background re-check (every 12 hours) + check when returning online (min 6h cooldown)
   useEffect(() => {
     if (settings.autoCheckUpdates === false) return;
-    const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
-    const THIRTY_MIN_MS = 30 * 60 * 1000;
+    const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+    const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 
     const intervalId = window.setInterval(() => {
       if (settingsRef.current.autoCheckUpdates === false) return;
-      void checkForUpdates(false);
-    }, FOUR_HOURS_MS);
+      if (Date.now() - lastAutoCheckMsRef.current < TWELVE_HOURS_MS) return;
+      void checkForUpdatesRef.current(false);
+    }, TWELVE_HOURS_MS);
 
     const handleOnline = () => {
       if (settingsRef.current.autoCheckUpdates === false) return;
       const elapsed = Date.now() - lastAutoCheckMsRef.current;
-      if (
-        updateStatusRef.current === "idle" ||
-        updateStatusRef.current === "error" ||
-        elapsed >= THIRTY_MIN_MS
-      ) {
-        void checkForUpdates(false);
+      if (lastAutoCheckMsRef.current === 0 || elapsed >= SIX_HOURS_MS) {
+        void checkForUpdatesRef.current(false);
       }
     };
 
@@ -895,7 +929,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       window.clearInterval(intervalId);
       window.removeEventListener("online", handleOnline);
     };
-  }, [settings.autoCheckUpdates, checkForUpdates]);
+  }, [settings.autoCheckUpdates]);
 
   const updateSettings = useCallback(
     async (newSettings: Partial<Settings>, silent = false) => {

@@ -2206,7 +2206,7 @@ export const SettingsPanel: React.FC = () => {
                           Check for Updates Automatically
                         </div>
                         <div className="text-xs text-slate-500 dark:text-zinc-400">
-                          Silently check GitHub Releases on launch, when coming back online, and every 4 hours without interrupting offline work
+                          Silently check for new releases up to once every 12 hours without interrupting offline work
                         </div>
                       </div>
                       <OrvenSwitch

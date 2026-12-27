@@ -14,6 +14,16 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 
 ---
 
+## [2.4.120] - 2026-12-28
+
+### Fixed
+- **Stopped Repeated Background Update Check Loop & UI Flicker**:
+  - Fixed a React hook dependency loop in `src/store/AppContext.tsx` (`downloadUpdateInternal` → `checkForUpdates` → startup `useEffect`) that caused background update checks to re-trigger every few seconds and flip the Software Updates badge/banner back and forth between `Checking...` and `Up to date`.
+  - Reduced automatic background check cadence to **once every 12 hours** (persisted across app restarts via `lastCheckedAt`, with a 6-hour minimum cooldown when coming back online).
+  - Kept silent background checks completely invisible in the UI (`updateStatus` only transitions to `Checking...` when manually clicking **Check for Updates**), eliminating banner and badge flicker.
+
+---
+
 ## [2.4.110] - 2026-12-28
 
 ### Fixed

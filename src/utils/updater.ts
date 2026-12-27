@@ -2,7 +2,7 @@ import { ReleaseAsset, ReleaseAssetKind, UpdateInfo } from "../types";
 import { backendService } from "../services/backend";
 
 export const APP_VERSION: string =
-  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "2.4.110";
+  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "2.4.120";
 
 export const GITHUB_REPO = "joyalsiby/WorkBills";
 export const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
