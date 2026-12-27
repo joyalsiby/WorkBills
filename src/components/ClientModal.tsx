@@ -336,7 +336,7 @@ export const ClientModal: React.FC<ClientModalProps> = ({
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-slate-100/75 dark:bg-white/[0.03]">
             <div className="min-w-0">
               <div className="text-xs font-medium text-slate-900 dark:text-white">
-                Also update saved client in Settings
+                Also update saved client in Clients Directory
               </div>
               <div className="text-[0.6875rem] text-slate-500 dark:text-zinc-400">
                 Turn off to edit the client snapshot on this invoice only
@@ -344,7 +344,7 @@ export const ClientModal: React.FC<ClientModalProps> = ({
             </div>
             <OrvenSwitch
               checked={saveToSettings}
-              ariaLabel="Also update saved client in Settings"
+              ariaLabel="Also update saved client in Clients Directory"
               onCheckedChange={setSaveToSettings}
             />
           </div>

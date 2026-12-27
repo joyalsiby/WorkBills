@@ -28,7 +28,7 @@ backendService (src/services/backend.ts)
   - `read_logo_data_uri` (reads PNG/JPG/SVG/WebP as base64 `data:` URI for preview & inline export embedding)
   - `write_text_file` (writes exported HTML safely)
   - `export_html_to_pdf` (invokes headless Microsoft Edge or Google Chrome with `CREATE_NO_WINDOW` to print vector PDFs cleanly without flashing a console window)
-  - `download_update_asset`, `launch_downloaded_update`, `reveal_in_folder` (downloads verified GitHub Release installers into `Downloads` with live `update-download-progress` events, opens Explorer to the file, or launches the installer)
+  - `download_update_asset`, `launch_downloaded_update`, `reveal_in_folder` (downloads verified GitHub Release installers silently or on demand into `Downloads` with live `update-download-progress` events and instant reuse of already-downloaded size-matched files, opens Explorer to exported/downloaded files, or launches the installer)
   - `force_close_window` (cooperates with `window-close-request` unsaved-changes guard)
 - **Permissions**: Scoped via `src-tauri/capabilities/default.json` (`core:default`, `dialog:default`, `fs:default`, `opener:default`).
 - **Single-Instance Enforcement**: Uses `tauri-plugin-single-instance` (registered first in `src-tauri/src/lib.rs`) so clicking a desktop or Start Menu shortcut while WorkBills is already running restores (if minimized) and focuses the existing main window instead of launching a duplicate window.
@@ -45,14 +45,14 @@ backendService (src/services/backend.ts)
 
 WorkBills cleanly separates machine-local app preferences from portable workspace/business data:
 
-- **Machine-local app preferences**: `%APPDATA%\WorkBills\settings.json` *(stores only `storagePath`, `logoPath`, `theme`, `density`, `uiScale`, `autoCheckUpdates`; auto-migrated from legacy `%APPDATA%\weekly-work-billing\settings.json` on first launch if present)*
+- **Machine-local app preferences**: `%APPDATA%\WorkBills\settings.json` *(stores only `storagePath`, `logoPath`, `theme`, `density`, `uiScale`, `autoCheckUpdates`, `autoDownloadUpdates`; auto-migrated from legacy `%APPDATA%\weekly-work-billing\settings.json` on first launch if present)*
 - **Portable SQLite workspace database**: `<Storage Folder>\workbills.db` *(default: `%APPDATA%\WorkBills\bills\workbills.db`; configurable to any synced folder such as Proton Drive, OneDrive, or Dropbox)*
 - **Cloud-sync safety**: Configured with `PRAGMA journal_mode = DELETE`, `synchronous = FULL`, `foreign_keys = ON`, and `busy_timeout = 5000` — ensuring a single self-contained `.db` file at rest with zero lingering `-wal` / `-shm` sidecar files.
 - **Zero-risk automatic migration**: On first load of a folder containing legacy `bill-*.json` files, WorkBills imports all bills and legacy business settings inside an ACID SQLite transaction, then safely archives the original JSON files into `<Storage Folder>\legacy-json-backup\`.
 - **Portable JSON backups**: **Settings → Storage Folder & SQLite Database** includes one-click **Export JSON Backup** (`workbills-backup-YYYY-MM-DD.json`) and **Import JSON** (supports full backup bundles, arrays of bills, or single legacy `bill-*.json` files).
 
 ### SQLite Tables (`workbills.db`)
-- **`workspace_meta`**: Key-value JSON store for `schema_version`, `currency_symbol`, `default_client_id`, `billing_schedule`, `sender_profile`, `invoice_numbering` (including high-water `sequenceCounters`), `invoice_defaults`, `export_options`, and `task_templates`.
+- **`workspace_meta`**: Key-value JSON store for `schema_version`, `currency_symbol`, `default_client_id`, `billing_schedule`, `sender_profile`, `invoice_numbering` (including high-water `sequenceCounters`), `invoice_defaults`, `export_options`, and full-blueprint `task_templates` (`id`, `name`, `description`, `costs`, `assets`).
 - **`clients`**: Relational client directory (`id`, `name`, `code`, `contact_name`, `email`, `phone`, `address`, `tax_id`, `default_currency_symbol`, `default_billing_cycle`, `default_payment_terms_days`, `notes`, `sort_order`).
 - **`bills`**: Indexed bill ledger (`id`, `invoice_number`, `date`, `due_date`, `billing_cycle`, `period_start`, `period_end`, `title`, `title_customized`, `status`, `paid_at`, `po_number`, `client_id`, `client_snapshot_json`, `currency_symbol`, `discount_type`, `discount_value`, `tax_label`, `tax_rate`, `payment_instructions`, `notes`, `tasks_json`).
 
@@ -64,7 +64,8 @@ WorkBills cleanly separates machine-local app preferences from portable workspac
   "theme": "dark",
   "density": "comfortable",
   "uiScale": 105,
-  "autoCheckUpdates": true
+  "autoCheckUpdates": true,
+  "autoDownloadUpdates": true
 }
 ```
 
@@ -128,6 +129,8 @@ Implemented in `src/utils/exportHtml.ts` and `src/components/InvoicePreviewModal
   - Scales `document.documentElement.style.fontSize` (`rem`-based layout) for crisp vector scaling without raster blur.
   - Controlled via Settings, `Ctrl++` / `Ctrl+-` / `Ctrl+0`, `Ctrl+Scroll`, Command Palette, or right-click **View** menu.
   - Persisted in both `settings.json` (`uiScale`) and `localStorage`.
+- **Orven Motion System** (`src/utils/motion.ts`, `src/main.tsx`):
+  - Shared desktop-native curves (`ORVEN_EASE`, `ORVEN_SPRING`, `ORVEN_COLLAPSE`) wrapped in Framer Motion `<MotionConfig reducedMotion="user">` + CSS `@media (prefers-reduced-motion: reduce)` guards powering smooth view transitions, sliding sidebar & tab pills, enter/exit modals & popovers, `<OrvenCollapse>` drawers, and SVG chart transitions.
 - **Inline Math Evaluator** (`src/utils/mathEval.ts`):
   - Safe recursive-descent arithmetic parser (`+`, `-`, `*`, `/`, parentheses) — zero `eval()` / `Function()` usage — powering live `FormulaBadge` previews in Task cost fields.
 
@@ -156,7 +159,7 @@ npm run icons
 - **Windows Sandbox Note**: Windows Sandbox clones the host's WebView2 registry key without exposing runnable binaries to `WDAGUtilityAccount`. If testing inside Windows Sandbox, install Microsoft's **Evergreen Standalone Installer (x64)** inside the sandbox once before launching.
 
 ### Automated GitHub Releases (`.github/workflows/release.yml`)
-Pushing a semantic version tag (`v*`, e.g., `v2.3.120`) automatically triggers GitHub Actions on `windows-latest`:
+Pushing a semantic version tag (`v*`, e.g., `v2.4.100`) automatically triggers GitHub Actions on `windows-latest`:
 1. Installs Node 22 LTS dependencies (`npm ci`) and Rust stable (with `swatinem/rust-cache@v2`).
 2. Runs `npm run lint`, `npm test` (Node SQLite unit tests), `cargo clippy -- -D warnings`, and `cargo test` (Rust SQLite unit tests).
 3. Reads `docs/RELEASE_NOTES.md` as the GitHub Release body.
@@ -177,6 +180,6 @@ Steps:
 3. Commit and merge into `main`.
 4. Tag and push:
    ```powershell
-   git tag v2.3.120
+   git tag v2.4.100
    git push origin main --tags
    ```

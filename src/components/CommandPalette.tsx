@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { ORVEN_MEDIUM } from "../utils/motion";
 import {
+  Bookmark,
+  Building2,
   CheckSquare,
   CornerDownLeft,
   Download,
@@ -63,6 +67,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     density,
     uiScale,
     requestNavigation,
+    setSettingsSection,
     saveCurrentBill,
     toggleSidebar,
     toggleDensity,
@@ -176,11 +181,29 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         onRun: () => requestNavigation("history"),
       },
       {
+        id: "nav-clients",
+        group: "Navigate",
+        label: "Go to Clients",
+        sublabel: `${(settings.clients || []).length} clients`,
+        icon: <Building2 className="w-4 h-4" />,
+        keywords: "clients directory customers contacts bill to",
+        onRun: () => requestNavigation("clients"),
+      },
+      {
+        id: "nav-templates",
+        group: "Navigate",
+        label: "Go to Task Templates",
+        sublabel: `${(settings.taskTemplates || []).length} templates`,
+        icon: <Bookmark className="w-4 h-4" />,
+        keywords: "task templates deliverables presets rates reusable",
+        onRun: () => requestNavigation("templates"),
+      },
+      {
         id: "nav-settings",
         group: "Navigate",
         label: "Go to Settings",
         icon: <Settings className="w-4 h-4" />,
-        keywords: "preferences logo storage folder currency export",
+        keywords: "preferences logo storage folder currency export schedule numbering",
         onRun: () => requestNavigation("settings"),
       },
     ];
@@ -259,6 +282,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         icon: <Download className="w-4 h-4 text-emerald-500" />,
         keywords: "update upgrade version release download check github",
         onRun: () => {
+          setSettingsSection("storage");
           requestNavigation("settings");
           if (updateStatus !== "available" && updateStatus !== "downloaded") {
             checkForUpdates(true);
@@ -330,6 +354,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     theme,
     uiScale,
     requestNavigation,
+    setSettingsSection,
     saveCurrentBill,
     toggleSidebar,
     onToggleSidebar,
@@ -384,98 +409,112 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [open, commands, activeIdx, onClose]);
 
-  if (!open || typeof document === "undefined") return null;
+  if (typeof document === "undefined") return null;
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[9995] flex items-start justify-center pt-[13vh] px-4 bg-black/50 backdrop-blur-sm"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Command Palette"
-        className="w-full max-w-xl rounded-2xl overflow-hidden bg-white/95 dark:bg-[#13161d]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.55)]"
-      >
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200/80 dark:border-white/[0.07]">
-          <Search className="w-4 h-4 text-slate-400 dark:text-zinc-500 shrink-0" />
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search bills, tasks, or run a command..."
-            className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none"
-          />
-          <kbd className="px-1.5 py-0.5 rounded-md text-[0.6875rem] font-sans font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400">
-            Esc
-          </kbd>
-        </div>
-
-        <div ref={listRef} className="max-h-[55vh] overflow-y-auto p-1.5">
-          {commands.length === 0 ? (
-            <div className="py-10 text-center text-xs text-slate-400 dark:text-zinc-500">
-              No matching bills, tasks, or commands for &ldquo;{query}&rdquo;.
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.14, ease: "easeOut" }}
+          className="fixed inset-0 z-[9995] flex items-start justify-center pt-[13vh] px-4 bg-black/50 backdrop-blur-sm"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Command Palette"
+            initial={{ opacity: 0, y: -10, scale: 0.975 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.985 }}
+            transition={ORVEN_MEDIUM}
+            className="w-full max-w-xl rounded-2xl overflow-hidden bg-white/95 dark:bg-[#13161d]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.55)]"
+          >
+            <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200/80 dark:border-white/[0.07]">
+              <Search className="w-4 h-4 text-slate-400 dark:text-zinc-500 shrink-0" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search bills, tasks, or run a command..."
+                className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none"
+              />
+              <kbd className="px-1.5 py-0.5 rounded-md text-[0.6875rem] font-sans font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400">
+                Esc
+              </kbd>
             </div>
-          ) : (
-            commands.map((item, idx) => {
-              const showGroup =
-                idx === 0 || commands[idx - 1].group !== item.group;
-              const active = idx === activeIdx;
-              return (
-                <React.Fragment key={item.id}>
-                  {showGroup && (
-                    <div className="px-2.5 pt-2.5 pb-1 text-xs font-semibold text-slate-500 dark:text-zinc-400">
-                      {item.group}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    data-cmd-idx={idx}
-                    onMouseEnter={() => setActiveIdx(idx)}
-                    onClick={() => {
-                      onClose();
-                      item.onRun();
-                    }}
-                    className={`w-full px-2.5 py-2 rounded-xl text-xs text-left flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                      active
-                        ? "bg-slate-100 dark:bg-white/[0.08] text-slate-900 dark:text-white"
-                        : "text-slate-700 dark:text-zinc-300 hover:bg-slate-100/70 dark:hover:bg-white/[0.05]"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0 truncate">
-                      <span className="text-slate-400 dark:text-zinc-400 shrink-0">
-                        {item.icon}
-                      </span>
-                      <span className="font-medium truncate">{item.label}</span>
-                      {item.sublabel && (
-                        <span className="text-xs tabular-nums text-slate-400 dark:text-zinc-500 shrink-0">
-                          | {item.sublabel}
-                        </span>
-                      )}
-                    </span>
-                    {item.shortcut ? (
-                      <kbd className="px-1.5 py-0.5 rounded-md text-[0.6875rem] font-sans font-medium bg-slate-200/70 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400 shrink-0">
-                        {item.shortcut}
-                      </kbd>
-                    ) : active ? (
-                      <CornerDownLeft className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 shrink-0" />
-                    ) : null}
-                  </button>
-                </React.Fragment>
-              );
-            })
-          )}
-        </div>
 
-        <div className="px-4 py-2 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-400 dark:text-zinc-500">
-          <span>Up/Down to navigate, Enter to run, Esc to close</span>
-          <span className="font-medium">Ctrl+K</span>
-        </div>
-      </div>
-    </div>,
+            <div ref={listRef} className="max-h-[55vh] overflow-y-auto p-1.5">
+              {commands.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400 dark:text-zinc-500">
+                  No matching bills, tasks, or commands for &ldquo;{query}&rdquo;.
+                </div>
+              ) : (
+                commands.map((item, idx) => {
+                  const showGroup =
+                    idx === 0 || commands[idx - 1].group !== item.group;
+                  const active = idx === activeIdx;
+                  return (
+                    <React.Fragment key={item.id}>
+                      {showGroup && (
+                        <div className="px-2.5 pt-2.5 pb-1 text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                          {item.group}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        data-cmd-idx={idx}
+                        onMouseEnter={() => setActiveIdx(idx)}
+                        onClick={() => {
+                          onClose();
+                          item.onRun();
+                        }}
+                        className={`w-full px-2.5 py-2 rounded-xl text-xs text-left flex items-center justify-between gap-3 cursor-pointer transition-colors duration-100 ${
+                          active
+                            ? "bg-slate-100 dark:bg-white/[0.08] text-slate-900 dark:text-white"
+                            : "text-slate-700 dark:text-zinc-300 hover:bg-slate-100/70 dark:hover:bg-white/[0.05]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0 truncate">
+                          <span className="text-slate-400 dark:text-zinc-400 shrink-0">
+                            {item.icon}
+                          </span>
+                          <span className="font-medium truncate">
+                            {item.label}
+                          </span>
+                          {item.sublabel && (
+                            <span className="text-xs tabular-nums text-slate-400 dark:text-zinc-500 shrink-0">
+                              | {item.sublabel}
+                            </span>
+                          )}
+                        </span>
+                        {item.shortcut ? (
+                          <kbd className="px-1.5 py-0.5 rounded-md text-[0.6875rem] font-sans font-medium bg-slate-200/70 dark:bg-white/[0.06] text-slate-500 dark:text-zinc-400 shrink-0">
+                            {item.shortcut}
+                          </kbd>
+                        ) : active ? (
+                          <CornerDownLeft className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 shrink-0" />
+                        ) : null}
+                      </button>
+                    </React.Fragment>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="px-4 py-2 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between text-xs text-slate-400 dark:text-zinc-500">
+              <span>Up/Down to navigate, Enter to run, Esc to close</span>
+              <span className="font-medium">Ctrl+K</span>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 };

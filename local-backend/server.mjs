@@ -24,6 +24,7 @@ const APP_PREF_KEYS = [
   "density",
   "uiScale",
   "autoCheckUpdates",
+  "autoDownloadUpdates",
 ];
 
 function readRawSettingsJson() {
@@ -394,6 +395,22 @@ export async function executeCommand(cmd, args = {}) {
       const dir = getDownloadsDir();
       const finalPath = path.join(dir, safeName);
       const partPath = path.join(dir, `${safeName}.part`);
+
+      // Reuse already-downloaded installer when file size matches GitHub release metadata
+      if (expectedTotal > 0 && fs.existsSync(finalPath)) {
+        try {
+          if (fs.statSync(finalPath).size === expectedTotal) {
+            currentDownloadProgress = {
+              downloaded: expectedTotal,
+              total: expectedTotal,
+              percent: 100,
+            };
+            return finalPath;
+          }
+        } catch {
+          // fall through to fresh download
+        }
+      }
 
       currentDownloadProgress = {
         downloaded: 0,

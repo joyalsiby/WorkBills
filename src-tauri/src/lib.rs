@@ -89,6 +89,7 @@ const APP_PREF_KEYS: &[&str] = &[
     "density",
     "uiScale",
     "autoCheckUpdates",
+    "autoDownloadUpdates",
 ];
 
 fn read_raw_settings_json() -> Option<Value> {
@@ -341,6 +342,24 @@ async fn download_update_asset(
         let dir = downloads_dir();
         let final_path = dir.join(&safe_name);
         let part_path = dir.join(format!("{}.part", safe_name));
+
+        // Reuse already-downloaded verified installer if size matches GitHub release metadata
+        if final_path.exists() && total_size > 0 {
+            if let Ok(meta) = fs::metadata(&final_path) {
+                if meta.len() == total_size {
+                    let _ = app.emit(
+                        "update-download-progress",
+                        serde_json::json!({
+                            "downloaded": total_size,
+                            "total": total_size,
+                            "percent": 100u64
+                        }),
+                    );
+                    return Ok(final_path.to_string_lossy().to_string());
+                }
+            }
+        }
+
         let _ = fs::remove_file(&part_path);
 
         let _ = app.emit(

@@ -50,16 +50,15 @@ Custom synced folders (Proton Drive, OneDrive, Dropbox) are preserved untouched.
 
 ## First-Run 2-Minute Setup
 
-Open **Settings** from the left sidebar to configure your workspace once:
+Open **Settings** (organized into four focused categories: **Business & Billing**, **Branding & Exports**, **Appearance & Shortcuts**, and **Storage & Updates**) and **Library** (`Clients` & `Task Templates`) from the left sidebar to configure your workspace once:
 
-1. **Storage Folder & SQLite Database** — Keep the default `%APPDATA%\WorkBills\bills` folder or click **Browse** to point WorkBills at a cloud-synced folder (such as Proton Drive or OneDrive).
-2. **Billing Schedule & Cadence** — Choose your default cycle (`Weekly`, `Monthly`, `Daily`, or `Custom`) and preferred billing day.
-3. **Clients** — Click **+ Add Client** to add your main client(s) and click the star icon to mark a **Default Client** for new invoices.
-4. **Your Business Profile (From)** — Enter your studio/business name, email, address, website, and optional Tax ID / GST / VAT / EIN.
-5. **Currency, Export Style, Theme & Density** — Pick your default currency symbol (`$`, `₹`, `€`, `£`, `¥`, `A$`, `C$`), invoice template (`Modern`, `Minimalist`, or `Corporate`), and **Orven Obsidian (Dark)** / **Alabaster (Light)** / **System** theme.
-6. **Invoice Logo** — Click **Browse Logo** under **Export Preferences & Invoice Branding** to attach a PNG, JPG, SVG, or WebP logo.
+1. **Storage & Updates** — Keep the default `%APPDATA%\WorkBills\bills` folder or click **Browse** to point WorkBills at a cloud-synced folder (such as Proton Drive or OneDrive). Auto-update checks and silent background downloads are enabled by default.
+2. **Business & Billing** — Enter **Your Business Profile (From)**, pick your default **Billing Schedule & Cadence** (`Weekly`, `Monthly`, `Daily`, or `Custom`), customize invoice numbering, and set your default currency, payment terms, tax, and payment instructions.
+3. **Clients & Task Templates (Library)** — Open **Clients** in the sidebar to add your client(s) and star a **Default Client**, and open **Task Templates** to save reusable deliverables with pre-built cost breakdowns and notes.
+4. **Branding & Exports** — Choose your default invoice template (`Modern`, `Minimalist`, or `Corporate`), attach a custom PNG/JPG/SVG/WebP logo, and toggle which of the 14 report fields appear on exports.
+5. **Appearance & Shortcuts** — Pick **Orven Obsidian (Dark)**, **Alabaster (Light)**, or **System Default**, choose **Comfortable** or **Compact** density, and adjust UI Zoom (`75%–150%`).
 
-![WorkBills Settings Workspace](./images/settings-workspace.png)
+![WorkBills 4-Category Settings Hub](./images/settings-workspace.png)
 
 ---
 

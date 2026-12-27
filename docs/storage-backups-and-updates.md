@@ -18,8 +18,8 @@ WorkBills separates machine-specific UI settings from portable workspace/busines
 
 | File | Default Location | What's Stored |
 | :--- | :--- | :--- |
-| **`settings.json`** | `%APPDATA%\WorkBills\settings.json` | Machine-local UI preferences only: `storagePath`, `logoPath`, `theme`, `density`, `uiScale`, and `autoCheckUpdates`. |
-| **`workbills.db`** | `%APPDATA%\WorkBills\bills\workbills.db` *(or any custom folder)* | Portable SQLite database holding all bills, tasks, costs, clients, Business Profile, billing schedule, invoice numbering counters, export options, and task templates. |
+| **`settings.json`** | `%APPDATA%\WorkBills\settings.json` | Machine-local UI preferences only: `storagePath`, `logoPath`, `theme`, `density`, `uiScale`, `autoCheckUpdates`, and `autoDownloadUpdates`. |
+| **`workbills.db`** | `%APPDATA%\WorkBills\bills\workbills.db` *(or any custom folder)* | Portable SQLite database holding all bills, tasks, costs, clients, Business Profile, billing schedule, invoice numbering counters, export options, and full-blueprint task templates. |
 
 ---
 
@@ -27,8 +27,8 @@ WorkBills separates machine-specific UI settings from portable workspace/busines
 
 To sync your bills and clients across multiple Windows PCs:
 
-1. Open **Settings → Storage Folder & SQLite Database**.
-2. Click **Browse** and choose a folder inside **Proton Drive**, **OneDrive**, **Dropbox**, or **Syncthing**.
+1. Open **Settings → Storage & Updates**.
+2. Click **Browse** under **Storage Folder & SQLite Database** and choose a folder inside **Proton Drive**, **OneDrive**, **Dropbox**, or **Syncthing**.
 3. WorkBills immediately loads or initializes `workbills.db` in that folder.
 
 ### Why `workbills.db` Is Cloud-Sync Safe
@@ -55,9 +55,9 @@ If you point WorkBills at a folder containing older `bill-*.json` files (from Wo
 
 ## Portable JSON Backups & Restore
 
-In **Settings → Storage Folder & SQLite Database**, you can create or restore human-readable JSON archives at any time:
+In **Settings → Storage & Updates**, you can create or restore human-readable JSON archives at any time:
 
-- **Export JSON Backup** — Writes a dated `workbills-backup-YYYY-MM-DD.json` containing all bills, clients, schedules, numbering counters, and workspace preferences.
+- **Export JSON Backup** — Writes a dated `workbills-backup-YYYY-MM-DD.json` containing all bills, clients, task templates, schedules, numbering counters, and workspace preferences, and displays a clickable path chip in the confirmation banner to open the backup file directly in Explorer.
 - **Import JSON** — Accepts:
   - A full WorkBills JSON backup bundle (`workbills-backup-*.json`)
   - A JSON array of bill objects
@@ -68,15 +68,19 @@ Click **Show DB File** in Settings to highlight `workbills.db` directly in Windo
 
 ---
 
-## In-App Software Updates
+## Silent Auto-Updates & In-App Installer
 
-WorkBills includes a built-in updater powered by [GitHub Releases](https://github.com/joyalsiby/WorkBills/releases):
+WorkBills includes an offline-safe auto-updater powered by [GitHub Releases](https://github.com/joyalsiby/WorkBills/releases):
 
-1. Open **Settings → Software Updates** (or press `Ctrl+K` → **Check for Updates**).
-2. Enable or disable **Automatically check for updates on launch** (`autoCheckUpdates`). When a newer version is available, a subtle `Update` badge appears on the **Settings** sidebar link.
-3. Choose your preferred Windows package (**Windows Installer `.exe`**, **MSI `.msi`**, or **Standalone Portable `.exe`**) and click **Download Update**.
-4. Watch live download progress on the segmented meter; downloads write atomically (`.part` → final file) into your Windows `Downloads` folder.
-5. Click **Run Installer** (WorkBills blocks launching the installer if you have unsaved edits in an active bill so you never lose work) or **Show in Folder** to inspect the file in Explorer.
+![WorkBills Silent Auto-Update Pipeline](./images/diagram-auto-updates.svg)
+
+![WorkBills Storage and Software Updates Settings](./images/settings-storage-updates.png)
+
+1. Open **Settings → Storage & Updates** (or press `Ctrl+K` → **Check for Updates**).
+2. **Check for Updates Automatically** (`autoCheckUpdates`, enabled by default) checks GitHub Releases silently on launch, whenever your PC comes back online, and every 4 hours — with zero interruptions when offline.
+3. **Download Updates Silently in Background** (`autoDownloadUpdates`, enabled by default) automatically streams the recommended Windows installer atomically (`.part` → final file) into your Windows `Downloads` folder — or instantly reuses a verified, size-matched installer if already present.
+4. Once downloaded, WorkBills displays a calm **Update Ready** pill in the top header bar, a `Ready` badge on **Settings**, and a confirmation banner with a one-click **Install Now** button plus a clickable file location chip.
+5. You can also manually pick a different Windows package (**Windows Installer `.exe`**, **MSI `.msi`**, or **Standalone Portable `.exe`**), click **Run Installer** (WorkBills blocks launching the installer if you have unsaved edits in an active bill so you never lose work), or click **Show in Folder**.
 
 ---
 

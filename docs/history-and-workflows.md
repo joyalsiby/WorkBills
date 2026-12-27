@@ -32,8 +32,8 @@ Press `Ctrl+K` (or `/` whenever you are not typing in an input) to launch the gl
 
 From the Command Palette you can:
 - **Jump directly to any bill or task** — Search across invoice numbers, clients, PO numbers, and individual task names/notes.
-- **Navigate views** — Dashboard, Billing History, Settings.
-- **Run workspace actions** — Create New Bill, Save active bill, Toggle Sidebar, Toggle Density, Switch Theme, Zoom In/Out/Reset, Check for Updates, or Reload Bills from Storage Folder.
+- **Navigate views** — Dashboard, Billing History, Clients, Task Templates, and Settings (grouped cleanly in the main sidebar under **Workspace**, **Library**, and **System**).
+- **Run workspace actions** — Create New Bill, Save active bill, Toggle Sidebar, Toggle Density, Switch Theme, Zoom In/Out/Reset, Check for Updates (jumps directly to **Settings → Storage & Updates**), or Reload Bills from Storage Folder.
 
 Use `↑` / `↓` to highlight, `Enter` to run, and `Esc` to close.
 
@@ -55,11 +55,12 @@ WorkBills replaces the default webview menu with context-aware desktop menus:
 
 Tailor WorkBills to any display or split-screen workflow:
 
-- **Themes** — **Orven Obsidian (Dark)**, **Alabaster (Light)**, or **System Default**.
+- **Themes** — **Orven Obsidian (Dark)**, **Alabaster (Light)**, or **System Default** (configurable under **Settings → Appearance & Shortcuts**).
 - **Row Density (`Ctrl+Shift+D`)** — Switch between **Comfortable (Spacious)** and **Compact (High-Density)** across all cards, tables, modals, and inputs.
 - **UI Zoom (`75%–150%`)** — Scales every font, icon, editor toolbar, chart, and floating popover smoothly in 5% increments using `rem` scaling (`Ctrl++`, `Ctrl+-`, `Ctrl+0`, `Ctrl+Scroll`, or the Settings selector).
+- **Smooth Orven Motion** — Unified spring and ease-out transitions keep view switches, sliding sidebar & tab pills, modals, Command Palette, dropdowns, calendar modes, collapsible panels, and chart updates fluid while respecting OS `prefers-reduced-motion`.
 - **Hover & Focus Tooltips** — Buttons, icon actions, KPI headers, and editor toolbar controls show accessible Orven tooltips with descriptions and keyboard shortcut badges (`Ctrl+K`, `Ctrl+B`, `Ctrl+S`, `Ctrl+N`, `Esc`, etc.).
-- **Responsive Layout** — WorkBills scales down to `420px` wide for side-by-side multitasking with container-aware legends and adaptive grids: at `768px–1079px` the sidebar switches automatically to a compact icon rail, and below `768px` it becomes a slide-over drawer.
+- **Responsive Layout & 4-Category Settings Hub** — WorkBills scales down to `420px` wide for side-by-side multitasking with container-aware legends and adaptive grids: at `768px–1079px` the sidebar switches automatically to a compact icon rail, below `768px` it becomes a slide-over drawer, and Settings automatically adapts from a sticky left category sidebar into compact horizontal tabs.
 
 ---
 

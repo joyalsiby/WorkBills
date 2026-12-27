@@ -14,8 +14,8 @@ WorkBills produces clean, print-ready invoices as either **self-contained HTML**
 
 Configure your sender identity in **Settings**:
 
-1. **Your Business Profile (From)** — Add your Business / Full Name, Contact Name / Role, Email, Phone, Website, Tax ID / GST / VAT / EIN, and Business Address. These appear directly under your logo in the exported invoice header.
-2. **Invoice Logo** — Under **Export Preferences & Invoice Branding**, click **Browse Logo** to select any `PNG`, `JPG`, `SVG`, `WebP`, `ICO`, or `BMP` file. WorkBills encodes your logo as an inline base64 `data:` URI so exported HTML files remain **100% self-contained** with zero broken image links when emailed.
+1. **Your Business Profile (From)** — Under **Settings → Business & Billing**, add your Business / Full Name, Contact Name / Role, Email, Phone, Website, Tax ID / GST / VAT / EIN, and Business Address. These appear directly under your logo in the exported invoice header.
+2. **Invoice Logo** — Under **Settings → Branding & Exports**, click **Browse Logo** to select any `PNG`, `JPG`, `SVG`, `WebP`, `ICO`, or `BMP` file. WorkBills encodes your logo as an inline base64 `data:` URI so exported HTML files remain **100% self-contained** with zero broken image links when emailed.
 
 ---
 
@@ -48,7 +48,7 @@ All three themes share a standard, balanced invoice layout: sender (`From`) unde
 
 ## 14 Granular Report Field Toggles
 
-Toggle any field on or off in **Settings → Export Preferences & Invoice Branding** or live inside **Preview → Report Fields**:
+Toggle any field on or off in **Settings → Branding & Exports** or live inside **Preview → Report Fields**:
 
 | Group | Available Switches |
 | :--- | :--- |
@@ -66,6 +66,9 @@ WorkBills automatically proposes clean, collision-resistant filenames based on y
 - With Invoice # and Client: `INV-2026-0048_Acme-Labs-Inc.pdf`
 - With Invoice # only: `INV-2026-0048.pdf`
 - Without Invoice #: `Invoice-2026-12-16_Acme-Labs-Inc.pdf`
+
+### Clickable Export Location in the Confirmation Banner
+Immediately after saving an HTML or PDF invoice (from the Bill Editor, Live Preview, Billing History, or right-click menu), the confirmation banner at the bottom-right displays a **clickable file location chip** showing the saved folder and filename. Hovering pauses auto-dismiss, and clicking the chip opens **Windows File Explorer** with your exported file highlighted.
 
 ### Vector PDF Rendering Pipeline
 1. **Primary Engine (Desktop & Local Backend)** — WorkBills prints your styled HTML through headless **Microsoft Edge** or **Google Chrome** (`--print-to-pdf --no-pdf-header-footer`, running silently with `CREATE_NO_WINDOW`) for crisp selectable vector text, A4 `@page` margins, and repeating table headers across multi-page invoices.

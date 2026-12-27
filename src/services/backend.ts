@@ -558,8 +558,11 @@ export const backendService = {
     url: string,
     fileName: string,
     totalSize: number,
-    onProgress?: (progress: UpdateDownloadProgress) => void
-  ): Promise<{ mode: "native"; path: string } | { mode: "browser" }> {
+    onProgress?: (progress: UpdateDownloadProgress) => void,
+    options?: { silent?: boolean }
+  ): Promise<
+    { mode: "native"; path: string } | { mode: "browser" } | { mode: "skipped" }
+  > {
     if (isTauriRuntime()) {
       let unlisten: (() => void) | undefined;
       try {
@@ -614,6 +617,10 @@ export const backendService = {
       if (pollTimer !== undefined) {
         window.clearInterval(pollTimer);
       }
+    }
+
+    if (options?.silent) {
+      return { mode: "skipped" };
     }
 
     await this.openExternalUrl(url);

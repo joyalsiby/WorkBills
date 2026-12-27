@@ -10,6 +10,7 @@ import {
 import { backendService } from "../services/backend";
 import {
   ActionButton,
+  OrvenCollapse,
   OrvenDialog,
   OrvenSwitch,
   SegmentedTabs,
@@ -155,19 +156,19 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
       }
     >
       <div className="space-y-3">
-        {clientSnapshotOutdated && onSyncClient && (
+        <OrvenCollapse open={Boolean(clientSnapshotOutdated && onSyncClient)}>
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-400/[0.08] text-xs text-amber-800 dark:text-amber-200">
             <span>
               This invoice uses an older snapshot of {bill.client?.name || "the client"}. Newer
-              details (address, email, phone, etc.) are saved in Settings.
+              details (address, email, phone, etc.) are saved in Clients.
             </span>
             <ActionButton variant="glass" size="sm" onClick={onSyncClient}>
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Use latest client details</span>
             </ActionButton>
           </div>
-        )}
-        {showControls && (
+        </OrvenCollapse>
+        <OrvenCollapse open={showControls}>
           <div className="orven-subpanel rounded-xl p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-700 dark:text-zinc-200">
@@ -200,7 +201,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
               })}
             </div>
           </div>
-        )}
+        </OrvenCollapse>
 
         <div className="rounded-xl overflow-hidden border border-slate-200/80 dark:border-white/[0.08] bg-white shadow-inner">
           <iframe

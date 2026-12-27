@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ORVEN_EASE } from "../utils/motion";
 import {
   Building2,
   Calendar,
@@ -462,60 +464,76 @@ export const NewBillModal: React.FC = () => {
           </div>
 
           {/* Covered Service Period */}
-          {cycle !== "daily" ? (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300">
-                  Service Period
-                </label>
-                {isPeriodCustomized && (
-                  <button
-                    type="button"
-                    onClick={handleResetRange}
-                    className="inline-flex items-center gap-1 text-[0.6875rem] font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>Reset to {getBillingCycleLabel(cycle)} range</span>
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <span className="block text-xs text-slate-500 dark:text-zinc-400">
-                    Start Date
-                  </span>
-                  <OrvenDatePicker
-                    size="md"
-                    value={periodStart}
-                    onChange={handlePeriodStartChange}
-                    ariaLabel="Service period start date"
-                  />
+          <AnimatePresence mode="wait" initial={false}>
+            {cycle !== "daily" ? (
+              <motion.div
+                key="newbill-period-range"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: ORVEN_EASE }}
+                className="space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300">
+                    Service Period
+                  </label>
+                  {isPeriodCustomized && (
+                    <button
+                      type="button"
+                      onClick={handleResetRange}
+                      className="inline-flex items-center gap-1 text-[0.6875rem] font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Reset to {getBillingCycleLabel(cycle)} range</span>
+                    </button>
+                  )}
                 </div>
-                <div className="space-y-1">
-                  <span className="block text-xs text-slate-500 dark:text-zinc-400">
-                    End Date
-                  </span>
-                  <OrvenDatePicker
-                    size="md"
-                    value={periodEnd}
-                    onChange={handlePeriodEndChange}
-                    align="right"
-                    ariaLabel="Service period end date"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <span className="block text-xs text-slate-500 dark:text-zinc-400">
+                      Start Date
+                    </span>
+                    <OrvenDatePicker
+                      size="md"
+                      value={periodStart}
+                      onChange={handlePeriodStartChange}
+                      ariaLabel="Service period start date"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="block text-xs text-slate-500 dark:text-zinc-400">
+                      End Date
+                    </span>
+                    <OrvenDatePicker
+                      size="md"
+                      value={periodEnd}
+                      onChange={handlePeriodEndChange}
+                      align="right"
+                      ariaLabel="Service period end date"
+                    />
+                  </div>
                 </div>
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-white/[0.03] text-xs text-slate-600 dark:text-zinc-300">
-              <Calendar className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              <span>
-                Single-day service period:{" "}
-                <strong className="text-slate-900 dark:text-white">
-                  {formatDateLong(billingDate)}
-                </strong>
-              </span>
-            </div>
-          )}
+              </motion.div>
+            ) : (
+              <motion.div
+                key="newbill-period-daily"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: ORVEN_EASE }}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-white/[0.03] text-xs text-slate-600 dark:text-zinc-300"
+              >
+                <Calendar className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                <span>
+                  Single-day service period:{" "}
+                  <strong className="text-slate-900 dark:text-white">
+                    {formatDateLong(billingDate)}
+                  </strong>
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Optional PO / Reference # */}
           <div className="space-y-1.5">

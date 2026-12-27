@@ -1,6 +1,6 @@
 [package]
 name = "workbills"
-version = "2.3.120"
+version = "2.4.100"
 description = "Streamlined offline-first WorkBills desktop application"
 authors = ["Joyal Siby"]
 edition = "2021"

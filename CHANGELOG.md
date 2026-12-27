@@ -14,6 +14,28 @@ Starting from `v2.0.110`, WorkBills uses a **3-digit patch number** (baseline `1
 
 ---
 
+## [2.4.100] - 2026-12-28
+
+### Added
+- **Silent Auto-Update Check & Background Download**:
+  - Upgraded the in-app updater (`src/store/AppContext.tsx`, `src/services/backend.ts`, `src-tauri/src/lib.rs`, `local-backend/server.mjs`) with automatic background checks on launch, when coming back online, and every 4 hours (`autoCheckUpdates`), plus silent background downloading of the recommended Windows installer (`autoDownloadUpdates`, enabled by default and persisted in `settings.json`).
+  - Added verified cache reuse when an installer with a matching byte size already exists in `Downloads`, a subtle `Update Ready` header pill, and a confirmation toast with a one-click **Install Now** button (with unsaved-changes protection) and clickable file path.
+- **Clickable Export Location in Confirmation Banners**:
+  - Exporting HTML invoices, PDF invoices, JSON workspace backups, or downloading updates now displays a clickable file location chip inside the floating confirmation banner (`src/App.tsx`, `src/store/AppContext.tsx`) that opens Windows File Explorer directly to the saved file (`reveal_in_folder`), with hover-to-pause auto-dismiss and smart path truncation that keeps the filename legible.
+- **Dedicated Library Views (`Clients` & `Task Templates`)**:
+  - Promoted **Clients** (`src/components/ClientsView.tsx`) and **Task Templates** (`src/components/TaskTemplatesView.tsx`) out of Settings into first-class **Library** destinations in the grouped main sidebar (**Workspace**, **Library**, **System**) and Command Palette (`Ctrl+K`), complete with live search (`Ctrl+F`), client invoice stats, and full create/edit/duplicate/delete modals.
+- **Full-Task Templates (`TaskTemplate`)**:
+  - Upgraded `TaskTemplate` (`src/types.ts`) to store the entire deliverable blueprint — `name`, `description` (including Markdown/tables), `costs` (line items, rates, qty, units), and `assets` — while remaining 100% backward-compatible with legacy `{ name, description }` templates in `workbills.db` and JSON backups.
+  - Fixed `TaskForm` so **Save as Template** / **Update Template** persists the full task and **Quick load template** populates notes, cost breakdowns, and assets (showing item count and total in the picker).
+- **4-Category Settings Hub**:
+  - Reorganized `SettingsPanel.tsx` into a calm sticky left sidebar on desktop (and horizontal segmented tabs on narrow screens) across **Business & Billing**, **Branding & Exports**, **Appearance & Shortcuts**, and **Storage & Updates**.
+
+### Changed
+- **App-Wide Orven Motion Polish**:
+  - Added a unified motion token system (`src/utils/motion.ts`) and `<MotionConfig reducedMotion="user">` (`src/main.tsx`, `src/index.css`) to eliminate abrupt state-switch jumpiness across the entire app: crossfaded view transitions, sliding active pills in the sidebar and `SegmentedTabs`, spring-animated `OrvenSwitch`, animated enter/exit for `OrvenDialog`, `ConfirmModal`, `CommandPalette`, `FloatingPortalPopover`, `OrvenTooltip`, `OrvenContextMenu`, and `TaskForm` dialogs, reusable `<OrvenCollapse>` drawers for conditional panels/banners, rotating task chevrons, and smooth SVG chart bar/donut transitions.
+
+---
+
 ## [2.3.120] - 2026-12-27
 
 ### Added

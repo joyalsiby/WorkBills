@@ -23,8 +23,11 @@ export interface Task {
 }
 
 export interface TaskTemplate {
+  id?: string;
   name: string;
   description: string;
+  costs?: CostItem[];
+  assets?: Asset[];
 }
 
 export type BillingCycle = "weekly" | "monthly" | "daily" | "custom";
@@ -158,7 +161,14 @@ export interface Bill {
 export type ThemeMode = "dark" | "light" | "system";
 export type DensityMode = "comfortable" | "compact";
 export type ExportThemeStyle = "minimalist" | "modern" | "corporate";
-export type ActiveView = "dashboard" | "editor" | "settings" | "history";
+export type ActiveView =
+  | "dashboard"
+  | "editor"
+  | "history"
+  | "clients"
+  | "templates"
+  | "settings";
+export type SettingsSection = "business" | "exports" | "appearance" | "storage";
 
 export interface Settings {
   currencySymbol: string;
@@ -168,6 +178,7 @@ export interface Settings {
   density?: DensityMode;
   uiScale?: number;
   autoCheckUpdates?: boolean;
+  autoDownloadUpdates?: boolean;
   billingSchedule?: BillingSchedule;
   senderProfile?: SenderProfile;
   clients?: Client[];
@@ -243,8 +254,15 @@ export interface BillTotals {
   grandTotal: number;
 }
 
-export function computeTaskTotal(task: Task): number {
+export function computeTaskTotal(task: Pick<Task, "costs">): number {
   return (task.costs || []).reduce(
+    (sum, c) => sum + (Number(c.quantity) || 0) * (Number(c.unitCost) || 0),
+    0
+  );
+}
+
+export function computeTemplateTotal(tpl: TaskTemplate): number {
+  return (tpl.costs || []).reduce(
     (sum, c) => sum + (Number(c.quantity) || 0) * (Number(c.unitCost) || 0),
     0
   );

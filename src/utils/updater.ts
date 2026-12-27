@@ -1,7 +1,7 @@
 import { ReleaseAsset, ReleaseAssetKind, UpdateInfo } from "../types";
 
 export const APP_VERSION: string =
-  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "2.2.130";
+  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "2.4.100";
 
 export const GITHUB_REPO = "joyalsiby/WorkBills";
 export const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;

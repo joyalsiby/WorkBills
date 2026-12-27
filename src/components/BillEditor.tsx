@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Building2,
-  ChevronDown,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -23,6 +22,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { motion, AnimatePresence, Reorder } from "framer-motion";
+import { ORVEN_COLLAPSE, ORVEN_EASE } from "../utils/motion";
 import {
   useAppContext,
   useSetCurrentBillDirty,
@@ -68,6 +68,7 @@ import {
   EmptyStateBox,
   FormulaBadge,
   IconActionButton,
+  OrvenCollapse,
   OrvenDatePicker,
   OrvenDialog,
   OrvenInput,
@@ -551,7 +552,8 @@ export const BillEditor: React.FC = () => {
         showToast(
           format === "pdf"
             ? "Exported PDF successfully."
-            : "Exported HTML successfully."
+            : "Exported HTML successfully.",
+          { filePath: result.path }
         );
       }
     } catch {
@@ -738,43 +740,45 @@ export const BillEditor: React.FC = () => {
           </div>
 
           {/* Active Client Snapshot Preview Strip */}
-          {currentBill.client?.name && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 rounded-xl bg-slate-100/75 dark:bg-white/[0.025] text-xs text-slate-500 dark:text-zinc-400">
-              <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-zinc-200 min-w-0 truncate">
-                <Building2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                <span className="truncate">{currentBill.client.name}</span>
-              </span>
-              {currentBill.client.contactName && (
-                <span>Attn: {currentBill.client.contactName}</span>
-              )}
-              {currentBill.client.email && (
-                <span className="truncate">{currentBill.client.email}</span>
-              )}
-              {currentBill.client.phone && (
-                <span className="tabular-nums">{currentBill.client.phone}</span>
-              )}
-              {currentBill.client.address && (
-                <span className="truncate max-w-[16.25rem]">
-                  {currentBill.client.address.replace(/\s*\r?\n\s*/g, ", ")}
+          <OrvenCollapse open={Boolean(currentBill.client?.name)}>
+            {currentBill.client?.name && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 rounded-xl bg-slate-100/75 dark:bg-white/[0.025] text-xs text-slate-500 dark:text-zinc-400">
+                <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-zinc-200 min-w-0 truncate">
+                  <Building2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <span className="truncate">{currentBill.client.name}</span>
                 </span>
-              )}
-              {currentBill.client.taxId && (
-                <span className="tabular-nums">Tax ID: {currentBill.client.taxId}</span>
-              )}
-              {clientSnapshotOutdated && (
-                <OrvenTooltip content="The saved client in Settings has newer details than this invoice">
-                  <button
-                    type="button"
-                    onClick={handleSyncClientFromSettings}
-                    className="ml-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium text-amber-700 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-400/10 hover:bg-amber-200/80 dark:hover:bg-amber-400/20 transition-colors cursor-pointer"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                    <span>Client details changed · Update</span>
-                  </button>
-                </OrvenTooltip>
-              )}
-            </div>
-          )}
+                {currentBill.client.contactName && (
+                  <span>Attn: {currentBill.client.contactName}</span>
+                )}
+                {currentBill.client.email && (
+                  <span className="truncate">{currentBill.client.email}</span>
+                )}
+                {currentBill.client.phone && (
+                  <span className="tabular-nums">{currentBill.client.phone}</span>
+                )}
+                {currentBill.client.address && (
+                  <span className="truncate max-w-[16.25rem]">
+                    {currentBill.client.address.replace(/\s*\r?\n\s*/g, ", ")}
+                  </span>
+                )}
+                {currentBill.client.taxId && (
+                  <span className="tabular-nums">Tax ID: {currentBill.client.taxId}</span>
+                )}
+                {clientSnapshotOutdated && (
+                  <OrvenTooltip content="The saved client in Clients Directory has newer details than this invoice">
+                    <button
+                      type="button"
+                      onClick={handleSyncClientFromSettings}
+                      className="ml-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg font-medium text-amber-700 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-400/10 hover:bg-amber-200/80 dark:hover:bg-amber-400/20 transition-colors cursor-pointer"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>Client details changed · Update</span>
+                    </button>
+                  </OrvenTooltip>
+                )}
+              </div>
+            )}
+          </OrvenCollapse>
 
           {/* Metadata Row 2: Billing Cycle, Invoice Date, Due Date, Service Period */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-12 gap-2.5 items-end">
@@ -1060,11 +1064,11 @@ export const BillEditor: React.FC = () => {
                         </span>
                       </OrvenTooltip>
                       <span className="text-slate-400 dark:text-zinc-500 shrink-0">
-                        {isCollapsed ? (
-                          <ChevronRight className="w-4 h-4" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4" />
-                        )}
+                        <ChevronRight
+                          className={`w-4 h-4 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            isCollapsed ? "rotate-0" : "rotate-90"
+                          }`}
+                        />
                       </span>
                       <h3 className="text-sm font-semibold text-slate-900 dark:text-white break-words min-w-0">
                         {task.name || "Untitled Task"}
@@ -1118,7 +1122,7 @@ export const BillEditor: React.FC = () => {
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.16 }}
+                        transition={ORVEN_COLLAPSE}
                         className="overflow-hidden"
                       >
                         <div className="px-4 pb-4 pt-3 space-y-3 border-t border-slate-200/70 dark:border-white/[0.06]">
@@ -1226,71 +1230,85 @@ export const BillEditor: React.FC = () => {
               </button>
             </div>
 
-            {notesExpanded ? (
-              <div className="space-y-3">
-                <div className="space-y-1">
-                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
-                    Payment Instructions (Bank / IBAN / ACH / UPI / PayPal / Wise)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={currentBill.paymentInstructions || ""}
-                    onChange={(e) =>
-                      setCurrentBill({
-                        ...currentBill,
-                        paymentInstructions: e.target.value,
-                      })
+            <AnimatePresence mode="wait" initial={false}>
+              {notesExpanded ? (
+                <motion.div
+                  key="notes-expanded"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16, ease: ORVEN_EASE }}
+                  className="space-y-3"
+                >
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                      Payment Instructions (Bank / IBAN / ACH / UPI / PayPal / Wise)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={currentBill.paymentInstructions || ""}
+                      onChange={(e) =>
+                        setCurrentBill({
+                          ...currentBill,
+                          paymentInstructions: e.target.value,
+                        })
+                      }
+                      placeholder="Bank name, account number, routing/IBAN, or payment link..."
+                      className="w-full rounded-xl px-3 py-2 text-xs bg-slate-100/90 dark:bg-[#090b10]/90 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:border-emerald-500/60 transition-colors resize-y"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
+                      Footer Notes / Terms
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={currentBill.notes || ""}
+                      onChange={(e) =>
+                        setCurrentBill({ ...currentBill, notes: e.target.value })
+                      }
+                      placeholder="Thank you for your business! Payment due within 14 days."
+                      className="w-full rounded-xl px-3 py-2 text-xs bg-slate-100/90 dark:bg-[#090b10]/90 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:border-emerald-500/60 transition-colors resize-y"
+                    />
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="notes-collapsed"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16, ease: ORVEN_EASE }}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setNotesExpanded(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setNotesExpanded(true);
                     }
-                    placeholder="Bank name, account number, routing/IBAN, or payment link..."
-                    className="w-full rounded-xl px-3 py-2 text-xs bg-slate-100/90 dark:bg-[#090b10]/90 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:border-emerald-500/60 transition-colors resize-y"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-xs font-medium text-slate-600 dark:text-zinc-300">
-                    Footer Notes / Terms
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={currentBill.notes || ""}
-                    onChange={(e) =>
-                      setCurrentBill({ ...currentBill, notes: e.target.value })
-                    }
-                    placeholder="Thank you for your business! Payment due within 14 days."
-                    className="w-full rounded-xl px-3 py-2 text-xs bg-slate-100/90 dark:bg-[#090b10]/90 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 border border-slate-200/80 dark:border-white/[0.08] focus:outline-none focus:border-emerald-500/60 transition-colors resize-y"
-                  />
-                </div>
-              </div>
-            ) : (
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setNotesExpanded(true)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setNotesExpanded(true);
-                  }
-                }}
-                className="orven-subpanel rounded-xl p-3 space-y-1.5 text-xs text-slate-500 dark:text-zinc-400 cursor-pointer hover:brightness-[0.98] dark:hover:brightness-110 transition-all"
-              >
-                {currentBill.paymentInstructions?.trim() ? (
-                  <p className="line-clamp-2 whitespace-pre-line text-slate-700 dark:text-zinc-300">
-                    <strong className="text-slate-500 dark:text-zinc-400 font-medium">
-                      Payment:{" "}
-                    </strong>
-                    {currentBill.paymentInstructions}
-                  </p>
-                ) : (
-                  <p>No payment instructions added yet. Click to add.</p>
-                )}
-                {currentBill.notes?.trim() && (
-                  <p className="line-clamp-2 whitespace-pre-line text-slate-600 dark:text-zinc-400">
-                    <strong className="font-medium">Notes: </strong>
-                    {currentBill.notes}
-                  </p>
-                )}
-              </div>
-            )}
+                  }}
+                  className="orven-subpanel rounded-xl p-3 space-y-1.5 text-xs text-slate-500 dark:text-zinc-400 cursor-pointer hover:brightness-[0.98] dark:hover:brightness-110 transition-all"
+                >
+                  {currentBill.paymentInstructions?.trim() ? (
+                    <p className="line-clamp-2 whitespace-pre-line text-slate-700 dark:text-zinc-300">
+                      <strong className="text-slate-500 dark:text-zinc-400 font-medium">
+                        Payment:{" "}
+                      </strong>
+                      {currentBill.paymentInstructions}
+                    </p>
+                  ) : (
+                    <p>No payment instructions added yet. Click to add.</p>
+                  )}
+                  {currentBill.notes?.trim() && (
+                    <p className="line-clamp-2 whitespace-pre-line text-slate-600 dark:text-zinc-400">
+                      <strong className="font-medium">Notes: </strong>
+                      {currentBill.notes}
+                    </p>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Right: Subtotal, Discount, Tax & Grand Total */}

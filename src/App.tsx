@@ -1,10 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowUpRight,
+  Bookmark,
+  Building2,
   Clipboard,
   Copy,
+  Download,
   FileCode2,
   FileDown,
   FileEdit,
+  FolderOpen,
   History,
   LayoutDashboard,
   Moon,
@@ -25,6 +31,11 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import {
+  ORVEN_EASE,
+  ORVEN_SPRING,
+  ORVEN_SPRING_GENTLE,
+} from "./utils/motion";
 import { useAppContext } from "./store/AppContext";
 import { Bill, computeBillTotal } from "./types";
 import { backendService, isTauriRuntime } from "./services/backend";
@@ -39,6 +50,8 @@ import { BillEditor } from "./components/BillEditor";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { Dashboard, DashboardTimeRange } from "./components/Dashboard";
 import { HistoryView } from "./components/HistoryView";
+import { ClientsView } from "./components/ClientsView";
+import { TaskTemplatesView } from "./components/TaskTemplatesView";
 import { CommandPalette } from "./components/CommandPalette";
 import { NewBillModal } from "./components/NewBillModal";
 import {
@@ -61,6 +74,43 @@ const TIME_RANGE_OPTIONS: { value: DashboardTimeRange; label: string }[] = [
   { value: "all", label: "All" },
 ];
 
+function isRevealableFilePath(filePath: string | null | undefined): boolean {
+  if (!filePath) return false;
+  const trimmed = filePath.trim();
+  return (
+    trimmed.includes("\\") ||
+    trimmed.includes("/") ||
+    /^[a-zA-Z]:/.test(trimmed)
+  );
+}
+
+function splitDisplayPath(filePath: string): {
+  folder: string;
+  fileName: string;
+} {
+  const normalized = filePath.trim();
+  const sepIdx = Math.max(
+    normalized.lastIndexOf("\\"),
+    normalized.lastIndexOf("/")
+  );
+  if (sepIdx < 0) {
+    return { folder: "", fileName: normalized };
+  }
+  const sep = normalized[sepIdx];
+  const fileName = normalized.slice(sepIdx + 1);
+  const dirPart = normalized.slice(0, sepIdx);
+  if (dirPart.length <= 32) {
+    return { folder: `${dirPart}${sep}`, fileName };
+  }
+  const segments = dirPart.split(/[/\\]/).filter(Boolean);
+  if (segments.length <= 2) {
+    return { folder: `${dirPart}${sep}`, fileName };
+  }
+  const root = segments[0];
+  const parent = segments[segments.length - 1];
+  return { folder: `${root}${sep}...${sep}${parent}${sep}`, fileName };
+}
+
 export function App() {
   const {
     currentBill,
@@ -74,9 +124,13 @@ export function App() {
     uiScale,
     sidebarCollapsed,
     toastMessage,
+    toastFilePath,
+    toastAction,
     deletedUndoBill,
     showToast,
     dismissToast,
+    pauseToastTimer,
+    resumeToastTimer,
     toggleTheme,
     toggleDensity,
     zoomIn,
@@ -84,6 +138,7 @@ export function App() {
     resetZoom,
     toggleSidebar,
     requestNavigation,
+    setSettingsSection,
     confirmNavigation,
     cancelNavigation,
     refreshHistory,
@@ -91,6 +146,7 @@ export function App() {
     deleteBill,
     undoDeleteBill,
     updateStatus,
+    updateInfo,
   } = useAppContext();
 
   const { openContextMenu } = useContextMenu();
@@ -335,7 +391,8 @@ export function App() {
         showToast(
           format === "pdf"
             ? `Exported PDF for "${bill.title}"`
-            : `Exported HTML for "${bill.title}"`
+            : `Exported HTML for "${bill.title}"`,
+          { filePath: res.path }
         );
       }
     } catch {
@@ -589,55 +646,89 @@ export function App() {
     openContextMenu(e, entries);
   };
 
-  const navItems: {
-    id: "dashboard" | "editor" | "history" | "settings";
-    label: string;
-    icon: React.ReactNode;
-    badge?: string | number;
-    hidden?: boolean;
-    onClick: () => void;
+  const navSections: {
+    title: string;
+    items: {
+      id: "dashboard" | "editor" | "history" | "clients" | "templates" | "settings";
+      label: string;
+      icon: React.ReactNode;
+      badge?: string | number;
+      hidden?: boolean;
+      onClick: () => void;
+    }[];
   }[] = [
     {
-      id: "dashboard",
-      label: "Dashboard",
-      icon: <LayoutDashboard className="w-4 h-4" />,
-      onClick: () => requestNavigation("dashboard"),
+      title: "Workspace",
+      items: [
+        {
+          id: "dashboard",
+          label: "Dashboard",
+          icon: <LayoutDashboard className="w-4 h-4" />,
+          onClick: () => requestNavigation("dashboard"),
+        },
+        {
+          id: "editor",
+          label: "Active Bill",
+          icon: <FileEdit className="w-4 h-4" />,
+          badge: hasUnsavedChanges ? "Unsaved" : currentBill ? "Open" : undefined,
+          hidden: !currentBill,
+          onClick: () => {
+            if (currentBill) requestNavigation({ type: "bill", bill: currentBill });
+          },
+        },
+        {
+          id: "history",
+          label: "Billing History",
+          icon: <History className="w-4 h-4" />,
+          badge: history.length || undefined,
+          onClick: () => requestNavigation("history"),
+        },
+      ],
     },
     {
-      id: "editor",
-      label: "Active Bill",
-      icon: <FileEdit className="w-4 h-4" />,
-      badge: hasUnsavedChanges ? "Unsaved" : currentBill ? "Open" : undefined,
-      hidden: !currentBill,
-      onClick: () => {
-        if (currentBill) requestNavigation({ type: "bill", bill: currentBill });
-      },
+      title: "Library",
+      items: [
+        {
+          id: "clients",
+          label: "Clients",
+          icon: <Building2 className="w-4 h-4" />,
+          badge: (settings.clients || []).length || undefined,
+          onClick: () => requestNavigation("clients"),
+        },
+        {
+          id: "templates",
+          label: "Task Templates",
+          icon: <Bookmark className="w-4 h-4" />,
+          badge: (settings.taskTemplates || []).length || undefined,
+          onClick: () => requestNavigation("templates"),
+        },
+      ],
     },
     {
-      id: "history",
-      label: "Billing History",
-      icon: <History className="w-4 h-4" />,
-      badge: history.length || undefined,
-      onClick: () => requestNavigation("history"),
-    },
-    {
-      id: "settings",
-      label: "Settings",
-      icon: <Settings className="w-4 h-4" />,
-      badge:
-        updateStatus === "downloaded"
-          ? "Ready"
-          : updateStatus === "available" || updateStatus === "downloading"
-          ? "Update"
-          : undefined,
-      onClick: () => requestNavigation("settings"),
+      title: "System",
+      items: [
+        {
+          id: "settings",
+          label: "Settings",
+          icon: <Settings className="w-4 h-4" />,
+          badge:
+            updateStatus === "downloaded"
+              ? "Ready"
+              : updateStatus === "available" || updateStatus === "downloading"
+              ? "Update"
+              : undefined,
+          onClick: () => requestNavigation("settings"),
+        },
+      ],
     },
   ];
+
+  const allNavItems = navSections.flatMap((s) => s.items);
 
   const headerTitle =
     activeView === "editor" && currentBill
       ? currentBill.title || "Untitled Bill"
-      : navItems.find((n) => n.id === activeView)?.label || "Dashboard";
+      : allNavItems.find((n) => n.id === activeView)?.label || "Dashboard";
 
   return (
     <div
@@ -647,19 +738,26 @@ export function App() {
       }`}
     >
       {/* Mobile/Narrow Slide-Over Backdrop */}
-      {isMobileViewport && mobileDrawerOpen && (
-        <div
-          aria-hidden="true"
-          onClick={() => setMobileDrawerOpen(false)}
-          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] transition-opacity"
-        />
-      )}
+      <AnimatePresence>
+        {isMobileViewport && mobileDrawerOpen && (
+          <motion.div
+            key="mobile-drawer-backdrop"
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            onClick={() => setMobileDrawerOpen(false)}
+            className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px]"
+          />
+        )}
+      </AnimatePresence>
 
       {/* Edge-to-Edge Native Desktop Sidebar (Overlay Drawer on < 768px) */}
       <aside
         className={`${
           isMobileViewport
-            ? `fixed inset-y-0 left-0 z-40 w-[min(17.5rem,85vw)] p-3.5 shadow-2xl transform transition-transform duration-200 ${
+            ? `fixed inset-y-0 left-0 z-40 w-[min(17.5rem,85vw)] p-3.5 shadow-2xl transform transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 mobileDrawerOpen ? "translate-x-0" : "-translate-x-full pointer-events-none"
               }`
             : effectiveSidebarCollapsed
@@ -669,7 +767,7 @@ export function App() {
             : isCompact
             ? "w-56 max-w-[30vw] p-3"
             : "w-64 max-w-[30vw] p-3.5"
-        } shrink-0 h-full overflow-y-auto overflow-x-hidden border-r border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#090a0e] flex flex-col justify-between gap-3 transition-all duration-200`}
+        } shrink-0 h-full overflow-y-auto overflow-x-hidden border-r border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#090a0e] flex flex-col justify-between gap-3 transition-[width,padding] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]`}
       >
         <div className="space-y-3.5 min-h-0 flex flex-col">
           {/* Top Brand Lockup */}
@@ -741,100 +839,127 @@ export function App() {
             </div>
           )}
 
-          {/* Primary Navigation Links */}
-          <nav className="space-y-0.5">
-            {navItems
-              .filter((item) => !item.hidden)
-              .map((item) => {
-                const active = activeView === item.id;
-                const btn = (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      if (isMobileViewport) setMobileDrawerOpen(false);
-                      item.onClick();
-                    }}
-                    aria-label={item.label}
-                    className={`w-full relative flex items-center cursor-pointer ${
-                      effectiveSidebarCollapsed
-                        ? "justify-center p-2.5"
-                        : `justify-between ${
-                            isCompact
-                              ? "px-2.5 py-2 text-xs"
-                              : "px-3 py-2 text-[0.8125rem]"
-                          }`
-                    } rounded-xl font-medium transition-all ${
-                      active
-                        ? "bg-slate-900 text-white dark:bg-white/[0.075] dark:text-white font-semibold"
-                        : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-white/[0.035] hover:text-slate-900 dark:hover:text-zinc-200"
-                    }`}
-                  >
-                    <span
-                      className={`flex items-center ${
-                        effectiveSidebarCollapsed
-                          ? "justify-center"
-                          : "gap-2.5 truncate"
-                      }`}
-                    >
-                      <span
-                        className={
+          {/* Primary Grouped Navigation Links */}
+          <nav className={effectiveSidebarCollapsed ? "space-y-1.5" : "space-y-3"}>
+            {navSections.map((section, sectionIdx) => {
+              const visibleItems = section.items.filter((item) => !item.hidden);
+              if (visibleItems.length === 0) return null;
+
+              return (
+                <div
+                  key={section.title}
+                  className={
+                    effectiveSidebarCollapsed && sectionIdx > 0
+                      ? "pt-1.5 border-t border-slate-200/70 dark:border-white/[0.06] space-y-0.5"
+                      : "space-y-0.5"
+                  }
+                >
+                  {!effectiveSidebarCollapsed && (
+                    <div className="px-2 pb-1 text-[0.6875rem] font-semibold text-slate-400 dark:text-zinc-500">
+                      {section.title}
+                    </div>
+                  )}
+                  {visibleItems.map((item) => {
+                    const active = activeView === item.id;
+                    const btn = (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          if (isMobileViewport) setMobileDrawerOpen(false);
+                          item.onClick();
+                        }}
+                        aria-label={item.label}
+                        className={`w-full relative flex items-center cursor-pointer ${
+                          effectiveSidebarCollapsed
+                            ? "justify-center p-2.5"
+                            : `justify-between ${
+                                isCompact
+                                  ? "px-2.5 py-2 text-xs"
+                                  : "px-3 py-2 text-[0.8125rem]"
+                              }`
+                        } rounded-xl font-medium transition-colors duration-150 ${
                           active
-                            ? "text-emerald-400"
-                            : "text-slate-400 dark:text-zinc-500"
-                        }
-                      >
-                        {item.icon}
-                      </span>
-                      {!effectiveSidebarCollapsed && (
-                        <span className="truncate">{item.label}</span>
-                      )}
-                    </span>
-
-                    {!effectiveSidebarCollapsed && item.badge !== undefined && (
-                      <span
-                        className={`px-1.5 py-0.5 rounded-md text-[0.625rem] tabular-nums font-medium ${
-                          item.badge === "Unsaved"
-                            ? "bg-amber-500/15 text-amber-500 dark:text-amber-300 font-semibold"
-                            : item.badge === "Open" ||
-                              item.badge === "Update" ||
-                              item.badge === "Ready"
-                            ? "bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 font-semibold"
-                            : active
-                            ? "bg-white/15 text-white"
-                            : "bg-slate-200/70 dark:bg-white/[0.05] text-slate-500 dark:text-zinc-400"
+                            ? "text-white font-semibold"
+                            : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-white/[0.035] hover:text-slate-900 dark:hover:text-zinc-200"
                         }`}
                       >
-                        {item.badge}
-                      </span>
-                    )}
+                        {active && (
+                          <motion.span
+                            layoutId="orven-sidebar-nav-active"
+                            transition={ORVEN_SPRING}
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-xl bg-slate-900 dark:bg-white/[0.075]"
+                          />
+                        )}
+                        <span
+                          className={`relative z-10 flex items-center ${
+                            effectiveSidebarCollapsed
+                              ? "justify-center"
+                              : "gap-2.5 truncate"
+                          }`}
+                        >
+                          <span
+                            className={`transition-colors duration-150 ${
+                              active
+                                ? "text-emerald-400"
+                                : "text-slate-400 dark:text-zinc-500"
+                            }`}
+                          >
+                            {item.icon}
+                          </span>
+                          {!effectiveSidebarCollapsed && (
+                            <span className="truncate">{item.label}</span>
+                          )}
+                        </span>
 
-                    {effectiveSidebarCollapsed && item.badge !== undefined && (
-                      <span
-                        className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full ${
-                          item.badge === "Unsaved"
-                            ? "bg-amber-400"
-                            : "bg-emerald-400"
+                        {!effectiveSidebarCollapsed && item.badge !== undefined && (
+                          <span
+                            className={`relative z-10 px-1.5 py-0.5 rounded-md text-[0.625rem] tabular-nums font-medium transition-colors ${
+                              item.badge === "Unsaved"
+                                ? "bg-amber-500/15 text-amber-500 dark:text-amber-300 font-semibold"
+                                : item.badge === "Open" ||
+                                  item.badge === "Update" ||
+                                  item.badge === "Ready"
+                                ? "bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 font-semibold"
+                                : active
+                                ? "bg-white/15 text-white"
+                                : "bg-slate-200/70 dark:bg-white/[0.05] text-slate-500 dark:text-zinc-400"
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+
+                        {effectiveSidebarCollapsed && item.badge !== undefined && (
+                          <span
+                            className={`absolute z-10 top-1.5 right-1.5 w-1.5 h-1.5 rounded-full ${
+                              item.badge === "Unsaved"
+                                ? "bg-amber-400"
+                                : "bg-emerald-400"
+                            }`}
+                          />
+                        )}
+                      </button>
+                    );
+
+                    return effectiveSidebarCollapsed ? (
+                      <OrvenTooltip
+                        key={item.id}
+                        side="right"
+                        content={`${item.label}${
+                          item.badge !== undefined ? ` (${item.badge})` : ""
                         }`}
-                      />
-                    )}
-                  </button>
-                );
-
-                return effectiveSidebarCollapsed ? (
-                  <OrvenTooltip
-                    key={item.id}
-                    side="right"
-                    content={`${item.label}${
-                      item.badge !== undefined ? ` (${item.badge})` : ""
-                    }`}
-                  >
-                    {btn}
-                  </OrvenTooltip>
-                ) : (
-                  btn
-                );
-              })}
+                      >
+                        {btn}
+                      </OrvenTooltip>
+                    ) : (
+                      btn
+                    );
+                  })}
+                </div>
+              );
+            })}
           </nav>
 
           {/* Recent Bills Quick-Access */}
@@ -917,19 +1042,27 @@ export function App() {
                           billTotal,
                           billSym
                         )}`}
-                        className={`w-full group flex flex-col gap-0.5 px-2.5 ${
+                        className={`w-full relative group flex flex-col gap-0.5 px-2.5 ${
                           isCompact ? "py-1.5" : "py-2"
-                        } rounded-xl text-left transition-all cursor-pointer ${
+                        } rounded-xl text-left transition-colors duration-150 cursor-pointer ${
                           isActive
-                            ? "bg-slate-900 text-white dark:bg-white/[0.075] dark:text-white"
+                            ? "text-white"
                             : "text-slate-600 dark:text-zinc-300 hover:bg-slate-100/90 dark:hover:bg-white/[0.045]"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2 min-w-0">
+                        {isActive && (
+                          <motion.span
+                            layoutId="orven-sidebar-recent-active"
+                            transition={ORVEN_SPRING}
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-xl bg-slate-900 dark:bg-white/[0.075]"
+                          />
+                        )}
+                        <div className="relative z-10 flex items-center justify-between gap-2 min-w-0">
                           <span className="flex items-center gap-2 min-w-0">
                             <span
                               aria-label={statusMeta.label}
-                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`}
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${dotClass}`}
                             />
                             <span
                               className={`truncate text-xs font-medium tabular-nums leading-tight ${
@@ -951,7 +1084,7 @@ export function App() {
                             {compactAmount}
                           </span>
                         </div>
-                        <div className="pl-3.5 flex items-center justify-between gap-2 min-w-0">
+                        <div className="relative z-10 pl-3.5 flex items-center justify-between gap-2 min-w-0">
                           <span
                             className={`text-[0.6875rem] leading-tight truncate tabular-nums ${
                               isActive
@@ -1109,6 +1242,29 @@ export function App() {
           </div>
 
           <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
+            {updateStatus === "downloaded" && (
+              <OrvenTooltip
+                content={
+                  updateInfo
+                    ? `WorkBills v${updateInfo.latestVersion} downloaded — click to review & install`
+                    : "Update downloaded — click to review & install"
+                }
+                side="bottom"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsSection("storage");
+                    requestNavigation("settings");
+                  }}
+                  className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:bg-emerald-400/15 dark:hover:bg-emerald-400/25 dark:text-emerald-300 transition-colors cursor-pointer shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Update Ready</span>
+                </button>
+              </OrvenTooltip>
+            )}
+
             {activeView === "dashboard" && (
               <div className="hidden lg:block">
                 <SegmentedTabs
@@ -1195,18 +1351,35 @@ export function App() {
             isCompact ? "p-2.5 sm:p-4" : "p-3 sm:p-5"
           } fl-stack`}
         >
-          <div className="w-full max-w-[1440px] mx-auto fl-stack pb-8">
-            {activeView === "dashboard" && (
-              <Dashboard
-                timeRange={dashboardRange}
-                onChangeTimeRange={setDashboardRange}
-              />
-            )}
-            {activeView === "editor" && currentBill && <BillEditor />}
-            {activeView === "history" && (
-              <HistoryView onOpenBillContextMenu={openBillContextMenu} />
-            )}
-            {activeView === "settings" && <SettingsPanel />}
+          <div className="w-full max-w-[1440px] mx-auto pb-8">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={
+                  activeView === "editor" && currentBill
+                    ? `editor-${currentBill.id}`
+                    : activeView
+                }
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: ORVEN_EASE }}
+                className="fl-stack"
+              >
+                {activeView === "dashboard" && (
+                  <Dashboard
+                    timeRange={dashboardRange}
+                    onChangeTimeRange={setDashboardRange}
+                  />
+                )}
+                {activeView === "editor" && currentBill && <BillEditor />}
+                {activeView === "history" && (
+                  <HistoryView onOpenBillContextMenu={openBillContextMenu} />
+                )}
+                {activeView === "clients" && <ClientsView />}
+                {activeView === "templates" && <TaskTemplatesView />}
+                {activeView === "settings" && <SettingsPanel />}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </main>
       </div>
@@ -1233,35 +1406,103 @@ export function App() {
         onCancel={cancelNavigation}
       />
 
-      {/* Orven Floating Toast Notification with Undo Support */}
-      {(deletedUndoBill || toastMessage) && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-5 right-5 z-[10010] flex items-center gap-3 max-w-[min(32rem,calc(100vw-2.5rem))] pl-4 pr-2 py-2 rounded-2xl orven-card text-sm font-medium shadow-2xl border border-slate-200/80 dark:border-white/[0.08]"
-        >
-          <span className="min-w-0 break-words text-slate-800 dark:text-zinc-100">
-            {deletedUndoBill
-              ? `Deleted "${deletedUndoBill.title}"`
-              : toastMessage}
-          </span>
-          {deletedUndoBill && (
-            <ActionButton variant="pearl" size="sm" onClick={undoDeleteBill}>
-              <Undo2 className="w-3.5 h-3.5" />
-              Undo
-            </ActionButton>
-          )}
-          <button
-            type="button"
-            onClick={dismissToast}
-            title="Dismiss"
-            aria-label="Dismiss notification"
-            className="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+      {/* Orven Floating Toast Notification with Undo & Clickable Export Path Support */}
+      <AnimatePresence>
+        {(deletedUndoBill || toastMessage) && (
+          <motion.div
+            key="orven-toast-banner"
+            role="status"
+            aria-live="polite"
+            layout
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={ORVEN_SPRING_GENTLE}
+            onMouseEnter={pauseToastTimer}
+            onMouseLeave={resumeToastTimer}
+            className="fixed bottom-5 right-5 z-[10010] flex items-center gap-3 max-w-[min(34rem,calc(100vw-2.5rem))] pl-4 pr-2 py-2.5 rounded-2xl orven-card text-sm font-medium shadow-2xl border border-slate-200/80 dark:border-white/[0.08]"
           >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="min-w-0 break-words text-slate-800 dark:text-zinc-100 leading-snug">
+                {deletedUndoBill
+                  ? `Deleted "${deletedUndoBill.title}"`
+                  : toastMessage}
+              </div>
+
+              {!deletedUndoBill && toastFilePath && (() => {
+                const canReveal = isRevealableFilePath(toastFilePath);
+                const { folder, fileName } = splitDisplayPath(toastFilePath);
+                if (canReveal) {
+                  return (
+                    <OrvenTooltip
+                      content={`Show in File Explorer: ${toastFilePath}`}
+                      side="top"
+                    >
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await backendService.revealInFolder(toastFilePath);
+                          } catch {
+                            showToast("Could not open exported file location.");
+                          }
+                        }}
+                        className="group/loc max-w-full inline-flex items-center gap-1.5 px-2 py-1 -ml-1 rounded-lg text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-500/[0.09] hover:bg-emerald-500/[0.17] transition-colors cursor-pointer"
+                      >
+                        <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                        <span className="min-w-0 flex items-center truncate tabular-nums">
+                          {folder && (
+                            <span className="truncate opacity-75">
+                              {folder}
+                            </span>
+                          )}
+                          <span className="shrink-0 font-semibold group-hover/loc:underline underline-offset-2">
+                            {fileName}
+                          </span>
+                        </span>
+                        <ArrowUpRight className="w-3 h-3 shrink-0 opacity-75 transition-transform duration-150 group-hover/loc:translate-x-0.5 group-hover/loc:-translate-y-0.5" />
+                      </button>
+                    </OrvenTooltip>
+                  );
+                }
+                return (
+                  <div className="text-xs text-slate-500 dark:text-zinc-400 truncate tabular-nums">
+                    Saved as {fileName}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {deletedUndoBill ? (
+              <ActionButton variant="pearl" size="sm" onClick={undoDeleteBill}>
+                <Undo2 className="w-3.5 h-3.5" />
+                Undo
+              </ActionButton>
+            ) : toastAction ? (
+              <ActionButton
+                variant="pearl"
+                size="sm"
+                onClick={() => {
+                  const fn = toastAction.onClick;
+                  dismissToast();
+                  fn();
+                }}
+              >
+                {toastAction.label}
+              </ActionButton>
+            ) : null}
+            <button
+              type="button"
+              onClick={dismissToast}
+              title="Dismiss"
+              aria-label="Dismiss notification"
+              className="shrink-0 self-start w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

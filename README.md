@@ -71,16 +71,24 @@ Spreadsheets get messy and invoicing SaaS tools lock your records behind monthly
 | <img src="docs/images/invoice-preview.png" width="420" alt="Live Invoice Preview Modal" /> | <img src="docs/images/billing-history.png" width="420" alt="Billing History View" /> |
 
 <details>
-<summary><b>More screenshots (New Bill Modal, Command Palette &amp; Settings)</b></summary>
+<summary><b>More screenshots (Clients Directory, Task Templates, Categorized Settings, New Bill &amp; Command Palette)</b></summary>
 <br />
+
+| Clients Directory (Library) | Task Templates with Cost Breakdowns |
+| :---: | :---: |
+| <img src="docs/images/clients-directory.png" width="420" alt="Clients Directory View" /> | <img src="docs/images/task-templates.png" width="420" alt="Task Templates Library View" /> |
+
+| 4-Category Settings Hub | Storage, Backups &amp; Silent Auto-Updates |
+| :---: | :---: |
+| <img src="docs/images/settings-workspace.png" width="420" alt="Categorized Settings Hub" /> | <img src="docs/images/settings-storage-updates.png" width="420" alt="Storage and Auto-Updates Settings" /> |
 
 | New Invoice / Work Bill Modal | Command Palette (`Ctrl+K`) |
 | :---: | :---: |
 | <img src="docs/images/new-bill-modal.png" width="420" alt="New Invoice Modal" /> | <img src="docs/images/command-palette.png" width="420" alt="Command Palette" /> |
 
-| Workspace, Schedule &amp; Clients Settings | End-to-End Billing Workflow |
+| End-to-End Billing Workflow | Silent Auto-Update Pipeline |
 | :---: | :---: |
-| <img src="docs/images/settings-workspace.png" width="420" alt="Settings Workspace" /> | <img src="docs/images/diagram-invoice-workflow.svg" width="420" alt="End-to-End Workflow Diagram" /> |
+| <img src="docs/images/diagram-invoice-workflow.svg" width="420" alt="End-to-End Workflow Diagram" /> | <img src="docs/images/diagram-auto-updates.svg" width="420" alt="Silent Auto-Update Pipeline Diagram" /> |
 
 </details>
 
@@ -104,8 +112,8 @@ All end-user documentation is maintained from a single source in [`docs/`](docs/
 <tr>
 <td width="50%" valign="top">
 
-#### 🎨 Responsive Orven Design System
-Obsidian Dark, Alabaster Light, and System themes with borderless tonal surfaces, slide-over drawer & split-screen responsiveness, Comfortable / Compact density (`Ctrl+Shift+D`), smooth UI Zoom (`75%–150%`), and native right-click menus.
+#### 🎨 Responsive Orven Design System & Motion
+Obsidian Dark, Alabaster Light, and System themes with borderless tonal surfaces, fluid app-wide spring & crossfade animations (`prefers-reduced-motion` aware), 4-category Settings Hub, Comfortable / Compact density (`Ctrl+Shift+D`), UI Zoom (`75%–150%`), and native right-click menus.
 
 </td>
 <td width="50%" valign="top">
@@ -118,14 +126,14 @@ Obsidian Dark, Alabaster Light, and System themes with borderless tonal surfaces
 <tr>
 <td width="50%" valign="top">
 
-#### 🧾 Clients, Billing Cycles & Smart Editor
-Full **Client Directory** with `Bill To` snapshots, **Weekly / Monthly / Daily / Custom** schedules (Rolling Same-Day & Next-Day Sun–Sat), token-based invoice numbering & linked titles, Due Dates, Tax/Discount, inline cost math (`50 * 1.5`), and unit labels.
+#### 🧾 Library (`Clients` & `Task Templates`) & Smart Editor
+Dedicated **Clients Directory** with `Bill To` snapshots & billed stats, full-blueprint **Task Templates** (notes, cost breakdowns & assets), **Weekly / Monthly / Daily / Custom** schedules, token-based invoice numbering, Due Dates, Tax/Discount, inline cost math (`50 * 1.5`), and unit labels.
 
 </td>
 <td width="50%" valign="top">
 
-#### 📄 Live Preview & Client-Ready HTML/PDF
-Preview invoices live in-app, toggle any of 14 report fields (`From`, `Bill To`, `Invoice #`, `Due Date`, `Service Period`, `PO #`, `Payment Details`, etc.), and export **Modern**, **Minimalist**, or **Corporate** HTML/PDF with standout attachment chips and smart filenames.
+#### 📄 Live Preview, Exports & Instant File Access
+Preview invoices live in-app, toggle any of 14 report fields, export **Modern**, **Minimalist**, or **Corporate** HTML/PDF with standout attachment chips & smart filenames, and click the exported file location directly in the confirmation banner to open it in File Explorer.
 
 </td>
 </tr>
@@ -138,8 +146,8 @@ Glassmorphic Command Palette (`Ctrl+K`), instant zoom & density shortcuts, undoa
 </td>
 <td width="50%" valign="top">
 
-#### ⚡ Lightweight Native Runtime & SQLite
-Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbills.db`** SQLite file (`DELETE` journal mode — ready for Proton Drive or OneDrive), automatic legacy JSON migration, and 1-click portable JSON backups.
+#### ⚡ Native Runtime, SQLite & Silent Auto-Updates
+Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbills.db`** SQLite file (`DELETE` journal mode — ready for Proton Drive or OneDrive), 1-click portable JSON backups, and automatic silent background update downloads with 1-click install.
 
 </td>
 </tr>
@@ -155,7 +163,7 @@ Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbil
 | :--- | :---: | :---: |
 | Accounts & subscriptions | ❌ Monthly plans or cloud lock-in | ✅ **100% offline, local & free** |
 | Data ownership | ❌ Proprietary databases or brittle sheets | ✅ **Single-file SQLite (`workbills.db`) + 1-click JSON backup** |
-| Invoice styling | ❌ Manual formatting every week | ✅ **3 styles, Live Preview, 15 field toggles & custom logo** |
+| Invoice styling | ❌ Manual formatting every week | ✅ **3 styles, Live Preview, 14 field toggles & custom logo** |
 | Task notes & rate math | ❌ Scattered across docs & spreadsheets | ✅ **Rich/Markdown notes, inline math & asset links together** |
 | Revenue analytics | ❌ Hand-built formulas & pivot tables | ✅ **Live KPIs, full earnings chart & deliverables mix** |
 | App footprint | ❌ Heavy browser tabs or ~100+ MB Electron | ✅ **~5 MB native Tauri v2 desktop app** |
@@ -166,9 +174,9 @@ Built on **Tauri v2 (Rust + WebView2)** with a single cloud-sync-safe **`workbil
 
 | Method | How |
 | :--- | :--- |
-| ⬇️ **Windows Installer *(Recommended)*** | Download `WorkBills_2.3.120_x64-setup.exe` from the [latest release](https://github.com/joyalsiby/WorkBills/releases/latest) (bundles the WebView2 Evergreen Bootstrapper). |
-| 🏢 **MSI Package** | Download `WorkBills_2.3.120_x64_en-US.msi` for machine-wide or managed Windows installs. |
-| 🎒 **Standalone Portable** | Download `WorkBills_2.3.120_x64-portable.exe` and run it directly — zero installation required. |
+| ⬇️ **Windows Installer *(Recommended)*** | Download `WorkBills_2.4.100_x64-setup.exe` from the [latest release](https://github.com/joyalsiby/WorkBills/releases/latest) (bundles the WebView2 Evergreen Bootstrapper). |
+| 🏢 **MSI Package** | Download `WorkBills_2.4.100_x64_en-US.msi` for machine-wide or managed Windows installs. |
+| 🎒 **Standalone Portable** | Download `WorkBills_2.4.100_x64-portable.exe` and run it directly — zero installation required. |
 | ⚡ **Zero-Install Local Window** | Clone the repo, run `npm install` once, and double-click [`Launch WorkBills.vbs`](Launch%20WorkBills.vbs) for a chromeless desktop window. |
 
 > [!NOTE]

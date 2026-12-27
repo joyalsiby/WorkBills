@@ -16,6 +16,8 @@ import {
   NewBillOptions,
   ReleaseAsset,
   Settings,
+  SettingsSection,
+  TaskTemplate,
   ThemeMode,
   UpdateDownloadProgress,
   UpdateInfo,
@@ -73,9 +75,25 @@ export type NavigationTarget =
   | "dashboard"
   | "settings"
   | "history"
+  | "clients"
+  | "templates"
   | "new-bill"
   | { type: "bill"; bill: Bill }
   | "app-close";
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+export interface ToastOptions {
+  /** Optional local file path (e.g. exported PDF/HTML/JSON) shown as a clickable link in the toast. */
+  filePath?: string;
+  /** Optional primary action button rendered in the toast banner (e.g. Install Now). */
+  action?: ToastAction;
+  /** Optional auto-dismiss timeout in milliseconds. */
+  durationMs?: number;
+}
 
 interface AppContextType {
   currentBill: Bill | null;
@@ -88,6 +106,8 @@ interface AppContextType {
   importJsonBackup: () => Promise<void>;
   revealDatabaseFile: () => Promise<void>;
   activeView: ActiveView;
+  settingsSection: SettingsSection;
+  setSettingsSection: (section: SettingsSection) => void;
   hasUnsavedChanges: boolean;
   pendingNavigation: NavigationTarget | null;
   theme: ThemeMode;
@@ -95,9 +115,13 @@ interface AppContextType {
   uiScale: number;
   sidebarCollapsed: boolean;
   toastMessage: string | null;
+  toastFilePath: string | null;
+  toastAction: ToastAction | null;
   deletedUndoBill: Bill | null;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, options?: ToastOptions) => void;
   dismissToast: () => void;
+  pauseToastTimer: () => void;
+  resumeToastTimer: () => void;
   setThemeMode: (mode: ThemeMode) => void;
   toggleTheme: () => void;
   setDensityMode: (mode: DensityMode) => void;
@@ -132,6 +156,12 @@ interface AppContextType {
   saveClient: (client: Client, makeDefault?: boolean) => Promise<Client>;
   deleteClient: (clientId: string) => Promise<void>;
   setDefaultClient: (clientId?: string) => Promise<void>;
+  saveTaskTemplate: (
+    template: TaskTemplate,
+    previousKey?: string
+  ) => Promise<TaskTemplate>;
+  deleteTaskTemplate: (key: string) => Promise<void>;
+  duplicateTaskTemplate: (template: TaskTemplate) => Promise<TaskTemplate>;
   duplicateBill: (bill: Bill) => void;
   deleteBill: (id: string) => Promise<void>;
   undoDeleteBill: () => Promise<void>;
@@ -156,6 +186,7 @@ const APP_PREF_KEYS: (keyof Settings)[] = [
   "density",
   "uiScale",
   "autoCheckUpdates",
+  "autoDownloadUpdates",
 ];
 
 const WORKSPACE_PREF_KEYS: (keyof WorkspacePrefs)[] = [
@@ -178,6 +209,7 @@ function extractAppPrefs(s: Settings): Partial<Settings> {
     density: s.density,
     uiScale: s.uiScale,
     autoCheckUpdates: s.autoCheckUpdates,
+    autoDownloadUpdates: s.autoDownloadUpdates,
   };
 }
 
@@ -202,6 +234,7 @@ const defaultSettings: Settings = {
   theme: "dark",
   density: "comfortable",
   autoCheckUpdates: true,
+  autoDownloadUpdates: true,
   billingSchedule: DEFAULT_BILLING_SCHEDULE,
   senderProfile: DEFAULT_SENDER_PROFILE,
   clients: [],
@@ -220,6 +253,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const initialPrefs = loadUiPrefs();
   const [currentBill, _setCurrentBill] = useState<Bill | null>(null);
   const [activeView, setActiveView] = useState<ActiveView>("dashboard");
+  const [settingsSection, setSettingsSection] =
+    useState<SettingsSection>("business");
   const [settings, setSettings] = useState<Settings>({
     ...defaultSettings,
     theme: initialPrefs.theme,
@@ -249,6 +284,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     initialPrefs.sidebarCollapsed
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastFilePath, setToastFilePath] = useState<string | null>(null);
+  const [toastAction, setToastAction] = useState<ToastAction | null>(null);
   const [deletedUndoBill, setDeletedUndoBill] = useState<Bill | null>(null);
 
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
@@ -274,28 +311,74 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const savedSnapshot = useRef<string>("");
   const toastTimerRef = useRef<number | null>(null);
+  const toastRemainingRef = useRef<number>(3800);
+  const toastStartedAtRef = useRef<number>(0);
+  const toastKeyRef = useRef<number>(0);
   const settingsRef = useRef<Settings>(settings);
   useEffect(() => {
     settingsRef.current = settings;
   }, [settings]);
 
-  const showToast = useCallback((msg: string) => {
-    setDeletedUndoBill(null);
-    setToastMessage(msg);
+  const scheduleToastDismiss = useCallback((durationMs: number, key: number) => {
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
+    toastRemainingRef.current = durationMs;
+    toastStartedAtRef.current = Date.now();
     toastTimerRef.current = window.setTimeout(() => {
-      setToastMessage((prev) => (prev === msg ? null : prev));
-    }, 3800);
+      if (toastKeyRef.current !== key) return;
+      toastTimerRef.current = null;
+      setToastMessage(null);
+      setToastFilePath(null);
+      setToastAction(null);
+      setDeletedUndoBill(null);
+    }, durationMs);
   }, []);
 
+  const showToast = useCallback(
+    (msg: string, options?: ToastOptions) => {
+      const nextKey = toastKeyRef.current + 1;
+      toastKeyRef.current = nextKey;
+      const cleanPath = options?.filePath?.trim() || null;
+      const action = options?.action || null;
+      const durationMs =
+        options?.durationMs ?? (cleanPath || action ? 8000 : 3800);
+      setDeletedUndoBill(null);
+      setToastMessage(msg);
+      setToastFilePath(cleanPath);
+      setToastAction(action);
+      scheduleToastDismiss(durationMs, nextKey);
+    },
+    [scheduleToastDismiss]
+  );
+
+  const pauseToastTimer = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+      const elapsed = Date.now() - toastStartedAtRef.current;
+      toastRemainingRef.current = Math.max(
+        1800,
+        toastRemainingRef.current - elapsed
+      );
+    }
+  }, []);
+
+  const resumeToastTimer = useCallback(() => {
+    if (toastTimerRef.current !== null) return;
+    const key = toastKeyRef.current;
+    scheduleToastDismiss(Math.max(1800, toastRemainingRef.current), key);
+  }, [scheduleToastDismiss]);
+
   const dismissToast = useCallback(() => {
+    toastKeyRef.current += 1;
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
       toastTimerRef.current = null;
     }
     setToastMessage(null);
+    setToastFilePath(null);
+    setToastAction(null);
     setDeletedUndoBill(null);
   }, []);
 
@@ -431,7 +514,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         bills: history,
       });
       if (!res.canceled) {
-        showToast("Exported JSON backup successfully.");
+        showToast("Exported JSON backup successfully.", {
+          filePath: res.path,
+        });
       }
     } catch (err: unknown) {
       const msg =
@@ -472,6 +557,128 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [dbPath, showToast]);
 
+  const hasUnsavedChangesRef = useRef(hasUnsavedChanges);
+  useEffect(() => {
+    hasUnsavedChangesRef.current = hasUnsavedChanges;
+  }, [hasUnsavedChanges]);
+
+  const downloadedPathRef = useRef(downloadedPath);
+  useEffect(() => {
+    downloadedPathRef.current = downloadedPath;
+  }, [downloadedPath]);
+
+  const lastAutoCheckMsRef = useRef<number>(0);
+
+  const launchInstallerAtPath = useCallback(
+    async (targetPath: string) => {
+      if (!targetPath) return;
+      if (hasUnsavedChangesRef.current) {
+        showToast(
+          "Save or discard your active bill before running the installer."
+        );
+        return;
+      }
+      try {
+        await backendService.launchDownloadedUpdate(targetPath);
+        showToast("Launching WorkBills installer...");
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error ? err.message : "Failed to launch installer.";
+        setUpdateError(msg);
+        showToast(msg);
+      }
+    },
+    [showToast]
+  );
+
+  const downloadUpdateInternal = useCallback(
+    async (
+      asset?: ReleaseAsset,
+      options?: { silent?: boolean; infoOverride?: UpdateInfo }
+    ) => {
+      const silent = Boolean(options?.silent);
+      const activeInfo = options?.infoOverride || updateInfo;
+      const target = asset || activeInfo?.recommendedAsset || null;
+      if (!target) {
+        if (!silent) {
+          await backendService.openExternalUrl(
+            activeInfo?.releaseUrl || RELEASES_PAGE_URL
+          );
+        }
+        return;
+      }
+      if (updateStatusRef.current === "downloading") return;
+
+      setUpdateError(null);
+      setUpdateStatus("downloading");
+      setDownloadedPath(null);
+      setDownloadedAssetName(target.name);
+      setDownloadProgress({
+        downloaded: 0,
+        total: target.size,
+        percent: 0,
+      });
+
+      try {
+        const res = await backendService.downloadUpdateAsset(
+          target.downloadUrl,
+          target.name,
+          target.size,
+          (progress) => setDownloadProgress(progress),
+          { silent }
+        );
+        if (res.mode === "native") {
+          setDownloadedPath(res.path);
+          setUpdateStatus("downloaded");
+          const verLabel = activeInfo?.latestVersion
+            ? `WorkBills v${activeInfo.latestVersion}`
+            : target.name;
+          showToast(
+            silent
+              ? `${verLabel} is ready to install.`
+              : `Downloaded ${target.name}`,
+            {
+              filePath: res.path,
+              action: {
+                label: "Install Now",
+                onClick: () => {
+                  launchInstallerAtPath(res.path);
+                },
+              },
+              durationMs: 10000,
+            }
+          );
+        } else if (res.mode === "skipped") {
+          setUpdateStatus("available");
+          setDownloadProgress(null);
+        } else {
+          setUpdateStatus("available");
+          setDownloadProgress(null);
+          if (!silent) {
+            showToast(`Started browser download for ${target.name}`);
+          }
+        }
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error ? err.message : "Failed to download update.";
+        setUpdateStatus("available");
+        setDownloadProgress(null);
+        if (!silent) {
+          setUpdateError(msg);
+          showToast(msg);
+        }
+      }
+    },
+    [updateInfo, showToast, launchInstallerAtPath]
+  );
+
+  const downloadUpdate = useCallback(
+    async (asset?: ReleaseAsset) => {
+      await downloadUpdateInternal(asset, { silent: false });
+    },
+    [downloadUpdateInternal]
+  );
+
   const checkForUpdates = useCallback(
     async (manual = true) => {
       if (
@@ -480,11 +687,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       ) {
         return;
       }
+      if (!manual && typeof navigator !== "undefined" && !navigator.onLine) {
+        return;
+      }
       setUpdateStatus("checking");
       setUpdateError(null);
       try {
         const info = await fetchLatestRelease(APP_VERSION);
-        const nowIso = new Date().toISOString();
+        const now = Date.now();
+        lastAutoCheckMsRef.current = now;
+        const nowIso = new Date(now).toISOString();
         setLastCheckedAt(nowIso);
         try {
           localStorage.setItem(UPDATE_LAST_CHECKED_KEY, nowIso);
@@ -493,10 +705,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         }
         setUpdateInfo(info);
         if (info.hasUpdate) {
-          setUpdateStatus((prev) =>
-            prev === "downloaded" ? "downloaded" : "available"
-          );
-          if (manual) {
+          const alreadyDownloadedSameVersion =
+            Boolean(downloadedPathRef.current) &&
+            Boolean(
+              info.recommendedAsset &&
+                downloadedPathRef.current
+                  ?.toLowerCase()
+                  .endsWith(info.recommendedAsset.name.toLowerCase())
+            );
+          if (alreadyDownloadedSameVersion) {
+            setUpdateStatus("downloaded");
+            if (manual) {
+              showToast(`WorkBills v${info.latestVersion} is ready to install.`, {
+                filePath: downloadedPathRef.current || undefined,
+                action: {
+                  label: "Install Now",
+                  onClick: () => {
+                    if (downloadedPathRef.current) {
+                      launchInstallerAtPath(downloadedPathRef.current);
+                    }
+                  },
+                },
+                durationMs: 10000,
+              });
+            }
+            return;
+          }
+
+          setUpdateStatus("available");
+          const shouldAutoDownload =
+            settingsRef.current.autoDownloadUpdates !== false &&
+            Boolean(info.recommendedAsset);
+
+          if (!manual && shouldAutoDownload && info.recommendedAsset) {
+            // Silently download the recommended installer in the background
+            void downloadUpdateInternal(info.recommendedAsset, {
+              silent: true,
+              infoOverride: info,
+            });
+          } else if (manual) {
             showToast(`WorkBills v${info.latestVersion} is available.`);
           }
         } else {
@@ -520,74 +767,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
     },
-    [showToast]
-  );
-
-  const downloadUpdate = useCallback(
-    async (asset?: ReleaseAsset) => {
-      const target = asset || updateInfo?.recommendedAsset || null;
-      if (!target) {
-        await backendService.openExternalUrl(
-          updateInfo?.releaseUrl || RELEASES_PAGE_URL
-        );
-        return;
-      }
-      if (updateStatusRef.current === "downloading") return;
-
-      setUpdateError(null);
-      setUpdateStatus("downloading");
-      setDownloadedPath(null);
-      setDownloadedAssetName(target.name);
-      setDownloadProgress({
-        downloaded: 0,
-        total: target.size,
-        percent: 0,
-      });
-
-      try {
-        const res = await backendService.downloadUpdateAsset(
-          target.downloadUrl,
-          target.name,
-          target.size,
-          (progress) => setDownloadProgress(progress)
-        );
-        if (res.mode === "native") {
-          setDownloadedPath(res.path);
-          setUpdateStatus("downloaded");
-          showToast(`Downloaded ${target.name}`);
-        } else {
-          setUpdateStatus("available");
-          setDownloadProgress(null);
-          showToast(`Started browser download for ${target.name}`);
-        }
-      } catch (err: unknown) {
-        const msg =
-          err instanceof Error ? err.message : "Failed to download update.";
-        setUpdateError(msg);
-        setUpdateStatus("available");
-        setDownloadProgress(null);
-        showToast(msg);
-      }
-    },
-    [updateInfo, showToast]
+    [showToast, downloadUpdateInternal, launchInstallerAtPath]
   );
 
   const installDownloadedUpdate = useCallback(async () => {
     if (!downloadedPath) return;
-    if (hasUnsavedChanges) {
-      showToast("Save or discard your active bill before running the installer.");
-      return;
-    }
-    try {
-      await backendService.launchDownloadedUpdate(downloadedPath);
-      showToast("Launching WorkBills installer...");
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Failed to launch installer.";
-      setUpdateError(msg);
-      showToast(msg);
-    }
-  }, [downloadedPath, hasUnsavedChanges, showToast]);
+    await launchInstallerAtPath(downloadedPath);
+  }, [downloadedPath, launchInstallerAtPath]);
 
   const revealDownloadedUpdate = useCallback(async () => {
     if (!downloadedPath) return;
@@ -628,6 +814,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           density: savedSettings.density || appSettings.density,
           uiScale: savedSettings.uiScale,
           autoCheckUpdates: savedSettings.autoCheckUpdates,
+          autoDownloadUpdates: savedSettings.autoDownloadUpdates,
         };
         if (savedSettings.theme) {
           setThemeState(savedSettings.theme);
@@ -680,6 +867,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, [checkForUpdates, applyWorkspaceBundle, showToast]);
 
+  // Periodic background re-check (every 4 hours) + check when returning online
+  useEffect(() => {
+    if (settings.autoCheckUpdates === false) return;
+    const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
+    const THIRTY_MIN_MS = 30 * 60 * 1000;
+
+    const intervalId = window.setInterval(() => {
+      if (settingsRef.current.autoCheckUpdates === false) return;
+      void checkForUpdates(false);
+    }, FOUR_HOURS_MS);
+
+    const handleOnline = () => {
+      if (settingsRef.current.autoCheckUpdates === false) return;
+      const elapsed = Date.now() - lastAutoCheckMsRef.current;
+      if (
+        updateStatusRef.current === "idle" ||
+        updateStatusRef.current === "error" ||
+        elapsed >= THIRTY_MIN_MS
+      ) {
+        void checkForUpdates(false);
+      }
+    };
+
+    window.addEventListener("online", handleOnline);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [settings.autoCheckUpdates, checkForUpdates]);
+
   const updateSettings = useCallback(
     async (newSettings: Partial<Settings>, silent = false) => {
       const prev = settingsRef.current;
@@ -703,6 +920,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           density: prev.density,
           uiScale: prev.uiScale,
           autoCheckUpdates: prev.autoCheckUpdates,
+          autoDownloadUpdates: prev.autoDownloadUpdates,
         };
         await backendService.saveSettings(extractAppPrefs(nextBase));
         const bundle = await backendService.getWorkspaceData(
@@ -991,6 +1209,104 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     [updateSettings, showToast]
   );
 
+  const saveTaskTemplate = useCallback(
+    async (
+      template: TaskTemplate,
+      previousKey?: string
+    ): Promise<TaskTemplate> => {
+      const normalized: TaskTemplate = {
+        id: template.id || crypto.randomUUID(),
+        name: template.name.trim(),
+        description: template.description || "",
+        costs: (template.costs || []).map((c) => ({
+          id: c.id || crypto.randomUUID(),
+          label: c.label || "",
+          unitCost: Number(c.unitCost) || 0,
+          quantity: Number(c.quantity) || 0,
+          ...(c.unit ? { unit: c.unit } : {}),
+        })),
+        assets: (template.assets || []).map((a) => ({
+          id: a.id || crypto.randomUUID(),
+          name: a.name || "",
+          url: a.url || "",
+        })),
+      };
+
+      const existing = settingsRef.current.taskTemplates || [];
+      const matchKey = previousKey || normalized.id;
+      const idx = existing.findIndex(
+        (t) =>
+          (t.id && t.id === matchKey) ||
+          (!t.id && t.name === matchKey) ||
+          (previousKey === undefined &&
+            t.name.trim().toLowerCase() === normalized.name.toLowerCase())
+      );
+
+      const nextTemplates =
+        idx >= 0
+          ? existing.map((t, i) => (i === idx ? normalized : t))
+          : [...existing, normalized];
+
+      await updateSettings({ taskTemplates: nextTemplates }, true);
+      showToast(
+        idx >= 0
+          ? `Updated template "${normalized.name}".`
+          : `Saved template "${normalized.name}".`
+      );
+      return normalized;
+    },
+    [updateSettings, showToast]
+  );
+
+  const deleteTaskTemplate = useCallback(
+    async (key: string) => {
+      const existing = settingsRef.current.taskTemplates || [];
+      const target = existing.find((t) => (t.id || t.name) === key);
+      const nextTemplates = existing.filter((t) => (t.id || t.name) !== key);
+      await updateSettings({ taskTemplates: nextTemplates }, true);
+      if (target) {
+        showToast(`Removed template "${target.name}".`);
+      }
+    },
+    [updateSettings, showToast]
+  );
+
+  const duplicateTaskTemplate = useCallback(
+    async (template: TaskTemplate): Promise<TaskTemplate> => {
+      const existingNames = new Set(
+        (settingsRef.current.taskTemplates || []).map((t) =>
+          t.name.trim().toLowerCase()
+        )
+      );
+      let candidateName = `${template.name.trim()} (Copy)`;
+      let counter = 2;
+      while (existingNames.has(candidateName.toLowerCase())) {
+        candidateName = `${template.name.trim()} (Copy ${counter})`;
+        counter += 1;
+      }
+
+      const cloned: TaskTemplate = {
+        id: crypto.randomUUID(),
+        name: candidateName,
+        description: template.description || "",
+        costs: (template.costs || []).map((c) => ({
+          ...c,
+          id: crypto.randomUUID(),
+        })),
+        assets: (template.assets || []).map((a) => ({
+          ...a,
+          id: crypto.randomUUID(),
+        })),
+      };
+
+      const existing = settingsRef.current.taskTemplates || [];
+      await updateSettings({ taskTemplates: [...existing, cloned] }, true);
+      showToast(`Duplicated template as "${cloned.name}".`);
+      return cloned;
+    },
+    [updateSettings, showToast]
+  );
+
   const closeNewBillModal = useCallback(() => {
     setNewBillModalOpen(false);
   }, []);
@@ -1240,14 +1556,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           setActiveView("dashboard");
         }
         if (target) {
+          const nextKey = toastKeyRef.current + 1;
+          toastKeyRef.current = nextKey;
           setToastMessage(null);
+          setToastFilePath(null);
+          setToastAction(null);
           setDeletedUndoBill(target);
-          if (toastTimerRef.current !== null) {
-            window.clearTimeout(toastTimerRef.current);
-          }
-          toastTimerRef.current = window.setTimeout(() => {
-            setDeletedUndoBill((prev) => (prev?.id === id ? null : prev));
-          }, 6000);
+          scheduleToastDismiss(6000, nextKey);
         } else {
           showToast(isCurrentUnsaved ? "Draft bill discarded." : "Bill deleted.");
         }
@@ -1255,7 +1570,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         showToast("Failed to delete bill.");
       }
     },
-    [history, settings.storagePath, currentBill?.id, setCurrentBill, showToast]
+    [
+      history,
+      settings.storagePath,
+      currentBill?.id,
+      setCurrentBill,
+      showToast,
+      scheduleToastDismiss,
+    ]
   );
 
   const undoDeleteBill = useCallback(async () => {
@@ -1284,6 +1606,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         importJsonBackup,
         revealDatabaseFile,
         activeView,
+        settingsSection,
+        setSettingsSection,
         hasUnsavedChanges,
         pendingNavigation,
         theme,
@@ -1291,9 +1615,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         uiScale,
         sidebarCollapsed,
         toastMessage,
+        toastFilePath,
+        toastAction,
         deletedUndoBill,
         showToast,
         dismissToast,
+        pauseToastTimer,
+        resumeToastTimer,
         setThemeMode,
         toggleTheme,
         setDensityMode,
@@ -1321,6 +1649,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         saveClient,
         deleteClient,
         setDefaultClient,
+        saveTaskTemplate,
+        deleteTaskTemplate,
+        duplicateTaskTemplate,
         duplicateBill,
         deleteBill,
         undoDeleteBill,

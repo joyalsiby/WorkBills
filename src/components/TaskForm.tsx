@@ -6,6 +6,12 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ORVEN_COLLAPSE,
+  ORVEN_EASE,
+  ORVEN_MEDIUM,
+} from "../utils/motion";
 import {
   Bold,
   BookmarkPlus,
@@ -30,11 +36,18 @@ import {
 } from "lucide-react";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
-import { Asset, CostItem, Task, TaskTemplate, computeTaskTotal } from "../types";
+import {
+  Asset,
+  CostItem,
+  Task,
+  TaskTemplate,
+  computeTaskTotal,
+  computeTemplateTotal,
+} from "../types";
 import { useAppContext } from "../store/AppContext";
 import { backendService } from "../services/backend";
 import { evaluateInlineMath } from "../utils/mathEval";
-import { COST_UNIT_PRESETS } from "../utils/invoiceMeta";
+import { COST_UNIT_PRESETS, formatCurrencyAmount } from "../utils/invoiceMeta";
 import {
   containsHtmlOrMarkdownTable,
   containsMarkdownTableSyntax,
@@ -49,6 +62,7 @@ import {
   ActionButton,
   FormulaBadge,
   IconActionButton,
+  OrvenCollapse,
   OrvenContextMenuEntry,
   OrvenInput,
   OrvenSelect,
@@ -64,6 +78,8 @@ interface TaskFormProps {
   currencySymbol: string;
   showErrors?: boolean;
   onNestedDialogChange?: (open: boolean) => void;
+  /** "task" (default) inside a bill; "template" when creating/editing a reusable task template. */
+  mode?: "task" | "template";
 }
 
 interface LinkEditState {
@@ -281,8 +297,9 @@ export const TaskForm: React.FC<TaskFormProps> = ({
   currencySymbol,
   showErrors = false,
   onNestedDialogChange,
+  mode = "task",
 }) => {
-  const { settings, updateSettings, showToast } = useAppContext();
+  const { settings, saveTaskTemplate, showToast } = useAppContext();
   const { openContextMenu } = useContextMenu();
 
   const [rateDrafts, setRateDrafts] = useState<Record<string, string>>({});
@@ -1164,44 +1181,119 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     onUpdate({ ...task, assets: task.assets.filter((a) => a.id !== id) });
 
   const taskTotal = computeTaskTotal(task);
+  const templates = useMemo(
+    () => settings.taskTemplates || [],
+    [settings.taskTemplates]
+  );
+  const isTemplateMode = mode === "template";
 
-  const saveAsTemplate = () => {
+  const hasNonEmptyHtml = (html: string) =>
+    html.replace(/<[^>]*>/g, "").trim().length > 0;
+
+  const existingTemplateMatch = useMemo(() => {
+    const trimmed = task.name.trim().toLowerCase();
+    if (!trimmed) return null;
+    return (
+      templates.find((t) => t.name.trim().toLowerCase() === trimmed) || null
+    );
+  }, [templates, task.name]);
+
+  const saveAsTemplate = async () => {
     if (!task.name.trim()) {
       showToast("Enter a task name before saving a template.");
       return;
     }
-    const existing = settings.taskTemplates || [];
-    if (existing.some((e) => e.name === task.name.trim())) {
-      showToast(`Template "${task.name.trim()}" already exists.`);
-      return;
-    }
-    const t: TaskTemplate = {
+    const tpl: TaskTemplate = {
+      id: existingTemplateMatch?.id || crypto.randomUUID(),
       name: task.name.trim(),
-      description: task.description,
+      description: task.description || "",
+      costs: (task.costs || []).map((c) => ({
+        ...c,
+        id: crypto.randomUUID(),
+      })),
+      assets: (task.assets || []).map((a) => ({
+        ...a,
+        id: crypto.randomUUID(),
+      })),
     };
-    updateSettings({ taskTemplates: [...existing, t] }, true);
-    showToast(`Saved template "${t.name}".`);
+    await saveTaskTemplate(
+      tpl,
+      existingTemplateMatch
+        ? existingTemplateMatch.id || existingTemplateMatch.name
+        : undefined
+    );
   };
 
-  const loadTemplate = (name: string) => {
-    const tpl = (settings.taskTemplates || []).find((t) => t.name === name);
-    if (tpl) {
-      const nextDesc = task.description
+  const loadTemplate = (templateKey: string) => {
+    const tpl = templates.find((t) => (t.id || t.name) === templateKey);
+    if (!tpl) return;
+
+    const currentHasDesc = hasNonEmptyHtml(task.description || "");
+    const tplHasDesc = hasNonEmptyHtml(tpl.description || "");
+    const nextDesc =
+      currentHasDesc && tplHasDesc
         ? `${task.description}<br/>${tpl.description}`
-        : tpl.description;
-      onUpdate({
-        ...task,
-        name: tpl.name,
-        description: nextDesc,
-      });
-      if (editorMode === "markdown") {
-        setMarkdownDraft(richHtmlToMarkdown(nextDesc));
-      }
-      showToast(`Loaded template "${tpl.name}".`);
-    }
-  };
+        : tplHasDesc
+        ? tpl.description
+        : task.description;
 
-  const templates = settings.taskTemplates || [];
+    const clonedCosts: CostItem[] = (tpl.costs || []).map((c) => ({
+      ...c,
+      id: crypto.randomUUID(),
+    }));
+    const clonedAssets: Asset[] = (tpl.assets || []).map((a) => ({
+      ...a,
+      id: crypto.randomUUID(),
+    }));
+
+    const nextCosts =
+      clonedCosts.length > 0
+        ? task.costs.length === 0
+          ? clonedCosts
+          : [...task.costs, ...clonedCosts]
+        : task.costs;
+    const nextAssets =
+      clonedAssets.length > 0
+        ? task.assets.length === 0
+          ? clonedAssets
+          : [...task.assets, ...clonedAssets]
+        : task.assets;
+
+    setRateDrafts({});
+    setQtyDrafts({});
+
+    onUpdate({
+      ...task,
+      name: tpl.name,
+      description: nextDesc,
+      costs: nextCosts,
+      assets: nextAssets,
+    });
+
+    if (containsHtmlOrMarkdownTable(nextDesc)) {
+      setMarkdownDraft(richHtmlToMarkdown(nextDesc));
+      setEditorMode("markdown");
+    } else if (editorMode === "markdown") {
+      setMarkdownDraft(richHtmlToMarkdown(nextDesc));
+    }
+
+    const parts: string[] = [];
+    if (clonedCosts.length > 0) {
+      parts.push(
+        `${clonedCosts.length} cost ${clonedCosts.length === 1 ? "item" : "items"}`
+      );
+    }
+    if (clonedAssets.length > 0) {
+      parts.push(
+        `${clonedAssets.length} ${clonedAssets.length === 1 ? "asset" : "assets"}`
+      );
+    }
+    showToast(
+      parts.length > 0
+        ? `Loaded template "${tpl.name}" (${parts.join(", ")}).`
+        : `Loaded template "${tpl.name}".`
+    );
+  };
 
   return (
     <div className="space-y-4 w-full">
@@ -1209,13 +1301,13 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
         <div
           className={
-            templates.length > 0
+            !isTemplateMode && templates.length > 0
               ? "sm:col-span-7 min-w-0"
               : "sm:col-span-12 min-w-0"
           }
         >
           <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300 mb-1.5">
-            Task name
+            {isTemplateMode ? "Template name *" : "Task name"}
           </label>
           <OrvenInput
             size="lg"
@@ -1223,13 +1315,13 @@ export const TaskForm: React.FC<TaskFormProps> = ({
             hasError={showErrors && !task.name.trim()}
             onChange={(e) => onUpdate({ ...task, name: e.target.value })}
             onClear={() => onUpdate({ ...task, name: "" })}
-            clearTitle="Clear task name"
+            clearTitle={isTemplateMode ? "Clear template name" : "Clear task name"}
             placeholder="e.g. Homepage Redesign & QA"
             autoFocus
           />
         </div>
 
-        {templates.length > 0 && (
+        {!isTemplateMode && templates.length > 0 && (
           <div className="sm:col-span-5 min-w-0">
             <label className="block fl-label font-medium text-slate-600 dark:text-zinc-300 mb-1.5">
               Quick load template
@@ -1241,10 +1333,22 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 if (val) loadTemplate(val);
               }}
               placeholder="Insert template..."
-              options={templates.map((t) => ({
-                value: t.name,
-                label: t.name,
-              }))}
+              options={templates.map((t) => {
+                const count = (t.costs || []).length;
+                const total = computeTemplateTotal(t);
+                const sublabel =
+                  count > 0
+                    ? `${count} ${count === 1 ? "item" : "items"} · ${formatCurrencyAmount(
+                        total,
+                        currencySymbol
+                      )}`
+                    : "Notes only";
+                return {
+                  value: t.id || t.name,
+                  label: t.name,
+                  sublabel,
+                };
+              })}
             />
           </div>
         )}
@@ -1304,19 +1408,27 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 <span>Insert Table</span>
               </ActionButton>
             )}
-            <ActionButton
-              variant="glass"
-              size="sm"
-              tooltip="Save this task name & notes as a reusable template"
-              onClick={saveAsTemplate}
-            >
-              <BookmarkPlus className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
-              <span>Save as Template</span>
-            </ActionButton>
+            {!isTemplateMode && (
+              <ActionButton
+                variant="glass"
+                size="sm"
+                tooltip={
+                  existingTemplateMatch
+                    ? `Update saved template "${existingTemplateMatch.name}" with current notes, costs & assets`
+                    : "Save full task (notes, cost breakdown & assets) as a reusable template"
+                }
+                onClick={saveAsTemplate}
+              >
+                <BookmarkPlus className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+                <span>
+                  {existingTemplateMatch ? "Update Template" : "Save as Template"}
+                </span>
+              </ActionButton>
+            )}
           </div>
         </div>
 
-        {showMarkdownTips && (
+        <OrvenCollapse open={showMarkdownTips}>
           <div className="px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.6875rem] text-slate-500 dark:text-zinc-400">
             {MARKDOWN_TIPS.map((tip) => (
               <span key={tip.syntax} className="inline-flex items-center gap-1">
@@ -1327,77 +1439,96 @@ export const TaskForm: React.FC<TaskFormProps> = ({
               </span>
             ))}
           </div>
-        )}
+        </OrvenCollapse>
 
-        {editorMode === "rich" ? (
-          <div
-            ref={quillWrapRef}
-            onContextMenu={handleQuillContextMenu}
-            className="orven-quill-wrap"
-          >
-            <ReactQuill
-              ref={quillRef}
-              theme="snow"
-              value={task.description}
-              onChange={(content) => onUpdate({ ...task, description: content })}
-              placeholder="Write notes or use Markdown (# heading, **bold**, - [ ] checklist, paste URL onto selected text)..."
-              modules={quillModules}
-            />
-          </div>
-        ) : editorMode === "markdown" ? (
-          <div className="space-y-1.5">
-            <textarea
-              ref={mdTextareaRef}
-              rows={8}
-              value={markdownDraft}
-              onChange={(e) => {
-                const nextMd = e.target.value;
-                setMarkdownDraft(nextMd);
-                onUpdate({ ...task, description: markdownToRichHtml(nextMd) });
-              }}
-              onPaste={handleMarkdownPaste}
-              placeholder="| Title | Link |&#10;| :--- | :--- |&#10;| Deliverable | [Open](https://example.com) |"
-              className="w-full min-h-[11.5rem] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed orven-input placeholder:text-slate-400 dark:placeholder:text-zinc-500 resize-y"
-            />
-            {hasTableInDescription && (
-              <p className="text-[0.6875rem] text-slate-500 dark:text-zinc-400">
-                Markdown table detected — rendered cleanly in{" "}
-                <button
-                  type="button"
-                  onClick={() => handleModeSwitch("preview")}
-                  className="text-emerald-600 dark:text-emerald-400 font-medium hover:underline cursor-pointer"
-                >
-                  Preview
-                </button>
-                , Bill Editor, and HTML/PDF exports.
-              </p>
-            )}
-          </div>
-        ) : (
-          <div
-            onClick={(e) => {
-              const anchor = (e.target as HTMLElement | null)?.closest("a");
-              if (anchor?.getAttribute("href")) {
-                e.preventDefault();
-                backendService.openExternalUrl(anchor.getAttribute("href")!);
-              }
-            }}
-            className="h-[11.5rem] min-h-[9.25rem] max-h-[38rem] resize-y overflow-y-auto rounded-xl px-3.5 py-3 orven-subpanel"
-          >
-            {renderRichDescriptionHtml(task.description).trim() ? (
-              <div
-                className="orven-rich-content text-xs sm:text-[0.8125rem] text-slate-700 dark:text-zinc-200 leading-relaxed"
-                dangerouslySetInnerHTML={{
-                  __html: renderRichDescriptionHtml(task.description),
-                }}
+        <AnimatePresence mode="wait" initial={false}>
+          {editorMode === "rich" ? (
+            <motion.div
+              key="task-editor-rich"
+              ref={quillWrapRef}
+              onContextMenu={handleQuillContextMenu}
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.14, ease: ORVEN_EASE }}
+              className="orven-quill-wrap"
+            >
+              <ReactQuill
+                ref={quillRef}
+                theme="snow"
+                value={task.description}
+                onChange={(content) => onUpdate({ ...task, description: content })}
+                placeholder="Write notes or use Markdown (# heading, **bold**, - [ ] checklist, paste URL onto selected text)..."
+                modules={quillModules}
               />
-            ) : (
-              <p className="text-xs text-slate-400 dark:text-zinc-500">
-                Nothing to preview yet. Switch to Rich Text or Markdown to add notes.
-              </p>
-            )}
-          </div>
-        )}
+            </motion.div>
+          ) : editorMode === "markdown" ? (
+            <motion.div
+              key="task-editor-markdown"
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.14, ease: ORVEN_EASE }}
+              className="space-y-1.5"
+            >
+              <textarea
+                ref={mdTextareaRef}
+                rows={8}
+                value={markdownDraft}
+                onChange={(e) => {
+                  const nextMd = e.target.value;
+                  setMarkdownDraft(nextMd);
+                  onUpdate({ ...task, description: markdownToRichHtml(nextMd) });
+                }}
+                onPaste={handleMarkdownPaste}
+                placeholder="| Title | Link |&#10;| :--- | :--- |&#10;| Deliverable | [Open](https://example.com) |"
+                className="w-full min-h-[11.5rem] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed orven-input placeholder:text-slate-400 dark:placeholder:text-zinc-500 resize-y"
+              />
+              {hasTableInDescription && (
+                <p className="text-[0.6875rem] text-slate-500 dark:text-zinc-400">
+                  Markdown table detected — rendered cleanly in{" "}
+                  <button
+                    type="button"
+                    onClick={() => handleModeSwitch("preview")}
+                    className="text-emerald-600 dark:text-emerald-400 font-medium hover:underline cursor-pointer"
+                  >
+                    Preview
+                  </button>
+                  , Bill Editor, and HTML/PDF exports.
+                </p>
+              )}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="task-editor-preview"
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.14, ease: ORVEN_EASE }}
+              onClick={(e) => {
+                const anchor = (e.target as HTMLElement | null)?.closest("a");
+                if (anchor?.getAttribute("href")) {
+                  e.preventDefault();
+                  backendService.openExternalUrl(anchor.getAttribute("href")!);
+                }
+              }}
+              className="h-[11.5rem] min-h-[9.25rem] max-h-[38rem] resize-y overflow-y-auto rounded-xl px-3.5 py-3 orven-subpanel"
+            >
+              {renderRichDescriptionHtml(task.description).trim() ? (
+                <div
+                  className="orven-rich-content text-xs sm:text-[0.8125rem] text-slate-700 dark:text-zinc-200 leading-relaxed"
+                  dangerouslySetInnerHTML={{
+                    __html: renderRichDescriptionHtml(task.description),
+                  }}
+                />
+              ) : (
+                <p className="text-xs text-slate-400 dark:text-zinc-500">
+                  Nothing to preview yet. Switch to Rich Text or Markdown to add notes.
+                </p>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Row 3: Cost Breakdown (Orven Recessed Subpanel with Inline Math) */}
@@ -1440,6 +1571,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
               <span className="col-span-2 text-right pr-8">Subtotal</span>
             </div>
 
+            <AnimatePresence initial={false}>
             {task.costs.map((cost) => {
               const rateText =
                 rateDrafts[cost.id] !== undefined
@@ -1464,8 +1596,16 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                   ];
 
               return (
-                <div
+                <motion.div
                   key={cost.id}
+                  initial={{ opacity: 0, height: 0, overflow: "hidden" }}
+                  animate={{
+                    opacity: 1,
+                    height: "auto",
+                    transitionEnd: { overflow: "visible" },
+                  }}
+                  exit={{ opacity: 0, height: 0, overflow: "hidden" }}
+                  transition={ORVEN_COLLAPSE}
                   className="space-y-1.5 md:space-y-1 p-2.5 md:p-0 rounded-xl md:rounded-none bg-white/50 dark:bg-white/[0.02] md:bg-transparent md:dark:bg-transparent"
                 >
                   <div className="grid grid-cols-2 md:grid-cols-12 gap-2 items-center">
@@ -1581,17 +1721,20 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                     </div>
                   </div>
 
-                  {rateEval.isValid && rateEval.hasOperators && (
-                    <div className="pl-1">
+                  <OrvenCollapse
+                    open={Boolean(rateEval.isValid && rateEval.hasOperators)}
+                  >
+                    <div className="pl-1 pt-0.5">
                       <FormulaBadge
                         expression={rateEval.normalizedExpr}
                         result={`${currencySymbol}${rateEval.value.toFixed(2)}`}
                       />
                     </div>
-                  )}
-                </div>
+                  </OrvenCollapse>
+                </motion.div>
               );
             })}
+            </AnimatePresence>
           </div>
         )}
 
@@ -1622,46 +1765,56 @@ export const TaskForm: React.FC<TaskFormProps> = ({
 
         {task.assets.length > 0 && (
           <div className="space-y-2">
-            {task.assets.map((asset) => (
-              <div
-                key={asset.id}
-                className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
-              >
-                <div className="sm:col-span-4 min-w-0">
-                  <OrvenInput
-                    size="md"
-                    placeholder="Asset label (e.g. Figma)"
-                    value={asset.name}
-                    onChange={(e) =>
-                      updateAsset(asset.id, "name", e.target.value)
-                    }
-                    onClear={() => updateAsset(asset.id, "name", "")}
-                  />
-                </div>
-                <div className="sm:col-span-8 flex items-center gap-2 min-w-0">
-                  <OrvenInput
-                    size="md"
-                    type="url"
-                    leftIcon={<Link2 className="w-3.5 h-3.5" />}
-                    placeholder="https://..."
-                    value={asset.url}
-                    onChange={(e) =>
-                      updateAsset(asset.id, "url", e.target.value)
-                    }
-                    onClear={() => updateAsset(asset.id, "url", "")}
-                    containerClassName="flex-1 min-w-0"
-                  />
-                  <IconActionButton
-                    size="sm"
-                    variant="danger"
-                    onClick={() => removeAsset(asset.id)}
-                    tooltip="Remove asset link"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </IconActionButton>
-                </div>
-              </div>
-            ))}
+            <AnimatePresence initial={false}>
+              {task.assets.map((asset) => (
+                <motion.div
+                  key={asset.id}
+                  initial={{ opacity: 0, height: 0, overflow: "hidden" }}
+                  animate={{
+                    opacity: 1,
+                    height: "auto",
+                    transitionEnd: { overflow: "visible" },
+                  }}
+                  exit={{ opacity: 0, height: 0, overflow: "hidden" }}
+                  transition={ORVEN_COLLAPSE}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                >
+                  <div className="sm:col-span-4 min-w-0">
+                    <OrvenInput
+                      size="md"
+                      placeholder="Asset label (e.g. Figma)"
+                      value={asset.name}
+                      onChange={(e) =>
+                        updateAsset(asset.id, "name", e.target.value)
+                      }
+                      onClear={() => updateAsset(asset.id, "name", "")}
+                    />
+                  </div>
+                  <div className="sm:col-span-8 flex items-center gap-2 min-w-0">
+                    <OrvenInput
+                      size="md"
+                      type="url"
+                      leftIcon={<Link2 className="w-3.5 h-3.5" />}
+                      placeholder="https://..."
+                      value={asset.url}
+                      onChange={(e) =>
+                        updateAsset(asset.id, "url", e.target.value)
+                      }
+                      onClear={() => updateAsset(asset.id, "url", "")}
+                      containerClassName="flex-1 min-w-0"
+                    />
+                    <IconActionButton
+                      size="sm"
+                      variant="danger"
+                      onClick={() => removeAsset(asset.id)}
+                      tooltip="Remove asset link"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </IconActionButton>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
         )}
 
@@ -1677,47 +1830,73 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       </OrvenSubpanel>
 
       {/* Portaled Quill Toolbar Tooltip */}
-      {toolbarTip &&
-        typeof document !== "undefined" &&
+      {typeof document !== "undefined" &&
         createPortal(
-          <div
-            role="tooltip"
-            style={{
-              position: "fixed",
-              left: `${Math.max(12, Math.min(window.innerWidth - 12, toolbarTip.x))}px`,
-              top: `${Math.max(12, toolbarTip.y - 8)}px`,
-              transform: "translate(-50%, -100%)",
-            }}
-            className="z-[10025] pointer-events-none px-2.5 py-1.5 rounded-lg text-[0.71875rem] leading-snug font-medium text-white bg-slate-900/95 dark:bg-[#1a1e28]/95 dark:text-zinc-100 border border-slate-700/60 dark:border-white/[0.12] shadow-lg backdrop-blur-md flex items-center gap-2 whitespace-nowrap"
-          >
-            <span>{toolbarTip.label}</span>
-            {toolbarTip.shortcut && (
-              <kbd className="px-1.5 py-0.5 rounded text-[0.625rem] leading-none font-sans font-semibold bg-white/15 text-slate-100 border border-white/15">
-                {toolbarTip.shortcut}
-              </kbd>
+          <AnimatePresence>
+            {toolbarTip && (
+              <motion.div
+                key="quill-toolbar-tip-pos"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.11, ease: ORVEN_EASE }}
+                style={{
+                  position: "fixed",
+                  left: `${Math.max(12, Math.min(window.innerWidth - 12, toolbarTip.x))}px`,
+                  top: `${Math.max(12, toolbarTip.y - 8)}px`,
+                  transform: "translate(-50%, -100%)",
+                }}
+                className="z-[10025] pointer-events-none"
+              >
+                <motion.div
+                  role="tooltip"
+                  initial={{ y: 4, scale: 0.96 }}
+                  animate={{ y: 0, scale: 1 }}
+                  exit={{ y: 4, scale: 0.96 }}
+                  transition={{ duration: 0.11, ease: ORVEN_EASE }}
+                  className="px-2.5 py-1.5 rounded-lg text-[0.71875rem] leading-snug font-medium text-white bg-slate-900/95 dark:bg-[#1a1e28]/95 dark:text-zinc-100 border border-slate-700/60 dark:border-white/[0.12] shadow-lg backdrop-blur-md flex items-center gap-2 whitespace-nowrap"
+                >
+                  <span>{toolbarTip.label}</span>
+                  {toolbarTip.shortcut && (
+                    <kbd className="px-1.5 py-0.5 rounded text-[0.625rem] leading-none font-sans font-semibold bg-white/15 text-slate-100 border border-white/15">
+                      {toolbarTip.shortcut}
+                    </kbd>
+                  )}
+                </motion.div>
+              </motion.div>
             )}
-          </div>,
+          </AnimatePresence>,
           document.body
         )}
 
       {/* Portaled Orven Visual Table Builder Dialog */}
-      {tableBuilder &&
-        typeof document !== "undefined" &&
+      {typeof document !== "undefined" &&
         createPortal(
-          <div
-            className="fixed inset-0 z-[9995] flex items-center justify-center p-4 bg-slate-900/45 dark:bg-black/70 backdrop-blur-[2px]"
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) setTableBuilder(null);
-            }}
-          >
-            <form
-              role="dialog"
-              aria-modal="true"
-              aria-label="Insert Table"
-              onSubmit={handleConfirmInsertTable}
-              onClick={(e) => e.stopPropagation()}
-              className="orven-dialog-enter w-full max-w-2xl max-h-[85dvh] flex flex-col overflow-hidden rounded-2xl orven-card shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] border border-slate-200/90 dark:border-white/[0.1]"
-            >
+          <AnimatePresence>
+            {tableBuilder && (
+              <motion.div
+                key="table-builder-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.14, ease: "easeOut" }}
+                className="fixed inset-0 z-[9995] flex items-center justify-center p-4 bg-slate-900/45 dark:bg-black/70 backdrop-blur-[2px]"
+                onMouseDown={(e) => {
+                  if (e.target === e.currentTarget) setTableBuilder(null);
+                }}
+              >
+                <motion.form
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Insert Table"
+                  onSubmit={handleConfirmInsertTable}
+                  onClick={(e) => e.stopPropagation()}
+                  initial={{ opacity: 0, y: 10, scale: 0.975 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.985 }}
+                  transition={ORVEN_MEDIUM}
+                  className="w-full max-w-2xl max-h-[85dvh] flex flex-col overflow-hidden rounded-2xl orven-card shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] border border-slate-200/90 dark:border-white/[0.1]"
+                >
               <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-slate-200/70 dark:border-white/[0.06] shrink-0">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -1926,34 +2105,46 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                 >
                   Cancel
                 </ActionButton>
-                <ActionButton type="submit" variant="pearl" size="sm">
-                  <Table2 className="w-3.5 h-3.5" />
-                  <span>Insert Table</span>
-                </ActionButton>
-              </div>
-            </form>
-          </div>,
+                  <ActionButton type="submit" variant="pearl" size="sm">
+                    <Table2 className="w-3.5 h-3.5" />
+                    <span>Insert Table</span>
+                  </ActionButton>
+                </div>
+              </motion.form>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
 
       {/* Portaled Orven Add / Edit Link Dialog */}
-      {linkDialog &&
-        typeof document !== "undefined" &&
+      {typeof document !== "undefined" &&
         createPortal(
-          <div
-            className="fixed inset-0 z-[9995] flex items-center justify-center p-4 bg-slate-900/45 dark:bg-black/70 backdrop-blur-[2px]"
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) setLinkDialog(null);
-            }}
-          >
-            <form
-              role="dialog"
-              aria-modal="true"
-              aria-label={linkDialog.isEditingExisting ? "Edit Link" : "Insert Link"}
-              onSubmit={handleSaveLinkDialog}
-              onClick={(e) => e.stopPropagation()}
-              className="orven-dialog-enter w-full max-w-md rounded-2xl orven-card p-5 space-y-4 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] border border-slate-200/90 dark:border-white/[0.1]"
-            >
+          <AnimatePresence>
+            {linkDialog && (
+              <motion.div
+                key="link-dialog-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.14, ease: "easeOut" }}
+                className="fixed inset-0 z-[9995] flex items-center justify-center p-4 bg-slate-900/45 dark:bg-black/70 backdrop-blur-[2px]"
+                onMouseDown={(e) => {
+                  if (e.target === e.currentTarget) setLinkDialog(null);
+                }}
+              >
+                <motion.form
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={linkDialog.isEditingExisting ? "Edit Link" : "Insert Link"}
+                  onSubmit={handleSaveLinkDialog}
+                  onClick={(e) => e.stopPropagation()}
+                  initial={{ opacity: 0, y: 10, scale: 0.975 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.985 }}
+                  transition={ORVEN_MEDIUM}
+                  className="w-full max-w-md rounded-2xl orven-card p-5 space-y-4 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] border border-slate-200/90 dark:border-white/[0.1]"
+                >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -2044,8 +2235,10 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                   </ActionButton>
                 </div>
               </div>
-            </form>
-          </div>,
+                </motion.form>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
     </div>

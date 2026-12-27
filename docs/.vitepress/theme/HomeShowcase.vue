@@ -7,6 +7,9 @@ import imgDashboardLight from "../../images/dashboard-light.png";
 import imgBillEditor from "../../images/bill-editor.png";
 import imgTaskEditor from "../../images/task-editor.png";
 import imgInvoicePreview from "../../images/invoice-preview.png";
+import imgClientsDirectory from "../../images/clients-directory.png";
+import imgTaskTemplates from "../../images/task-templates.png";
+import imgSettingsWorkspace from "../../images/settings-workspace.png";
 import imgWorkflowDiagram from "../../images/diagram-invoice-workflow.svg";
 import imgCreatorPreview from "../../images/creator-preview.webp";
 import imgCreatorAvatar from "../../images/creator-avatar.webp";
@@ -24,7 +27,7 @@ function onCardMove(e: PointerEvent) {
 const capabilities = [
   {
     title: "Clients & billing schedules",
-    body: "Store client details with frozen Bill To snapshots, set Weekly, Monthly, Daily, or Custom cycles, and pick Rolling Same-Day or Next-Day windows.",
+    body: "Manage clients in a dedicated Library directory with invoice stats and frozen Bill To snapshots, plus Weekly, Monthly, Daily, or Custom schedules.",
     link: "/clients-and-billing-cycles",
     accent: "#10b981",
     glow: "rgba(16, 185, 129, 0.14)",
@@ -37,29 +40,29 @@ const capabilities = [
     glow: "rgba(46, 123, 255, 0.13)",
   },
   {
-    title: "Rich Markdown notes & rate math",
-    body: "Write formatted or Markdown notes with paste-to-link and right-click link editing, attach deliverable assets, reuse templates, and evaluate arithmetic like 95 * 1.25 directly inside cost fields.",
+    title: "Markdown notes, tables & templates",
+    body: "Write rich or Markdown notes with GFM tables and paste-to-link, save full-task Templates with cost breakdowns and assets, and evaluate inline math like 95 * 1.25.",
     link: "/creating-and-editing-bills",
     accent: "#ff542e",
     glow: "rgba(255, 84, 46, 0.13)",
   },
   {
-    title: "Live preview & HTML/PDF export",
-    body: "Switch between Modern, Minimalist, and Corporate layouts, toggle 14 invoice fields live, highlight attachment chips, embed your logo, and print clean vector PDFs.",
+    title: "Live preview & instant export access",
+    body: "Switch between Modern, Minimalist, and Corporate layouts, toggle 14 invoice fields live, export crisp vector PDFs, and click the saved file path directly in the confirmation banner.",
     link: "/exporting-and-branding",
     accent: "#0ea5e9",
     glow: "rgba(14, 165, 233, 0.13)",
   },
   {
-    title: "Keyboard-first speed",
-    body: "Search every bill and task from the Command Palette (Ctrl+K), act from right-click context menus, switch row density, and scale UI Zoom from 75% to 150%.",
+    title: "Fluid motion & categorized settings",
+    body: "Navigate a grouped sidebar and 4-category Settings Hub with spring-tuned animations, Command Palette (Ctrl+K), right-click menus, row density, and 75%–150% UI Zoom.",
     link: "/history-and-workflows",
     accent: "#f59e0b",
     glow: "rgba(245, 158, 11, 0.14)",
   },
   {
-    title: "Single-file SQLite & backups",
-    body: "Keep every invoice in one cloud-sync-safe workbills.db file for Proton Drive or OneDrive, with one-click JSON backups and automatic legacy migration.",
+    title: "Single-file SQLite & silent updates",
+    body: "Keep every invoice in one cloud-sync-safe workbills.db file for Proton Drive or OneDrive, export 1-click JSON backups, and receive silent background Windows updates.",
     link: "/storage-backups-and-updates",
     accent: "#10b981",
     glow: "rgba(16, 185, 129, 0.14)",
@@ -90,6 +93,30 @@ const gallery = [
     img: imgInvoicePreview,
     alt: "Live Invoice Preview Modal",
     link: "/exporting-and-branding",
+  },
+  {
+    title: "Clients Directory",
+    caption:
+      "Dedicated Library directory with instant search, default client pinning, per-client billing defaults, and live invoice count and revenue totals.",
+    img: imgClientsDirectory,
+    alt: "Clients Directory View",
+    link: "/clients-and-billing-cycles",
+  },
+  {
+    title: "Full-Task Templates",
+    caption:
+      "Create, edit, duplicate, and load complete deliverable blueprints with saved Markdown notes, itemized cost breakdowns, rates, and asset links.",
+    img: imgTaskTemplates,
+    alt: "Task Templates Library View",
+    link: "/creating-and-editing-bills",
+  },
+  {
+    title: "4-Category Settings Hub",
+    caption:
+      "Focused navigation across Business & Billing, Branding & Exports, Appearance & Shortcuts, and Storage & Updates with silent background auto-updates.",
+    img: imgSettingsWorkspace,
+    alt: "4-Category Settings Hub",
+    link: "/storage-backups-and-updates",
   },
 ];
 
@@ -1345,20 +1372,20 @@ const handbookChapters = [
   }
 }
 
-/* Promote 3rd gallery card to a horizontal spotlight on tablet so there is no orphan card */
+/* Promote an odd last gallery card to a horizontal spotlight on tablet so there is no orphan card */
 @media (min-width: 681px) and (max-width: 1024px) {
-  .wb-gallery-card:last-child {
+  .wb-gallery-card:last-child:nth-child(odd) {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     align-items: center;
   }
 
-  .wb-gallery-card:last-child .wb-gallery-media {
+  .wb-gallery-card:last-child:nth-child(odd) .wb-gallery-media {
     padding: 16px 0 16px 16px;
   }
 
-  .wb-gallery-card:last-child .wb-gallery-body {
+  .wb-gallery-card:last-child:nth-child(odd) .wb-gallery-body {
     padding: 24px 28px;
   }
 }

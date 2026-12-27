@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Copy,
   FileCode2,
@@ -8,6 +9,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
+import { ORVEN_EASE } from "../utils/motion";
 import { useAppContext } from "../store/AppContext";
 import { Bill, EffectiveInvoiceStatus, computeBillTotal } from "../types";
 import {
@@ -134,7 +136,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           : await backendService.exportHtml(bill, settings);
       if (!res.canceled) {
         showToast(
-          `Exported ${format.toUpperCase()} for "${bill.title}"`
+          `Exported ${format.toUpperCase()} for "${bill.title}"`,
+          { filePath: res.path }
         );
       }
     } catch {
@@ -206,168 +209,185 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
       {/* Bill List */}
       <SurfaceCard noPadding className="overflow-hidden">
-        {sorted.length === 0 ? (
-          <EmptyStateBox
-            icon={<FileText className="w-5 h-5" />}
-            title={
-              history.length === 0
-                ? "No billing history yet"
-                : `No bills matching "${searchQuery}"`
-            }
-            subtitle={
-              history.length === 0
-                ? "Create your first work bill to see it archived here."
-                : "Try another search term or clear the filter."
-            }
-            action={
-              history.length === 0 ? (
-                <ActionButton
-                  variant="pearl"
-                  size="md"
-                  onClick={() => requestNavigation("new-bill")}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Create First Bill
-                </ActionButton>
-              ) : (
-                <ActionButton
-                  variant="glass"
-                  size="sm"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setStatusFilter("all");
-                  }}
-                >
-                  Clear Filters
-                </ActionButton>
-              )
-            }
-          />
-        ) : (
-          <div className="divide-y divide-slate-200/70 dark:divide-white/[0.05]">
-            {sorted.map((bill) => {
-              const total = computeBillTotal(bill);
-              const billSym = getBillCurrencySymbol(bill, settings);
-              const effStatus = getEffectiveInvoiceStatus(bill);
-              const statusMeta = getInvoiceStatusMeta(effStatus);
-              const dateStr = formatDateShort(bill.date);
-              const dueStr = bill.dueDate ? formatDateShort(bill.dueDate) : "";
-              const rangeStr =
-                bill.periodStart && bill.periodEnd
-                  ? formatDateRange(bill.periodStart, bill.periodEnd, "short")
-                  : "";
+        <AnimatePresence mode="wait" initial={false}>
+          {sorted.length === 0 ? (
+            <motion.div
+              key="history-empty"
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.15, ease: ORVEN_EASE }}
+            >
+              <EmptyStateBox
+                icon={<FileText className="w-5 h-5" />}
+                title={
+                  history.length === 0
+                    ? "No billing history yet"
+                    : `No bills matching "${searchQuery}"`
+                }
+                subtitle={
+                  history.length === 0
+                    ? "Create your first work bill to see it archived here."
+                    : "Try another search term or clear the filter."
+                }
+                action={
+                  history.length === 0 ? (
+                    <ActionButton
+                      variant="pearl"
+                      size="md"
+                      onClick={() => requestNavigation("new-bill")}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Create First Bill
+                    </ActionButton>
+                  ) : (
+                    <ActionButton
+                      variant="glass"
+                      size="sm"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setStatusFilter("all");
+                      }}
+                    >
+                      Clear Filters
+                    </ActionButton>
+                  )
+                }
+              />
+            </motion.div>
+          ) : (
+            <motion.div
+              key={`history-list-${statusFilter}-${sortOrder}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.14, ease: ORVEN_EASE }}
+              className="divide-y divide-slate-200/70 dark:divide-white/[0.05]"
+            >
+              {sorted.map((bill) => {
+                const total = computeBillTotal(bill);
+                const billSym = getBillCurrencySymbol(bill, settings);
+                const effStatus = getEffectiveInvoiceStatus(bill);
+                const statusMeta = getInvoiceStatusMeta(effStatus);
+                const dateStr = formatDateShort(bill.date);
+                const dueStr = bill.dueDate ? formatDateShort(bill.dueDate) : "";
+                const rangeStr =
+                  bill.periodStart && bill.periodEnd
+                    ? formatDateRange(bill.periodStart, bill.periodEnd, "short")
+                    : "";
 
-              return (
-                <div
-                  key={bill.id}
-                  onContextMenu={(e) => onOpenBillContextMenu?.(e, bill)}
-                  className="fl-cell flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-100/75 dark:hover:bg-white/[0.03] transition-colors group"
-                >
+                return (
                   <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => requestNavigation({ type: "bill", bill })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        requestNavigation({ type: "bill", bill });
-                      }
-                    }}
-                    className="min-w-0 flex-1 cursor-pointer"
+                    key={bill.id}
+                    onContextMenu={(e) => onOpenBillContextMenu?.(e, bill)}
+                    className="fl-cell flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-100/75 dark:hover:bg-white/[0.03] transition-colors group"
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-slate-900 dark:text-white truncate">
-                        {bill.title}
-                      </span>
-                      {bill.status && (
-                        <StatusPill tone={statusMeta.tone} dot>
-                          {statusMeta.label}
-                        </StatusPill>
-                      )}
-                      {bill.client?.name && (
-                        <StatusPill tone="neutral">{bill.client.name}</StatusPill>
-                      )}
-                      {bill.billingCycle && (
-                        <StatusPill tone="sky">
-                          {getBillingCycleLabel(bill.billingCycle)}
-                        </StatusPill>
-                      )}
-                      {bill.invoiceNumber && (
-                        <StatusPill tone="neutral">
-                          <span className="tabular-nums text-[0.6875rem]">
-                            {bill.invoiceNumber}
-                          </span>
-                        </StatusPill>
-                      )}
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 tabular-nums">
-                      Invoice Date {dateStr}
-                      {dueStr ? ` | Due ${dueStr}` : ""}
-                      {rangeStr && bill.billingCycle !== "daily"
-                        ? ` | Service Period: ${rangeStr}`
-                        : ""}{" "}
-                      | {bill.tasks.length}{" "}
-                      {bill.tasks.length === 1 ? "task" : "tasks"}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                    <div className="text-right">
-                      <div className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                        Total
-                      </div>
-                      <div className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
-                        {formatCurrencyAmount(total, billSym)}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1">
-                      <IconActionButton
-                        size="sm"
-                        tooltip="Duplicate bill with next invoice #"
-                        onClick={() => duplicateBill(bill)}
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </IconActionButton>
-                      <IconActionButton
-                        size="sm"
-                        tooltip="Export self-contained HTML invoice"
-                        onClick={() => handleQuickExport(bill, "html")}
-                      >
-                        <FileCode2 className="w-3.5 h-3.5" />
-                      </IconActionButton>
-                      <IconActionButton
-                        size="sm"
-                        tooltip="Export vector PDF invoice"
-                        onClick={() => handleQuickExport(bill, "pdf")}
-                      >
-                        <FileDown className="w-3.5 h-3.5" />
-                      </IconActionButton>
-                      <ActionButton
-                        variant="glass"
-                        size="sm"
-                        tooltip="Open bill in editor"
-                        onClick={() =>
-                          requestNavigation({ type: "bill", bill })
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => requestNavigation({ type: "bill", bill })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          requestNavigation({ type: "bill", bill });
                         }
-                      >
-                        Open
-                      </ActionButton>
-                      <IconActionButton
-                        size="sm"
-                        variant="danger"
-                        tooltip="Delete bill (undoable)"
-                        onClick={() => setPendingDelete(bill)}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </IconActionButton>
+                      }}
+                      className="min-w-0 flex-1 cursor-pointer"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-slate-900 dark:text-white truncate">
+                          {bill.title}
+                        </span>
+                        {bill.status && (
+                          <StatusPill tone={statusMeta.tone} dot>
+                            {statusMeta.label}
+                          </StatusPill>
+                        )}
+                        {bill.client?.name && (
+                          <StatusPill tone="neutral">{bill.client.name}</StatusPill>
+                        )}
+                        {bill.billingCycle && (
+                          <StatusPill tone="sky">
+                            {getBillingCycleLabel(bill.billingCycle)}
+                          </StatusPill>
+                        )}
+                        {bill.invoiceNumber && (
+                          <StatusPill tone="neutral">
+                            <span className="tabular-nums text-[0.6875rem]">
+                              {bill.invoiceNumber}
+                            </span>
+                          </StatusPill>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 tabular-nums">
+                        Invoice Date {dateStr}
+                        {dueStr ? ` | Due ${dueStr}` : ""}
+                        {rangeStr && bill.billingCycle !== "daily"
+                          ? ` | Service Period: ${rangeStr}`
+                          : ""}{" "}
+                        | {bill.tasks.length}{" "}
+                        {bill.tasks.length === 1 ? "task" : "tasks"}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                      <div className="text-right">
+                        <div className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                          Total
+                        </div>
+                        <div className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                          {formatCurrencyAmount(total, billSym)}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1">
+                        <IconActionButton
+                          size="sm"
+                          tooltip="Duplicate bill with next invoice #"
+                          onClick={() => duplicateBill(bill)}
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </IconActionButton>
+                        <IconActionButton
+                          size="sm"
+                          tooltip="Export self-contained HTML invoice"
+                          onClick={() => handleQuickExport(bill, "html")}
+                        >
+                          <FileCode2 className="w-3.5 h-3.5" />
+                        </IconActionButton>
+                        <IconActionButton
+                          size="sm"
+                          tooltip="Export vector PDF invoice"
+                          onClick={() => handleQuickExport(bill, "pdf")}
+                        >
+                          <FileDown className="w-3.5 h-3.5" />
+                        </IconActionButton>
+                        <ActionButton
+                          variant="glass"
+                          size="sm"
+                          tooltip="Open bill in editor"
+                          onClick={() =>
+                            requestNavigation({ type: "bill", bill })
+                          }
+                        >
+                          Open
+                        </ActionButton>
+                        <IconActionButton
+                          size="sm"
+                          variant="danger"
+                          tooltip="Delete bill (undoable)"
+                          onClick={() => setPendingDelete(bill)}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </IconActionButton>
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </SurfaceCard>
 
       <ConfirmModal

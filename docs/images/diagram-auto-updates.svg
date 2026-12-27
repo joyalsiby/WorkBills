@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 270" width="1040" height="270" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1040" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b0e14" />
+      <stop offset="100%" stop-color="#111622" />
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#171c26" />
+      <stop offset="100%" stop-color="#12161f" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1040" height="270" rx="20" fill="url(#bg)" />
+  <rect x="0.75" y="0.75" width="1038.5" height="268.5" rx="19.25" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+
+  <text x="36" y="40" font-family="Segoe UI, system-ui, sans-serif" font-size="16" font-weight="700" fill="#f8fafc">WorkBills Silent Auto-Update Pipeline</text>
+  <text x="36" y="60" font-family="Segoe UI, system-ui, sans-serif" font-size="12" fill="#94a3b8">Offline-safe background checks, verified silent downloads, and unsaved-work protection before installing</text>
+
+  <!-- Step 1 -->
+  <g transform="translate(36, 86)">
+    <rect width="214" height="150" rx="14" fill="url(#card)" stroke="rgba(56,189,248,0.32)" stroke-width="1.2" />
+    <rect x="16" y="16" width="66" height="22" rx="6" fill="rgba(56,189,248,0.16)" />
+    <text x="49" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#38bdf8">1 · CHECK</text>
+    <text x="16" y="62" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">Background Check</text>
+    <text x="16" y="84" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">Runs silently on launch,</text>
+    <text x="16" y="102" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">when returning online, &amp;</text>
+    <text x="16" y="120" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">every 4 hours via GitHub.</text>
+  </g>
+
+  <g stroke="#34d399" stroke-width="2" stroke-linecap="round">
+    <line x1="252" y1="161" x2="282" y2="161" />
+    <path d="M275 155 L282 161 L275 167" fill="none" />
+  </g>
+
+  <!-- Step 2 -->
+  <g transform="translate(284, 86)">
+    <rect width="224" height="150" rx="14" fill="url(#card)" stroke="rgba(16,185,129,0.42)" stroke-width="1.4" />
+    <rect x="16" y="16" width="114" height="22" rx="6" fill="rgba(16,185,129,0.18)" />
+    <text x="73" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#34d399">2 · SILENT FETCH</text>
+    <text x="16" y="62" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">Atomic Download</text>
+    <text x="16" y="84" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#cbd5e1">Streams .part → installer in</text>
+    <text x="16" y="102" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#cbd5e1">Downloads, or reuses exact</text>
+    <text x="16" y="120" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#cbd5e1">size-matched file instantly.</text>
+  </g>
+
+  <g stroke="#34d399" stroke-width="2" stroke-linecap="round">
+    <line x1="510" y1="161" x2="540" y2="161" />
+    <path d="M533 155 L540 161 L533 167" fill="none" />
+  </g>
+
+  <!-- Step 3 -->
+  <g transform="translate(542, 86)">
+    <rect width="218" height="150" rx="14" fill="url(#card)" stroke="rgba(16,185,129,0.32)" stroke-width="1.2" />
+    <rect x="16" y="16" width="76" height="22" rx="6" fill="rgba(16,185,129,0.16)" />
+    <text x="54" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#34d399">3 · READY</text>
+    <text x="16" y="62" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">Non-Intrusive Cue</text>
+    <text x="16" y="84" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">Shows Update Ready pill,</text>
+    <text x="16" y="102" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">toast with Install Now &amp;</text>
+    <text x="16" y="120" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">clickable file location.</text>
+  </g>
+
+  <g stroke="#f59e0b" stroke-width="2" stroke-linecap="round">
+    <line x1="762" y1="161" x2="792" y2="161" />
+    <path d="M785 155 L792 161 L785 167" fill="none" />
+  </g>
+
+  <!-- Step 4 -->
+  <g transform="translate(794, 86)">
+    <rect width="210" height="150" rx="14" fill="url(#card)" stroke="rgba(245,158,11,0.35)" stroke-width="1.2" />
+    <rect x="16" y="16" width="84" height="22" rx="6" fill="rgba(245,158,11,0.16)" />
+    <text x="58" y="31" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#fbbf24">4 · INSTALL</text>
+    <text x="16" y="62" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#f8fafc">Safe 1-Click Run</text>
+    <text x="16" y="84" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">Blocks launch if active bill</text>
+    <text x="16" y="102" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">has unsaved edits; runs</text>
+    <text x="16" y="120" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">verified .exe / .msi directly.</text>
+  </g>
+</svg>

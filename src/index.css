@@ -366,7 +366,33 @@ input[type="number"] {
 }
 
 .orven-dialog-enter {
-  animation: orvenDialogIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: orvenDialogIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth chart geometry transitions */
+.orven-chart-bar {
+  transition: y 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease,
+    filter 160ms ease;
+}
+
+.orven-donut-arc {
+  transition: stroke-dasharray 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    stroke-dashoffset 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    stroke-width 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+/* Respect user's reduced-motion OS preference */
+@media (prefers-reduced-motion: reduce) {
+  .orven-dialog-enter {
+    animation: none;
+  }
+  .orven-chart-bar,
+  .orven-donut-arc {
+    transition: none;
+  }
 }
 
 /* Scrollbars */

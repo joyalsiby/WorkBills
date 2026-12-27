@@ -54,7 +54,12 @@ Click **+ Add Task** (or press `Ctrl+N` inside the editor) to open the **Task Ed
 - **Live Markdown Shortcuts & Tables** — Type `# ` / `## ` / `### ` for headings, `**bold**`, `*italic*`, `~~strikethrough~~`, `` `inline code` ``, `- ` / `1. ` for lists, `[ ] ` / `[x] ` for interactive checklists, `> ` for blockquotes, `` ``` `` for code blocks, `[label](https://url)` for links, and GitHub-Flavored Markdown **pipe tables** (`| Col | Col |` with `:---` / `:---:` / `---:` alignment). Pasting Markdown or tables converts cleanly and preserves table formatting automatically across the Bill Editor and all HTML/PDF export themes.
 - **Paste URL to Hyperlink** — Select any text inside Description & Notes and paste a URL (`https://`, `http://`, `mailto:`, or `www.`) to immediately turn that selection into a clickable link.
 - **Right-Click Link Editing & Formatting** — Right-click any link or text selection inside Description & Notes to **Edit Link** (`Ctrl+K`), **Open Link**, **Copy Link Address**, **Remove Link**, or apply inline formatting (`Bold`, `Italic`, `Underline`, `Strikethrough`, `Inline Code`).
-- **Strict Sanitization & Templates** — All rich-text HTML is sanitized against a strict allowlist (`src/utils/sanitize.ts`) both in-app and in exported invoices. Click **Save as Template** to store recurring deliverable descriptions and load any saved template later from **Quick load template**.
+- **Strict Sanitization & Full-Task Templates** — All rich-text HTML is sanitized against a strict allowlist (`src/utils/sanitize.ts`) both in-app and in exported invoices. Click **Save as Template** (or **Update Template** when editing an existing template name) to save the **entire deliverable** — name, rich/Markdown notes (including tables), full Cost Breakdown (line items, rates, qty, units), and Deliverable Assets — and load any saved template later from **Quick load template** (which displays each template's line-item count and total).
+
+### Managing Task Templates (Library)
+Open **Task Templates** under **Library** in the left sidebar (or press `Ctrl+K` → **Go to Task Templates**) to browse, search (`Ctrl+F`), create, edit, duplicate, and delete reusable deliverable blueprints outside the Bill Editor. Each card shows a preview of the notes, line-item rates, asset count, and total amount.
+
+![WorkBills Task Templates Library View](./images/task-templates.png)
 
 ### Deliverable Asset Links
 - Attach unlimited **Deliverable Assets** (Figma files, GitHub PRs, design specs, Loom videos, live previews) with custom labels and URLs. External URLs enforce safe `http:`, `https:`, and `mailto:` protocols and render as prominent **Attachments** chips on exported invoices.

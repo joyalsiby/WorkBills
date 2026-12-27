@@ -12,9 +12,9 @@ WorkBills adapts to freelancers, agencies, and contractors billing on any cadenc
 
 ## Managing Clients
 
-Open **Settings → Clients** (or add/edit clients inline from **New Bill** or the **Bill Editor**) to manage your Client Directory.
+Open **Clients** under **Library** in the left sidebar (or press `Ctrl+K` → **Go to Clients**), or add/edit clients inline from **New Bill** or the **Bill Editor**, to manage your Clients Directory. Search clients with `Ctrl+F`, see each client's invoice count and total billed volume at a glance, and pin a **Default Client** with the star icon.
 
-![Settings — Storage, Billing Schedule and Clients Directory](./images/settings-workspace.png)
+![WorkBills Clients Directory View](./images/clients-directory.png)
 
 ### Client Profile Fields
 
@@ -31,14 +31,16 @@ Open **Settings → Clients** (or add/edit clients inline from **New Bill** or t
 
 Every invoice stores a **frozen snapshot** of the client's details at creation time so historical invoices remain audit-accurate even if a client changes offices or billing contacts later.
 
-- **Edit for this bill only vs. update Settings** — When editing a client from the Bill Editor, toggle **Also update saved client in Settings** on or off depending on whether you want a one-off change or a global update.
-- **Syncing outdated snapshots** — If you update a client's details in Settings after creating a draft invoice, both the **Bill Editor** and **Live Invoice Preview** detect the mismatch and display a one-click **Use latest client details** / **Client details changed · Update** button.
+- **Edit for this bill only vs. update Clients Directory** — When editing a client from the Bill Editor, toggle **Also update saved client in Clients Directory** on or off depending on whether you want a one-off change or a global update.
+- **Syncing outdated snapshots** — If you update a client's details in Clients after creating a draft invoice, both the **Bill Editor** and **Live Invoice Preview** detect the mismatch and display a one-click **Use latest client details** / **Client details changed · Update** button.
 
 ---
 
 ## Billing Schedules & Period Modes
 
-Configure your default cadence in **Settings → Billing Schedule & Cadence**. WorkBills supports four cycles:
+Configure your default cadence in **Settings → Business & Billing → Billing Schedule & Cadence**. WorkBills supports four cycles:
+
+![Settings — Business and Billing Hub](./images/settings-workspace.png)
 
 | Cycle | How Dates Are Calculated |
 | :--- | :--- |
@@ -66,7 +68,7 @@ Settings shows a live **Next billing date** and **Covered period** preview (incl
 
 ## Token-Based Invoice Numbering
 
-Configure automatic invoice numbers in **Settings → Invoice Numbering & Linked Titles**.
+Configure automatic invoice numbers in **Settings → Business & Billing → Invoice Numbering & Linked Titles**.
 
 ### Supported Number Tokens
 

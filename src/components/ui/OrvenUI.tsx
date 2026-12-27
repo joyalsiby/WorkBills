@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -22,6 +23,13 @@ import {
   Info,
   X,
 } from "lucide-react";
+import {
+  ORVEN_COLLAPSE,
+  ORVEN_EASE,
+  ORVEN_FAST,
+  ORVEN_MEDIUM,
+  ORVEN_SPRING,
+} from "../../utils/motion";
 
 /**
  * ============================================================================
@@ -66,6 +74,42 @@ export const SurfaceCard: React.FC<SurfaceCardProps> = ({
 };
 
 /**
+ * Smooth height + opacity collapsible wrapper (clips during motion, opens overflow once settled)
+ */
+export const OrvenCollapse: React.FC<{
+  open: boolean;
+  children: React.ReactNode;
+  className?: string;
+}> = ({ open, children, className = "" }) => {
+  const [allowOverflow, setAllowOverflow] = useState(open);
+
+  useEffect(() => {
+    if (!open) setAllowOverflow(false);
+  }, [open]);
+
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.div
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={ORVEN_COLLAPSE}
+          onAnimationStart={() => setAllowOverflow(false)}
+          onAnimationComplete={() => {
+            if (open) setAllowOverflow(true);
+          }}
+          style={{ overflow: allowOverflow ? "visible" : "hidden" }}
+          className={className}
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};
+
+/**
  * ============================================================================
  * Orven Accessible Tooltip (WCAG 1.4.13: Hoverable, Dismissible, Persistent)
  * Supports descriptive text plus optional keyboard shortcut pill.
@@ -97,8 +141,9 @@ export const OrvenTooltip: React.FC<OrvenTooltipProps> = ({
   const [coords, setCoords] = useState<{
     left: number;
     top: number;
+    resolvedSide: "top" | "bottom" | "left" | "right";
     ready: boolean;
-  }>({ left: 0, top: 0, ready: false });
+  }>({ left: 0, top: 0, resolvedSide: side, ready: false });
 
   const hasContent = Boolean(content || shortcut) && !disabled;
 
@@ -201,7 +246,7 @@ export const OrvenTooltip: React.FC<OrvenTooltipProps> = ({
 
     left = Math.max(pad, Math.min(vw - pad - tip.width, left));
     top = Math.max(pad, Math.min(vh - pad - tip.height, top));
-    setCoords({ left, top, ready: true });
+    setCoords({ left, top, resolvedSide, ready: true });
   }, [open, side, content, shortcut]);
 
   if (!hasContent) return children;
@@ -235,33 +280,60 @@ export const OrvenTooltip: React.FC<OrvenTooltipProps> = ({
     },
   });
 
+  const offsetX =
+    coords.resolvedSide === "left"
+      ? 4
+      : coords.resolvedSide === "right"
+      ? -4
+      : 0;
+  const offsetY =
+    coords.resolvedSide === "top"
+      ? 4
+      : coords.resolvedSide === "bottom"
+      ? -4
+      : 0;
+
   return (
     <>
       {cloned}
-      {open &&
-        typeof document !== "undefined" &&
+      {typeof document !== "undefined" &&
         createPortal(
-          <div
-            ref={tipRef}
-            id={tooltipId}
-            role="tooltip"
-            onMouseEnter={clearTimers}
-            onMouseLeave={() => scheduleHide(60)}
-            style={{
-              position: "fixed",
-              left: `${coords.left}px`,
-              top: `${coords.top}px`,
-              visibility: coords.ready ? "visible" : "hidden",
-            }}
-            className="z-[10020] max-w-[min(19rem,calc(100vw-1rem))] px-2.5 py-1.5 rounded-lg text-[0.71875rem] leading-snug font-medium text-white bg-slate-900/95 dark:bg-[#1a1e28]/95 dark:text-zinc-100 border border-slate-700/60 dark:border-white/[0.12] shadow-[0_10px_28px_-6px_rgba(0,0,0,0.55)] backdrop-blur-md flex items-center gap-2 select-none"
-          >
-            {content && <span className="min-w-0 break-words">{content}</span>}
-            {shortcut && (
-              <kbd className="shrink-0 px-1.5 py-0.5 rounded text-[0.625rem] leading-none font-sans font-semibold bg-white/15 text-slate-100 dark:bg-white/[0.1] dark:text-zinc-200 border border-white/15">
-                {shortcut}
-              </kbd>
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                ref={tipRef}
+                id={tooltipId}
+                role="tooltip"
+                onMouseEnter={clearTimers}
+                onMouseLeave={() => scheduleHide(60)}
+                initial={{ opacity: 0, x: offsetX, y: offsetY, scale: 0.97 }}
+                animate={{
+                  opacity: coords.ready ? 1 : 0,
+                  x: 0,
+                  y: 0,
+                  scale: 1,
+                }}
+                exit={{ opacity: 0, x: offsetX, y: offsetY, scale: 0.97 }}
+                transition={{ duration: 0.12, ease: ORVEN_EASE }}
+                style={{
+                  position: "fixed",
+                  left: `${coords.left}px`,
+                  top: `${coords.top}px`,
+                  pointerEvents: coords.ready ? "auto" : "none",
+                }}
+                className="z-[10020] max-w-[min(19rem,calc(100vw-1rem))] px-2.5 py-1.5 rounded-lg text-[0.71875rem] leading-snug font-medium text-white bg-slate-900/95 dark:bg-[#1a1e28]/95 dark:text-zinc-100 border border-slate-700/60 dark:border-white/[0.12] shadow-[0_10px_28px_-6px_rgba(0,0,0,0.55)] backdrop-blur-md flex items-center gap-2 select-none"
+              >
+                {content && (
+                  <span className="min-w-0 break-words">{content}</span>
+                )}
+                {shortcut && (
+                  <kbd className="shrink-0 px-1.5 py-0.5 rounded text-[0.625rem] leading-none font-sans font-semibold bg-white/15 text-slate-100 dark:bg-white/[0.1] dark:text-zinc-200 border border-white/15">
+                    {shortcut}
+                  </kbd>
+                )}
+              </motion.div>
             )}
-          </div>,
+          </AnimatePresence>,
           document.body
         )}
     </>
@@ -423,12 +495,24 @@ export function SegmentedTabs<T extends string = string>({
   ariaLabel,
   className = "",
 }: SegmentedTabsProps<T>) {
+  const groupId = useId();
+  const radiusCls = size === "xs" ? "rounded-md" : "rounded-lg";
   const itemPad =
     size === "xs"
       ? "px-2.5 py-1 rounded-md text-[0.6875rem] leading-tight"
       : size === "md"
       ? "px-3 py-1.5 rounded-lg text-xs"
       : "px-2.5 py-1 rounded-lg text-xs";
+
+  const activePillBg =
+    tone === "emerald"
+      ? "bg-emerald-500/15 dark:bg-emerald-400/15 shadow-sm"
+      : "bg-white shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:bg-[#1e222b] dark:shadow-[0_1px_2px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.07)]";
+
+  const activeTextCls =
+    tone === "emerald"
+      ? "text-emerald-800 dark:text-emerald-300 font-semibold"
+      : "text-slate-900 dark:text-white font-semibold";
 
   return (
     <div
@@ -438,10 +522,6 @@ export function SegmentedTabs<T extends string = string>({
     >
       {options.map((opt) => {
         const active = value === opt.value;
-        const activeCls =
-          tone === "emerald"
-            ? "bg-emerald-500/15 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300 font-semibold shadow-sm"
-            : "bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:bg-[#1e222b] dark:text-white dark:shadow-[0_1px_2px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.07)] font-semibold";
         return (
           <button
             key={opt.value}
@@ -449,24 +529,34 @@ export function SegmentedTabs<T extends string = string>({
             onClick={() => onChange(opt.value)}
             aria-pressed={active}
             title={opt.title || opt.label}
-            className={`${itemPad} inline-flex items-center justify-center gap-1.5 font-medium whitespace-nowrap cursor-pointer select-none transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-900/35 dark:focus-visible:ring-white/35 ${
+            className={`relative ${itemPad} inline-flex items-center justify-center gap-1.5 font-medium whitespace-nowrap cursor-pointer select-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-900/35 dark:focus-visible:ring-white/35 ${
               active
-                ? activeCls
+                ? activeTextCls
                 : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200"
             }`}
           >
-            {opt.dotColor && (
-              <span
-                className="w-1.5 h-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: opt.dotColor }}
+            {active && (
+              <motion.span
+                layoutId={`orven-seg-${groupId}`}
+                transition={ORVEN_SPRING}
+                aria-hidden="true"
+                className={`absolute inset-0 ${radiusCls} ${activePillBg}`}
               />
             )}
-            <span>{opt.label}</span>
-            {opt.badge !== undefined && (
-              <span className="px-1.5 py-0.5 rounded text-[0.625rem] leading-none tabular-nums bg-black/5 dark:bg-white/[0.08]">
-                {opt.badge}
-              </span>
-            )}
+            <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
+              {opt.dotColor && (
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: opt.dotColor }}
+                />
+              )}
+              <span>{opt.label}</span>
+              {opt.badge !== undefined && (
+                <span className="px-1.5 py-0.5 rounded text-[0.625rem] leading-none tabular-nums bg-black/5 dark:bg-white/[0.08]">
+                  {opt.badge}
+                </span>
+              )}
+            </span>
           </button>
         );
       })}
@@ -566,16 +656,16 @@ export const OrvenSwitch: React.FC<{
     aria-checked={checked}
     aria-label={ariaLabel}
     onClick={() => onCheckedChange(!checked)}
-    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors ${
+    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ${
       checked
-        ? "bg-emerald-500 dark:bg-emerald-500"
-        : "bg-slate-300 dark:bg-white/[0.12]"
+        ? "bg-emerald-500 dark:bg-emerald-500 justify-end"
+        : "bg-slate-300 dark:bg-white/[0.12] justify-start"
     }`}
   >
-    <span
-      className={`pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-        checked ? "translate-x-5" : "translate-x-0"
-      }`}
+    <motion.span
+      layout
+      transition={ORVEN_SPRING}
+      className="pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm"
     />
   </button>
 );
@@ -889,7 +979,7 @@ export const OrvenDonutRing: React.FC<OrvenDonutRingProps> = ({
                     strokeDashoffset={offset}
                     onMouseEnter={() => setHoveredName(item.name)}
                     onMouseLeave={() => setHoveredName(null)}
-                    className="cursor-pointer transition-all duration-150"
+                    className="cursor-pointer orven-donut-arc"
                     opacity={hoveredName && !isHovered ? 0.45 : 1}
                   >
                     <title>
@@ -1318,6 +1408,7 @@ export const OrvenTrajectoryChart: React.FC<OrvenTrajectoryChartProps> = ({
                       width={barW}
                       height={priH}
                       rx={Math.min(5 * rootScale, barW / 2)}
+                      className="orven-chart-bar"
                       fill={
                         b.isHighlight || isHovered
                           ? "url(#orvenEmeraldBar)"
@@ -1425,12 +1516,14 @@ export const FloatingPortalPopover: React.FC<FloatingPortalPopoverProps> = ({
     left: number;
     minWidth: number;
     maxHeight: number;
+    openUpward: boolean;
     ready: boolean;
   }>({
     top: 0,
     left: 0,
     minWidth: 0,
     maxHeight: scaledPreferredMaxHeight,
+    openUpward: false,
     ready: false,
   });
 
@@ -1493,6 +1586,7 @@ export const FloatingPortalPopover: React.FC<FloatingPortalPopoverProps> = ({
           left,
           minWidth: matchAnchorWidth ? rect.width : 0,
           maxHeight,
+          openUpward: true,
           ready: true,
         });
       } else {
@@ -1502,6 +1596,7 @@ export const FloatingPortalPopover: React.FC<FloatingPortalPopoverProps> = ({
           left,
           minWidth: matchAnchorWidth ? rect.width : 0,
           maxHeight,
+          openUpward: false,
           ready: true,
         });
       }
@@ -1545,26 +1640,47 @@ export const FloatingPortalPopover: React.FC<FloatingPortalPopoverProps> = ({
     };
   }, [open, onClose, anchorRef]);
 
-  if (!open || typeof document === "undefined") return null;
+  if (typeof document === "undefined") return null;
+
+  const slideOffset = coords.openUpward ? 5 : -5;
 
   return createPortal(
-    <div
-      ref={popupRef}
-      role={role}
-      aria-label={ariaLabel}
-      style={{
-        position: "fixed",
-        top: coords.top !== undefined ? `${coords.top}px` : undefined,
-        bottom: coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
-        left: `${coords.left}px`,
-        minWidth: coords.minWidth > 0 ? `${coords.minWidth}px` : undefined,
-        maxHeight: `${coords.maxHeight}px`,
-        visibility: coords.ready ? "visible" : "hidden",
-      }}
-      className={`z-[9999] ${className}`}
-    >
-      {children}
-    </div>,
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          ref={popupRef}
+          role={role}
+          aria-label={ariaLabel}
+          initial={{ opacity: 0, y: slideOffset, scale: 0.975 }}
+          animate={{
+            opacity: coords.ready ? 1 : 0,
+            y: 0,
+            scale: 1,
+          }}
+          exit={{ opacity: 0, y: slideOffset, scale: 0.975 }}
+          transition={ORVEN_FAST}
+          style={{
+            position: "fixed",
+            top: coords.top !== undefined ? `${coords.top}px` : undefined,
+            bottom:
+              coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
+            left: `${coords.left}px`,
+            minWidth: coords.minWidth > 0 ? `${coords.minWidth}px` : undefined,
+            maxHeight: `${coords.maxHeight}px`,
+            transformOrigin: coords.openUpward
+              ? align === "right"
+                ? "bottom right"
+                : "bottom left"
+              : align === "right"
+              ? "top right"
+              : "top left",
+          }}
+          className={`z-[9999] ${className}`}
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 };
@@ -1751,70 +1867,86 @@ export const OrvenDialog: React.FC<OrvenDialogProps> = ({
     return () => document.removeEventListener("keydown", handler);
   }, [open, closeOnEscape, onClose]);
 
-  if (!open || typeof document === "undefined") return null;
+  if (typeof document === "undefined") return null;
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[9990] flex items-center justify-center p-2.5 sm:p-5 bg-slate-900/55 dark:bg-black/80 backdrop-blur-sm"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-        className={`orven-dialog-enter w-full ${maxWidthClass} max-h-[92dvh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-[#0f1117] border border-slate-200/90 dark:border-white/[0.09] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.8)] orven-card`}
-      >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200/75 dark:border-white/[0.065] shrink-0">
-          <div className="flex items-start gap-3 min-w-0">
-            {icon && (
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
-                {icon}
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15, ease: "easeOut" }}
+          className="fixed inset-0 z-[9990] flex items-center justify-center p-2.5 sm:p-5 bg-slate-900/55 dark:bg-black/80 backdrop-blur-sm"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, y: 10, scale: 0.978 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, scale: 0.985 }}
+            transition={ORVEN_MEDIUM}
+            className={`w-full ${maxWidthClass} max-h-[92dvh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-[#0f1117] border border-slate-200/90 dark:border-white/[0.09] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.8)] orven-card`}
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200/75 dark:border-white/[0.065] shrink-0">
+              <div className="flex items-start gap-3 min-w-0">
+                {icon && (
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                    {icon}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-[0.9375rem] font-semibold tracking-tight text-slate-900 dark:text-white break-words">
+                      {title}
+                    </h3>
+                    {headerBadge}
+                  </div>
+                  {subtitle && (
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                      {subtitle}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <IconActionButton
+                size="sm"
+                onClick={onClose}
+                tooltip="Close dialog"
+                shortcut="Esc"
+                aria-label="Close dialog"
+              >
+                <X className="w-4 h-4" />
+              </IconActionButton>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="overflow-y-auto px-4 sm:px-5 py-3.5 sm:py-4 flex-1 min-h-0">
+              {children}
+            </div>
+
+            {/* Sticky Recessed Footer */}
+            {(footerLeft || footerRight) && (
+              <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 px-4 sm:px-5 py-3 sm:py-3.5 border-t border-slate-200/75 dark:border-white/[0.065] bg-slate-50/80 dark:bg-black/25 shrink-0">
+                <div className="min-w-0 flex flex-wrap items-center gap-2">
+                  {footerLeft}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto">
+                  {footerRight}
+                </div>
               </div>
             )}
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-[0.9375rem] font-semibold tracking-tight text-slate-900 dark:text-white break-words">
-                  {title}
-                </h3>
-                {headerBadge}
-              </div>
-              {subtitle && (
-                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
-                  {subtitle}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <IconActionButton
-            size="sm"
-            onClick={onClose}
-            tooltip="Close dialog"
-            shortcut="Esc"
-            aria-label="Close dialog"
-          >
-            <X className="w-4 h-4" />
-          </IconActionButton>
-        </div>
-
-        {/* Scrollable Body */}
-        <div className="overflow-y-auto px-4 sm:px-5 py-3.5 sm:py-4 flex-1 min-h-0">
-          {children}
-        </div>
-
-        {/* Sticky Recessed Footer */}
-        {(footerLeft || footerRight) && (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 px-4 sm:px-5 py-3 sm:py-3.5 border-t border-slate-200/75 dark:border-white/[0.065] bg-slate-50/80 dark:bg-black/25 shrink-0">
-            <div className="min-w-0 flex flex-wrap items-center gap-2">{footerLeft}</div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto">{footerRight}</div>
-          </div>
-        )}
-      </div>
-    </div>,
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 };
@@ -1858,61 +1990,73 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     return () => document.removeEventListener("keydown", handler, true);
   }, [open, onCancel]);
 
-  if (!open || typeof document === "undefined") return null;
+  if (typeof document === "undefined") return null;
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[9996] flex items-center justify-center p-4 bg-slate-900/55 dark:bg-black/80 backdrop-blur-sm"
-      onClick={onCancel}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
-        className="orven-dialog-enter w-full max-w-md rounded-2xl orven-card p-5 space-y-4 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.8)] border border-slate-200/90 dark:border-white/[0.1]"
-      >
-        <div className="flex items-start gap-3">
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              tone === "danger"
-                ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-            }`}
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.14, ease: "easeOut" }}
+          className="fixed inset-0 z-[9996] flex items-center justify-center p-4 bg-slate-900/55 dark:bg-black/80 backdrop-blur-sm"
+          onClick={onCancel}
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, y: 10, scale: 0.975 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, scale: 0.985 }}
+            transition={ORVEN_MEDIUM}
+            className="w-full max-w-md rounded-2xl orven-card p-5 space-y-4 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.8)] border border-slate-200/90 dark:border-white/[0.1]"
           >
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-              {title}
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-zinc-400 mt-1 leading-relaxed">
-              {description}
-            </p>
-          </div>
-        </div>
+            <div className="flex items-start gap-3">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  tone === "danger"
+                    ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                    : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                }`}
+              >
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                  {title}
+                </h3>
+                <p className="text-sm text-slate-600 dark:text-zinc-400 mt-1 leading-relaxed">
+                  {description}
+                </p>
+              </div>
+            </div>
 
-        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
-          <ActionButton variant="glass" size="md" onClick={onCancel}>
-            {cancelLabel}
-          </ActionButton>
-          <ActionButton
-            variant={
-              tone === "danger"
-                ? "danger"
-                : tone === "emerald"
-                ? "emerald"
-                : "pearl"
-            }
-            size="md"
-            onClick={() => {
-              onConfirm();
-            }}
-          >
-            {confirmLabel}
-          </ActionButton>
-        </div>
-      </div>
-    </div>,
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+              <ActionButton variant="glass" size="md" onClick={onCancel}>
+                {cancelLabel}
+              </ActionButton>
+              <ActionButton
+                variant={
+                  tone === "danger"
+                    ? "danger"
+                    : tone === "emerald"
+                    ? "emerald"
+                    : "pearl"
+                }
+                size="md"
+                onClick={() => {
+                  onConfirm();
+                }}
+              >
+                {confirmLabel}
+              </ActionButton>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 };
@@ -2213,141 +2357,163 @@ export const OrvenDatePicker: React.FC<{
           </div>
         </div>
 
-        {calMode === "months" && (
-          <div className="grid grid-cols-3 gap-1.5 py-1">
-            {MONTH_SHORT.map((mLabel, idx) => (
-              <button
-                key={mLabel}
-                type="button"
-                onClick={() => {
-                  setViewMonth(idx);
-                  setCalMode("days");
-                }}
-                className={`h-9 rounded-lg text-xs font-medium cursor-pointer transition-all ${
-                  idx === viewMonth
-                    ? "orven-btn-pearl font-bold"
-                    : "text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/[0.07]"
-                }`}
-              >
-                {mLabel}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {calMode === "years" && (
-          <div className="space-y-2 py-0.5">
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                inputMode="numeric"
-                value={yearJumpText}
-                onChange={(e) => {
-                  const v = e.target.value.replace(/\D/g, "").slice(0, 4);
-                  setYearJumpText(v);
-                  if (v.length === 4) {
-                    const n = Number(v);
-                    if (n >= 1900 && n <= 2199) {
-                      setViewYear(n);
-                      setYearRangeStart(Math.floor(n / 12) * 12);
-                    }
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    applyTypedYear(yearJumpText);
-                  }
-                }}
-                placeholder="Year"
-                className="orven-input h-8 px-2.5 rounded-lg text-xs tabular-nums flex-1 min-w-0"
-              />
-              <button
-                type="button"
-                onClick={() => applyTypedYear(yearJumpText)}
-                className="h-8 px-2.5 rounded-lg orven-btn-glass text-xs font-semibold cursor-pointer shrink-0"
-              >
-                Go
-              </button>
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {Array.from({ length: 12 }, (_, i) => yearRangeStart + i).map(
-                (yr) => (
-                  <button
-                    key={yr}
-                    type="button"
-                    onClick={() => {
-                      setViewYear(yr);
-                      setYearJumpText(String(yr));
-                      setCalMode("days");
-                    }}
-                    className={`h-8 rounded-lg text-xs tabular-nums font-medium cursor-pointer transition-all ${
-                      yr === viewYear
-                        ? "orven-btn-pearl font-bold"
-                        : yr === todayY
-                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-semibold"
-                        : "text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/[0.07]"
-                    }`}
-                  >
-                    {yr}
-                  </button>
-                )
-              )}
-            </div>
-          </div>
-        )}
-
-        {calMode === "days" && (
-          <>
-            <div className="grid grid-cols-7 gap-0.5 mb-1 text-center">
-              {DAY_HEADERS.map((d) => (
-                <span
-                  key={d}
-                  className="text-xs font-medium text-slate-500 dark:text-zinc-400 py-1"
+        <AnimatePresence mode="wait" initial={false}>
+          {calMode === "months" && (
+            <motion.div
+              key="cal-months"
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.12, ease: ORVEN_EASE }}
+              className="grid grid-cols-3 gap-1.5 py-1"
+            >
+              {MONTH_SHORT.map((mLabel, idx) => (
+                <button
+                  key={mLabel}
+                  type="button"
+                  onClick={() => {
+                    setViewMonth(idx);
+                    setCalMode("days");
+                  }}
+                  className={`h-9 rounded-lg text-xs font-medium cursor-pointer transition-all ${
+                    idx === viewMonth
+                      ? "orven-btn-pearl font-bold"
+                      : "text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/[0.07]"
+                  }`}
                 >
-                  {d}
-                </span>
+                  {mLabel}
+                </button>
               ))}
-            </div>
-            <div className="grid grid-cols-7 gap-0.5">
-              {cells.map((cell, idx) => {
-                const isSelected =
-                  Boolean(value) &&
-                  cell.year === parsed.year &&
-                  cell.month === parsed.month &&
-                  cell.day === parsed.day;
-                const isToday =
-                  cell.year === todayY &&
-                  cell.month === todayM &&
-                  cell.day === todayD;
+            </motion.div>
+          )}
 
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      setViewYear(cell.year);
-                      setViewMonth(cell.month);
-                      emitDate(cell.year, cell.month, cell.day);
-                      setOpen(false);
-                    }}
-                    className={`h-7 w-full rounded-lg text-xs tabular-nums flex items-center justify-center cursor-pointer transition-all ${
-                      isSelected
-                        ? "orven-btn-pearl font-bold"
-                        : isToday
-                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-semibold"
-                        : cell.isCurrentMonth
-                        ? "text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/[0.07] hover:text-slate-950 dark:hover:text-white"
-                        : "text-slate-300 dark:text-zinc-600 hover:bg-slate-100/50 dark:hover:bg-white/[0.04]"
-                    }`}
+          {calMode === "years" && (
+            <motion.div
+              key="cal-years"
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.12, ease: ORVEN_EASE }}
+              className="space-y-2 py-0.5"
+            >
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={yearJumpText}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/\D/g, "").slice(0, 4);
+                    setYearJumpText(v);
+                    if (v.length === 4) {
+                      const n = Number(v);
+                      if (n >= 1900 && n <= 2199) {
+                        setViewYear(n);
+                        setYearRangeStart(Math.floor(n / 12) * 12);
+                      }
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      applyTypedYear(yearJumpText);
+                    }
+                  }}
+                  placeholder="Year"
+                  className="orven-input h-8 px-2.5 rounded-lg text-xs tabular-nums flex-1 min-w-0"
+                />
+                <button
+                  type="button"
+                  onClick={() => applyTypedYear(yearJumpText)}
+                  className="h-8 px-2.5 rounded-lg orven-btn-glass text-xs font-semibold cursor-pointer shrink-0"
+                >
+                  Go
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {Array.from({ length: 12 }, (_, i) => yearRangeStart + i).map(
+                  (yr) => (
+                    <button
+                      key={yr}
+                      type="button"
+                      onClick={() => {
+                        setViewYear(yr);
+                        setYearJumpText(String(yr));
+                        setCalMode("days");
+                      }}
+                      className={`h-8 rounded-lg text-xs tabular-nums font-medium cursor-pointer transition-all ${
+                        yr === viewYear
+                          ? "orven-btn-pearl font-bold"
+                          : yr === todayY
+                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-semibold"
+                          : "text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/[0.07]"
+                      }`}
+                    >
+                      {yr}
+                    </button>
+                  )
+                )}
+              </div>
+            </motion.div>
+          )}
+
+          {calMode === "days" && (
+            <motion.div
+              key="cal-days"
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.12, ease: ORVEN_EASE }}
+            >
+              <div className="grid grid-cols-7 gap-0.5 mb-1 text-center">
+                {DAY_HEADERS.map((d) => (
+                  <span
+                    key={d}
+                    className="text-xs font-medium text-slate-500 dark:text-zinc-400 py-1"
                   >
-                    {cell.day}
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
+                    {d}
+                  </span>
+                ))}
+              </div>
+              <div className="grid grid-cols-7 gap-0.5">
+                {cells.map((cell, idx) => {
+                  const isSelected =
+                    Boolean(value) &&
+                    cell.year === parsed.year &&
+                    cell.month === parsed.month &&
+                    cell.day === parsed.day;
+                  const isToday =
+                    cell.year === todayY &&
+                    cell.month === todayM &&
+                    cell.day === todayD;
+
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setViewYear(cell.year);
+                        setViewMonth(cell.month);
+                        emitDate(cell.year, cell.month, cell.day);
+                        setOpen(false);
+                      }}
+                      className={`h-7 w-full rounded-lg text-xs tabular-nums flex items-center justify-center cursor-pointer transition-all ${
+                        isSelected
+                          ? "orven-btn-pearl font-bold"
+                          : isToday
+                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-semibold"
+                          : cell.isCurrentMonth
+                          ? "text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-white/[0.07] hover:text-slate-950 dark:hover:text-white"
+                          : "text-slate-300 dark:text-zinc-600 hover:bg-slate-100/50 dark:hover:bg-white/[0.04]"
+                      }`}
+                    >
+                      {cell.day}
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2">
           <button
@@ -2785,52 +2951,75 @@ export const OrvenContextMenuProvider: React.FC<{
       value={{ openContextMenu, closeContextMenu }}
     >
       {children}
-      {menu &&
-        typeof document !== "undefined" &&
+      {typeof document !== "undefined" &&
         createPortal(
           <>
-            <div
-              ref={menuRef}
-              role="menu"
-              onContextMenu={(e) => e.preventDefault()}
-              style={{
-                position: "fixed",
-                left: `${coords.left}px`,
-                top: `${coords.top}px`,
-                visibility: coords.ready ? "visible" : "hidden",
-              }}
-              className="z-[9999] min-w-[12.8125rem] max-w-[16.875rem] max-h-[82vh] overflow-y-auto rounded-xl p-1.5 bg-white/95 dark:bg-[#14171e]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.45)] select-none"
-            >
-              {menu.entries.map((entry, idx) =>
-                renderEntryRow(entry, idx, false)
+            <AnimatePresence>
+              {menu && (
+                <motion.div
+                  key="orven-ctx-main"
+                  ref={menuRef}
+                  role="menu"
+                  onContextMenu={(e) => e.preventDefault()}
+                  initial={{ opacity: 0, scale: 0.96, y: -3 }}
+                  animate={{
+                    opacity: coords.ready ? 1 : 0,
+                    scale: 1,
+                    y: 0,
+                  }}
+                  exit={{ opacity: 0, scale: 0.96, y: -2 }}
+                  transition={{ duration: 0.11, ease: ORVEN_EASE }}
+                  style={{
+                    position: "fixed",
+                    left: `${coords.left}px`,
+                    top: `${coords.top}px`,
+                    transformOrigin: "top left",
+                  }}
+                  className="z-[9999] min-w-[12.8125rem] max-w-[16.875rem] max-h-[82vh] overflow-y-auto rounded-xl p-1.5 bg-white/95 dark:bg-[#14171e]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.45)] select-none"
+                >
+                  {menu.entries.map((entry, idx) =>
+                    renderEntryRow(entry, idx, false)
+                  )}
+                </motion.div>
               )}
-            </div>
+            </AnimatePresence>
 
-            {submenuState && (
-              <div
-                ref={submenuRef}
-                role="menu"
-                onContextMenu={(e) => e.preventDefault()}
-                onMouseEnter={clearSubCloseTimer}
-                onMouseLeave={() => {
-                  clearSubCloseTimer();
-                  subCloseTimerRef.current = window.setTimeout(() => {
-                    setSubmenuState(null);
-                  }, 140);
-                }}
-                style={{
-                  position: "fixed",
-                  left: `${submenuCoords.left}px`,
-                  top: `${submenuCoords.top}px`,
-                  visibility: submenuCoords.ready ? "visible" : "hidden",
-                }}
-                className="z-[10000] min-w-[11.875rem] max-w-[16.25rem] max-h-[75vh] overflow-y-auto rounded-xl p-1.5 bg-white/95 dark:bg-[#14171e]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.45)] select-none"
-              >
-                {submenuState.entries.map((entry, idx) =>
-                  renderEntryRow(entry, idx, true)
-                )}
-              </div>
-            )}
+            <AnimatePresence>
+              {menu && submenuState && (
+                <motion.div
+                  key="orven-ctx-sub"
+                  ref={submenuRef}
+                  role="menu"
+                  onContextMenu={(e) => e.preventDefault()}
+                  onMouseEnter={clearSubCloseTimer}
+                  onMouseLeave={() => {
+                    clearSubCloseTimer();
+                    subCloseTimerRef.current = window.setTimeout(() => {
+                      setSubmenuState(null);
+                    }, 140);
+                  }}
+                  initial={{ opacity: 0, scale: 0.96, x: -4 }}
+                  animate={{
+                    opacity: submenuCoords.ready ? 1 : 0,
+                    scale: 1,
+                    x: 0,
+                  }}
+                  exit={{ opacity: 0, scale: 0.96, x: -3 }}
+                  transition={{ duration: 0.1, ease: ORVEN_EASE }}
+                  style={{
+                    position: "fixed",
+                    left: `${submenuCoords.left}px`,
+                    top: `${submenuCoords.top}px`,
+                    transformOrigin: "top left",
+                  }}
+                  className="z-[10000] min-w-[11.875rem] max-w-[16.25rem] max-h-[75vh] overflow-y-auto rounded-xl p-1.5 bg-white/95 dark:bg-[#14171e]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.45)] select-none"
+                >
+                  {submenuState.entries.map((entry, idx) =>
+                    renderEntryRow(entry, idx, true)
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </>,
           document.body
         )}
